@@ -107,7 +107,22 @@ export function decodePartySwingsModel(input: string): SerializedPartySwingsStat
   // Check for official SWING1: format
   if (trimmed.startsWith('SWING1:')) {
     const content = trimmed.substring('SWING1:'.length);
-    const sections = content.split('|');
+    const sections: string[] = [];
+    let current = '';
+    let bracketDepth = 0;
+    for (let i = 0; i < content.length; i++) {
+      const ch = content[i];
+      if (ch === '[') bracketDepth++;
+      else if (ch === ']' && bracketDepth > 0) bracketDepth--;
+
+      if (ch === '|' && bracketDepth === 0) {
+        if (current.trim()) sections.push(current.trim());
+        current = '';
+      } else {
+        current += ch;
+      }
+    }
+    if (current.trim()) sections.push(current.trim());
 
     let global: PartySwings = { ...INITIAL_PARTY_SWINGS };
     const regional: Record<string, PartySwings> = {};

@@ -336,30 +336,43 @@ export default function App() {
       });
     } else {
       setGlobalPartySwings(INITIAL_PARTY_SWINGS);
+      setRegionalPartySwings({});
+      setSeatPartySwings({});
     }
   };
 
   const handleApplyPartySwingsPresetState = (state: SerializedPartySwingsState) => {
     if (selectedId) {
+      const seatObj = ELECTORATES_DATA.find((e) => e.id === selectedId);
+      const regionKey = seatObj?.region || selectedRegionId;
       setSeatPartySwings((prev) => ({
         ...prev,
-        [selectedId]: state.global,
+        [selectedId]:
+          state.seats?.[selectedId] ||
+          (regionKey && state.regional?.[regionKey]) ||
+          state.global,
       }));
     } else if (selectedRegionId) {
       setRegionalPartySwings((prev) => ({
         ...prev,
-        [selectedRegionId]: state.global,
+        [selectedRegionId]: state.regional?.[selectedRegionId] || state.global,
       }));
     } else {
       setGlobalPartySwings(state.global);
-      if (state.regional) setRegionalPartySwings(state.regional);
-      if (state.seats) setSeatPartySwings(state.seats);
+      setRegionalPartySwings(state.regional || {});
+      setSeatPartySwings(state.seats || {});
     }
   };
 
   const currentActivePartySwings = useMemo<PartySwings>(() => {
-    if (selectedId && seatPartySwings[selectedId]) {
-      return seatPartySwings[selectedId];
+    if (selectedId) {
+      if (seatPartySwings[selectedId]) {
+        return seatPartySwings[selectedId];
+      }
+      const seatObj = ELECTORATES_DATA.find((e) => e.id === selectedId);
+      if (seatObj && regionalPartySwings[seatObj.region]) {
+        return regionalPartySwings[seatObj.region];
+      }
     }
     if (selectedRegionId && regionalPartySwings[selectedRegionId]) {
       return regionalPartySwings[selectedRegionId];
@@ -870,8 +883,8 @@ export default function App() {
     try {
       const decoded = decodePartySwingsModel(trimmed);
       setGlobalPartySwings(decoded.global);
-      if (decoded.regional) setRegionalPartySwings(decoded.regional);
-      if (decoded.seats) setSeatPartySwings(decoded.seats);
+      setRegionalPartySwings(decoded.regional || {});
+      setSeatPartySwings(decoded.seats || {});
       setActiveSimulatorTab('party_swing');
       setImportPartySwingsInput('');
       setPartySwingsFeedbackMessage({

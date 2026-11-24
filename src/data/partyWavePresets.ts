@@ -53,6 +53,26 @@ export function createPartyWavePreset(preset: PartyWavePreset): PartyWavePreset 
 
 export const PARTY_WAVE_PRESETS: PartyWavePreset[] = [
   createPartyWavePreset({
+    id: 'yougov_regional_nov_2026',
+    name: 'YouGov (Regional)',
+    pollster: 'YouGov',
+    date: 'Nov 2026',
+    category: 'poll',
+    description: 'Regional swings across all 8 regions (VS/IND/OTH grouped as Other; LNP split proportionally into LIB/NAT where applicable).',
+    exportString: 'SWING1:P[GRN:+4.5,ALP:-16.6,IND:-5.1,LIB:-3.0,NAT:-0.5,ON:+20.7]|R[eastern_vic:GRN:+4.5,ALP:-12.2,IND:-10.0,LIB:-5.3,NAT:-2.6,ON:+25.6|northern_vic:GRN:+4.0,ALP:-13.6,IND:-5.6,LIB:-3.2,NAT:-9.7,ON:+28.1|western_vic:GRN:+4.9,ALP:-14.0,IND:-6.4,LIB:-5.5,NAT:-1.0,ON:+22.0|northern_metro:GRN:+2.6,ALP:-16.3,IND:-0.1,LIB:-0.2,ON:+14.0|western_metro:GRN:+10.8,ALP:-22.5,IND:-3.0,LIB:-6.3,ON:+21.0|southern_metro:GRN:-0.3,ALP:-12.2,IND:-2.6,LIB:+2.1,ON:+13.0|eastern_metro:GRN:-0.1,ALP:-21.7,IND:+0.4,LIB:+3.4,ON:+18.0|se_metro:GRN:+8.0,ALP:-24.1,IND:-5.1,LIB:-1.8,ON:+23.0]',
+    badgeColor: '#0047AB',
+  }),
+  createPartyWavePreset({
+    id: 'yougov_nov_2026',
+    name: 'YouGov',
+    pollster: 'YouGov',
+    date: 'Nov 2026',
+    category: 'poll',
+    description: 'Primary: L/NP: 31%, ON: 21%, ALP: 20%, GRN: 16%',
+    exportString: 'SWING1:P[GRN:+4.5,ALP:-17.0,IND:+0.7,LIB:-2.8,NAT:-1.7,ON:+16.3]',
+    badgeColor: '#0047AB',
+  }),
+  createPartyWavePreset({
     id: 'resolve_nov_2026',
     name: 'Resolve',
     pollster: 'Resolve',

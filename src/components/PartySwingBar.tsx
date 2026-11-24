@@ -763,8 +763,13 @@ export const PartySwingBar: React.FC<PartySwingBarProps> = ({
             (p) => presetFilter === 'all' || p.category === presetFilter
           ).map((preset) => {
             const decoded = getPresetSwings(preset);
+            const regionalCount = decoded.regional ? Object.keys(decoded.regional).length : 0;
+            const comparisonSwings =
+              selectedRegionId && decoded.regional?.[selectedRegionId]
+                ? decoded.regional[selectedRegionId]
+                : decoded.global;
             const isActive = SLIDER_PARTIES.every(
-              (p) => Math.abs((currentSwings[p] || 0) - (decoded.global[p] || 0)) < 0.15
+              (p) => Math.abs((currentSwings[p] || 0) - (comparisonSwings[p] || 0)) < 0.15
             );
             const isCopied = copiedSnippetId === preset.id;
 
@@ -808,9 +813,17 @@ export const PartySwingBar: React.FC<PartySwingBarProps> = ({
 
                 {/* Swings summary breakdown tags (colored buttons with no abbreviations or dots) */}
                 <div className="flex flex-wrap items-center gap-1.5 pt-1.5 border-t border-white/5">
-                  {SLIDER_PARTIES.filter((p) => Math.abs(decoded.global[p] || 0) >= 0.1).map(
+                  {regionalCount > 0 && (
+                    <span
+                      className="text-[9px] font-mono font-bold px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30 leading-none"
+                      title={`Includes custom swings for ${regionalCount} regions`}
+                    >
+                      {regionalCount} REGIONS
+                    </span>
+                  )}
+                  {SLIDER_PARTIES.filter((p) => Math.abs(comparisonSwings[p] || 0) >= 0.1).map(
                     (p) => {
-                      const val = decoded.global[p] || 0;
+                      const val = comparisonSwings[p] || 0;
                       const party = PARTIES[p];
                       return (
                         <span
