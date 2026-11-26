@@ -1,5 +1,5 @@
 import { PREFERENCE_DATA, PartyGroup, PartyTransferFlow, STATE_DEFAULT_TRANSFERS, ElectoratePreferenceData } from '../preferenceData';
-import { ELECTORATES_DATA, Electorate, PartyCode } from '../data';
+import { ELECTORATES_DATA, Electorate, PartyCode, getCoalitionPartyForSeat } from '../data';
 
 export type { PartyGroup, PartyTransferFlow, ElectoratePreferenceData };
 
@@ -352,7 +352,8 @@ export function getScopeBaselineData(scopeId: string | null): {
 export function computeAdjustedTransferFlows(
   baselineFlows: Record<PartyGroup, PartyTransferFlow>,
   isOnActiveInSeat: boolean,
-  transferOverrides: Partial<Record<PartyGroup, Partial<PartyTransferFlow>>> = {}
+  transferOverrides: Partial<Record<PartyGroup, Partial<PartyTransferFlow>>> = {},
+  hasHistoricalOn: boolean = true
 ): Record<PartyGroup, PartyTransferFlow> {
   const parties: PartyGroup[] = ['ALP', 'COALITION', 'GRN', 'ON', 'OTH'];
   const adjustedFlows: Record<PartyGroup, PartyTransferFlow> = JSON.parse(JSON.stringify(baselineFlows));
@@ -361,8 +362,9 @@ export function computeAdjustedTransferFlows(
     const sum = (adjustedFlows[p]?.toALP || 0) + (adjustedFlows[p]?.toCoalition || 0) + (adjustedFlows[p]?.toGreens || 0) + (adjustedFlows[p]?.toOneNation || 0) + (adjustedFlows[p]?.toOther || 0);
     if (sum <= 0 && STATE_DEFAULT_TRANSFERS[p]) {
       adjustedFlows[p] = { ...STATE_DEFAULT_TRANSFERS[p] };
-    } else if (isOnActiveInSeat && p !== 'ON' && (adjustedFlows[p]?.toOneNation || 0) <= 0.2) {
-      // If One Nation is active in this seat and historical flow has no ON flow,
+    } else if (isOnActiveInSeat && p !== 'ON' && (!hasHistoricalOn || (adjustedFlows[p]?.toOneNation || 0) <= 0.2)) {
+      // If One Nation is active in this scope and either the scope has no historical ON ballot count
+      // or this party's historical flow has no meaningful ON transfer,
       // inject the AEC Victorian Senate benchmark transfer rate to One Nation
       const aecTransferRate = STATE_DEFAULT_TRANSFERS[p]?.toOneNation || 0;
       if (aecTransferRate > 0) {
@@ -406,6 +408,60 @@ export function computeAdjustedTransferFlows(
   return adjustedFlows;
 }
 
+// Compute normalized primary vote percentages (0-100) for an electorate under model deltas
+export function computeAdjustedPrimaryShares(
+  electorate: Electorate,
+  globalDeltas: PreferenceModelDeltas,
+  regionalDeltas: Record<string, PreferenceModelDeltas> = {},
+  seatDeltas: Record<string, PreferenceModelDeltas> = {}
+): Record<PartyCode, number> {
+  const baseline = PREFERENCE_DATA[electorate.id];
+  const coalitionCode: PartyCode = getCoalitionPartyForSeat(electorate);
+
+  if (!baseline) {
+    return {
+      GRN: electorate.originalParty === 'GRN' ? 100 : 0,
+      ALP: electorate.originalParty === 'ALP' ? 100 : 0,
+      IND: electorate.originalParty === 'IND' ? 100 : 0,
+      LIB: electorate.originalParty === 'LIB' ? 100 : 0,
+      NAT: electorate.originalParty === 'NAT' ? 100 : 0,
+      ON: electorate.originalParty === 'ON' ? 100 : 0,
+    };
+  }
+
+  const hasSeatDeltas = !!seatDeltas[electorate.id];
+  const hasRegDeltas = !!regionalDeltas[electorate.region];
+  const activeRegDeltas = regionalDeltas[electorate.region] || INITIAL_PREFERENCE_DELTAS;
+  const activeSeatDeltas = seatDeltas[electorate.id] || INITIAL_PREFERENCE_DELTAS;
+
+  const parties: PartyGroup[] = ['ALP', 'COALITION', 'GRN', 'ON', 'OTH'];
+  const totalFormal = baseline.totalFormalVotes;
+  const adjustedPrimaries: Record<PartyGroup, number> = { ...baseline.primaryVotes };
+
+  parties.forEach(p => {
+    const deltaPct = hasSeatDeltas
+      ? (activeSeatDeltas.primaryDeltas[p] ?? globalDeltas.primaryDeltas[p] ?? 0)
+      : hasRegDeltas
+      ? (activeRegDeltas.primaryDeltas[p] ?? globalDeltas.primaryDeltas[p] ?? 0)
+      : (globalDeltas.primaryDeltas[p] || 0);
+
+    if (deltaPct !== 0) {
+      adjustedPrimaries[p] = Math.max(0, adjustedPrimaries[p] + Math.round((deltaPct / 100) * totalFormal));
+    }
+  });
+
+  const totalAdjusted = Object.values(adjustedPrimaries).reduce((a, b) => a + b, 0) || 1;
+
+  return {
+    GRN: Number(((adjustedPrimaries.GRN / totalAdjusted) * 100).toFixed(1)),
+    ALP: Number(((adjustedPrimaries.ALP / totalAdjusted) * 100).toFixed(1)),
+    IND: Number(((adjustedPrimaries.OTH / totalAdjusted) * 100).toFixed(1)),
+    LIB: coalitionCode === 'LIB' ? Number(((adjustedPrimaries.COALITION / totalAdjusted) * 100).toFixed(1)) : 0,
+    NAT: coalitionCode === 'NAT' ? Number(((adjustedPrimaries.COALITION / totalAdjusted) * 100).toFixed(1)) : 0,
+    ON: Number(((adjustedPrimaries.ON / totalAdjusted) * 100).toFixed(1)),
+  };
+}
+
 // Apply user deltas to an electorate and simulate its winner and margin
 export function simulateElectorateWithPreferences(
   electorate: Electorate,
@@ -413,23 +469,31 @@ export function simulateElectorateWithPreferences(
   regionalDeltas: Record<string, PreferenceModelDeltas> = {},
   seatDeltas: Record<string, PreferenceModelDeltas> = {},
   customOverrides: Record<string, PartyCode> = {}
-): { party: PartyCode; margin: number } {
+): { party: PartyCode; margin: number; primaryShares: Record<PartyCode, number> } {
+  const primaryShares = computeAdjustedPrimaryShares(
+    electorate,
+    globalDeltas,
+    regionalDeltas,
+    seatDeltas
+  );
+
   // Manual override takes precedence
   if (customOverrides[electorate.id]) {
     return {
       party: customOverrides[electorate.id],
       margin: electorate.originalMargin,
+      primaryShares,
     };
   }
 
   const baseline = PREFERENCE_DATA[electorate.id];
-  const isRegional = ['northern_vic', 'western_vic', 'eastern_vic'].includes(electorate.region);
 
   // Fallback if seat not found in preference data
   if (!baseline) {
     return {
       party: electorate.originalParty,
       margin: electorate.originalMargin,
+      primaryShares,
     };
   }
 
@@ -465,10 +529,12 @@ export function simulateElectorateWithPreferences(
     ...activeSeatDeltas.transferOverrides,
   };
 
+  const hasHistoricalOn = (baseline.primaryVotes.ON || 0) > 0;
   const adjustedFlows = computeAdjustedTransferFlows(
     baseline.transferFlows,
     isOnActiveInSeat,
-    combinedOverrides
+    combinedOverrides,
+    hasHistoricalOn
   );
 
   // Run instant-runoff
@@ -479,9 +545,7 @@ export function simulateElectorateWithPreferences(
   if (simResult.winner === 'ALP') {
     partyCode = 'ALP';
   } else if (simResult.winner === 'COALITION') {
-    partyCode = electorate.originalParty === 'LIB' || electorate.originalParty === 'NAT'
-      ? electorate.originalParty
-      : (isRegional ? 'NAT' : 'LIB');
+    partyCode = getCoalitionPartyForSeat(electorate);
   } else if (simResult.winner === 'GRN') {
     partyCode = 'GRN';
   } else if (simResult.winner === 'ON') {
@@ -493,5 +557,6 @@ export function simulateElectorateWithPreferences(
   return {
     party: partyCode,
     margin: simResult.winningMargin,
+    primaryShares,
   };
 }

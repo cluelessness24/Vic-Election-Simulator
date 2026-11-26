@@ -73,13 +73,22 @@ export function createPreset(config: {
  */
 export const SCENARIO_PRESETS: ScenarioPreset[] = [
   createPreset({
+    id: 'current_parliament',
+    name: 'Current Parliament (2026)',
+    description: 'Current composition reflecting the 2022 state election and 2023-2026 by-elections: Labor 56 seats, Coalition 29 seats (LIB 20, NAT 9), Greens 3 seats.',
+    coalitionSwing: 0,
+    greensSwing: 0,
+    oneNationSwing: 0,
+    codeString: '........................................................................................',
+  }),
+  createPreset({
     id: 'actual_2022',
     name: '2022 State Election',
     description: 'Actual results: Labor 56 seats, Coalition 28 seats (LIB 19, NAT 9), Greens 4 seats. Labor won a second consecutive majority under Daniel Andrews.',
     coalitionSwing: 0,
     greensSwing: 0,
     oneNationSwing: 0,
-    codeString: '........................................................................................',
+    codeString: '....................................................................G...................',
   }),
   createPreset({
     id: 'election_2018',
@@ -88,7 +97,7 @@ export const SCENARIO_PRESETS: ScenarioPreset[] = [
     coalitionSwing: 0,
     greensSwing: 0,
     oneNationSwing: 0,
-    codeString: '.....L...........................L..A...........I....I.....A....L......AL...I...........',
+    codeString: '...L.............................L..A...........I....I.....A....L...G.AL...I............',
   }),
   createPreset({
     id: 'election_2014',
@@ -97,7 +106,7 @@ export const SCENARIO_PRESETS: ScenarioPreset[] = [
     coalitionSwing: 0,
     greensSwing: 0,
     oneNationSwing: 0,
-    codeString: '.L...LL...L.L..A..............L..L..........L..........................AL...IL.........L',
+    codeString: '.L.LL...L.L..A................L..L..........L.......................G.AL...IL..........L',
   }),
   createPreset({
     id: 'election_2010',
@@ -106,7 +115,7 @@ export const SCENARIO_PRESETS: ScenarioPreset[] = [
     coalitionSwing: 0,
     greensSwing: 0,
     oneNationSwing: 0,
-    codeString: '.L...LL...L.L..A........L.....L..L...L......L.A...L.............L....L.ALN...L.........L',
+    codeString: '.L.LL...L.L..A.........L......L..L...L......L.A...L.............L.....ALN...L..........L',
   }),
   createPreset({
     id: 'election_2006',
@@ -115,7 +124,7 @@ export const SCENARIO_PRESETS: ScenarioPreset[] = [
     coalitionSwing: 0,
     greensSwing: 0,
     oneNationSwing: 0,
-    codeString: '.....L......L..A.................L............A.I.......I............L.AL...I...........',
+    codeString: '...L......L..A...................L............A.I.......I.............AL...I............',
   }),
   createPreset({
     id: 'coalition_victory',
@@ -133,7 +142,7 @@ export const SCENARIO_PRESETS: ScenarioPreset[] = [
     coalitionSwing: 1.5,
     greensSwing: 6.0,
     oneNationSwing: 0,
-    codeString: 'G............................................................G..........................',
+    codeString: 'G............................................................G......G...................',
   }),
   createPreset({
     id: 'labor_landslide',
@@ -151,15 +160,15 @@ export const SCENARIO_PRESETS: ScenarioPreset[] = [
     coalitionSwing: 1.0,
     greensSwing: 0,
     oneNationSwing: 0,
-    codeString: '.............I.....I................I.I.............I......................I............',
+    codeString: '...........I.....I..................I..I............I.....................I.............',
   }),
   createPreset({
-  id: 'custom_scenario_69',
-  name: 'Stalemate',
-  description: 'Scenario with swings: Coalition (+2.6%), Greens (+0%), One Nation (+4.1%).',
-  coalitionSwing: 2.6,
-  greensSwing: 0,
-  oneNationSwing: 4.1,
-  codeString: '...............L...................A..........LO.....................L.A.......O.O......',
-}),
+    id: 'custom_scenario_69',
+    name: 'Stalemate',
+    description: 'Scenario with swings: Coalition (+2.6%), Greens (+0%), One Nation (+4.1%).',
+    coalitionSwing: 2.6,
+    greensSwing: 0,
+    oneNationSwing: 4.1,
+    codeString: '.............L.....................A..........LO....................L.A.......O.O.......',
+  }),
 ];

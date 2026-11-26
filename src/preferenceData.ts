@@ -1,4 +1,4 @@
-// Generated 2022 Victorian Election Full Preference & Primary Vote Dataset
+// Generated 2022 Victorian Election + 2023-2026 By-Elections Full Preference & Primary Vote Dataset
 // Sources: Victorian Electoral Commission (VEC) official distribution & results tables
 
 export type PartyGroup = 'ALP' | 'COALITION' | 'GRN' | 'ON' | 'OTH';
@@ -31,38 +31,38 @@ export interface ElectoratePreferenceData {
 export const STATE_DEFAULT_TRANSFERS: Record<PartyGroup, PartyTransferFlow> = {
   "ALP": {
     "toALP": 0,
-    "toCoalition": 28.0,
-    "toGreens": 20.0,
-    "toOneNation": 24.0,
-    "toOther": 28.0
+    "toCoalition": 22.2,
+    "toGreens": 15.9,
+    "toOneNation": 24,
+    "toOther": 37.9
   },
   "COALITION": {
-    "toALP": 24.0,
-    "toCoalition": 0,
-    "toGreens": 18.0,
-    "toOneNation": 42.0,
-    "toOther": 16.0
+    "toALP": 21,
+    "toCoalition": 3.3,
+    "toGreens": 14.1,
+    "toOneNation": 42,
+    "toOther": 19.6
   },
   "GRN": {
-    "toALP": 68.0,
-    "toCoalition": 16.0,
+    "toALP": 66.2,
+    "toCoalition": 17.1,
     "toGreens": 0,
-    "toOneNation": 6.0,
-    "toOther": 10.0
+    "toOneNation": 6,
+    "toOther": 10.7
   },
   "ON": {
-    "toALP": 24.0,
-    "toCoalition": 68.0,
-    "toGreens": 4.0,
+    "toALP": 17.6,
+    "toCoalition": 68.2,
+    "toGreens": 6.2,
     "toOneNation": 0,
-    "toOther": 4.0
+    "toOther": 8
   },
   "OTH": {
-    "toALP": 24.0,
-    "toCoalition": 30.0,
-    "toGreens": 8.0,
-    "toOneNation": 38.0,
-    "toOther": 0
+    "toALP": 12.1,
+    "toCoalition": 17.1,
+    "toGreens": 13.1,
+    "toOneNation": 38,
+    "toOther": 19.7
   }
 };
 
@@ -110,11 +110,11 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toOther": 14.1
         },
         "ON": {
-            "toALP": 19.3,
-            "toCoalition": 72.5,
-            "toGreens": 8.2,
+            "toALP": 17.8,
+            "toCoalition": 66.7,
+            "toGreens": 7.5,
             "toOneNation": 0,
-            "toOther": 0
+            "toOther": 8
         },
         "OTH": {
             "toALP": 15.1,
@@ -174,11 +174,11 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toOther": 14.1
         },
         "ON": {
-            "toALP": 19.3,
-            "toCoalition": 72.5,
-            "toGreens": 8.2,
+            "toALP": 17.8,
+            "toCoalition": 66.7,
+            "toGreens": 7.5,
             "toOneNation": 0,
-            "toOther": 0
+            "toOther": 8
         },
         "OTH": {
             "toALP": 16.4,
@@ -238,11 +238,11 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toOther": 14.1
         },
         "ON": {
-            "toALP": 19.3,
-            "toCoalition": 72.5,
-            "toGreens": 8.2,
+            "toALP": 17.8,
+            "toCoalition": 66.7,
+            "toGreens": 7.5,
             "toOneNation": 0,
-            "toOther": 0
+            "toOther": 8
         },
         "OTH": {
             "toALP": 0,
@@ -302,18 +302,18 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toOther": 14.1
         },
         "ON": {
-            "toALP": 19.3,
-            "toCoalition": 72.5,
-            "toGreens": 8.2,
+            "toALP": 17.8,
+            "toCoalition": 66.7,
+            "toGreens": 7.5,
             "toOneNation": 0,
-            "toOther": 0
+            "toOther": 8
         },
         "OTH": {
-            "toALP": 15.5,
-            "toCoalition": 16,
-            "toGreens": 45.7,
+            "toALP": 28.3,
+            "toCoalition": 0,
+            "toGreens": 71.7,
             "toOneNation": 0,
-            "toOther": 22.7
+            "toOther": 0
         }
     },
     "twoPartyPreferred": {
@@ -366,11 +366,11 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toOther": 14.1
         },
         "ON": {
-            "toALP": 19.3,
-            "toCoalition": 72.5,
-            "toGreens": 8.2,
+            "toALP": 17.8,
+            "toCoalition": 66.7,
+            "toGreens": 7.5,
             "toOneNation": 0,
-            "toOther": 0
+            "toOther": 8
         },
         "OTH": {
             "toALP": 16.8,
@@ -430,11 +430,11 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toOther": 14.1
         },
         "ON": {
-            "toALP": 19.3,
-            "toCoalition": 72.5,
-            "toGreens": 8.2,
+            "toALP": 17.8,
+            "toCoalition": 66.7,
+            "toGreens": 7.5,
             "toOneNation": 0,
-            "toOther": 0
+            "toOther": 8
         },
         "OTH": {
             "toALP": 15.2,
@@ -494,11 +494,11 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toOther": 14.1
         },
         "ON": {
-            "toALP": 19.3,
-            "toCoalition": 72.5,
-            "toGreens": 8.2,
+            "toALP": 17.8,
+            "toCoalition": 66.7,
+            "toGreens": 7.5,
             "toOneNation": 0,
-            "toOther": 0
+            "toOther": 8
         },
         "OTH": {
             "toALP": 20.3,
@@ -558,11 +558,11 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toOther": 14.1
         },
         "ON": {
-            "toALP": 19.3,
-            "toCoalition": 72.5,
-            "toGreens": 8.2,
+            "toALP": 17.8,
+            "toCoalition": 66.7,
+            "toGreens": 7.5,
             "toOneNation": 0,
-            "toOther": 0
+            "toOther": 8
         },
         "OTH": {
             "toALP": 26.9,
@@ -577,134 +577,6 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "coalition": 12705,
         "alpPercent": 66,
         "coalitionPercent": 34
-    }
-},
-  "bundoora": {
-    "electorateId": "bundoora",
-    "name": "Bundoora",
-    "region": "northern_metro",
-    "hasOfficialDistribution": true,
-    "totalFormalVotes": 40336,
-    "primaryVotes": {
-        "ALP": 19288,
-        "COALITION": 11167,
-        "GRN": 5311,
-        "ON": 0,
-        "OTH": 4570
-    },
-    "primaryPercentages": {
-        "ALP": 47.8,
-        "COALITION": 27.7,
-        "GRN": 13.2,
-        "ON": 0,
-        "OTH": 11.3
-    },
-    "transferFlows": {
-        "ALP": {
-            "toALP": 0,
-            "toCoalition": 29.5,
-            "toGreens": 20.7,
-            "toOneNation": 0,
-            "toOther": 49.8
-        },
-        "COALITION": {
-            "toALP": 39.1,
-            "toCoalition": 0,
-            "toGreens": 25,
-            "toOneNation": 0,
-            "toOther": 35.9
-        },
-        "GRN": {
-            "toALP": 67.2,
-            "toCoalition": 18.6,
-            "toGreens": 0,
-            "toOneNation": 0.1,
-            "toOther": 14.1
-        },
-        "ON": {
-            "toALP": 19.3,
-            "toCoalition": 72.5,
-            "toGreens": 8.2,
-            "toOneNation": 0,
-            "toOther": 0
-        },
-        "OTH": {
-            "toALP": 16.5,
-            "toCoalition": 34.2,
-            "toGreens": 0,
-            "toOneNation": 0,
-            "toOther": 49.3
-        }
-    },
-    "twoPartyPreferred": {
-        "alp": 20316,
-        "coalition": 13296,
-        "alpPercent": 50.37,
-        "coalitionPercent": 32.96
-    }
-},
-  "mill_park": {
-    "electorateId": "mill_park",
-    "name": "Mill Park",
-    "region": "northern_metro",
-    "hasOfficialDistribution": true,
-    "totalFormalVotes": 37798,
-    "primaryVotes": {
-        "ALP": 18857,
-        "COALITION": 9797,
-        "GRN": 2761,
-        "ON": 0,
-        "OTH": 6383
-    },
-    "primaryPercentages": {
-        "ALP": 49.9,
-        "COALITION": 25.9,
-        "GRN": 7.3,
-        "ON": 0,
-        "OTH": 16.9
-    },
-    "transferFlows": {
-        "ALP": {
-            "toALP": 0,
-            "toCoalition": 29.5,
-            "toGreens": 20.7,
-            "toOneNation": 0,
-            "toOther": 49.8
-        },
-        "COALITION": {
-            "toALP": 39.1,
-            "toCoalition": 0,
-            "toGreens": 25,
-            "toOneNation": 0,
-            "toOther": 35.9
-        },
-        "GRN": {
-            "toALP": 67.2,
-            "toCoalition": 18.6,
-            "toGreens": 0,
-            "toOneNation": 0.1,
-            "toOther": 14.1
-        },
-        "ON": {
-            "toALP": 19.3,
-            "toCoalition": 72.5,
-            "toGreens": 8.2,
-            "toOneNation": 0,
-            "toOther": 0
-        },
-        "OTH": {
-            "toALP": 0,
-            "toCoalition": 26.8,
-            "toGreens": 21.9,
-            "toOneNation": 0,
-            "toOther": 51.3
-        }
-    },
-    "twoPartyPreferred": {
-        "alp": 19106,
-        "coalition": 10288,
-        "alpPercent": 50.55,
-        "coalitionPercent": 27.22
     }
 },
   "greenvale": {
@@ -750,11 +622,11 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toOther": 44.3
         },
         "ON": {
-            "toALP": 19.3,
-            "toCoalition": 72.5,
-            "toGreens": 8.2,
+            "toALP": 17.8,
+            "toCoalition": 66.7,
+            "toGreens": 7.5,
             "toOneNation": 0,
-            "toOther": 0
+            "toOther": 8
         },
         "OTH": {
             "toALP": 25.6,
@@ -769,6 +641,134 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "coalition": 12709,
         "alpPercent": 51.24,
         "coalitionPercent": 33.72
+    }
+},
+  "essendon": {
+    "electorateId": "essendon",
+    "name": "Essendon",
+    "region": "northern_metro",
+    "hasOfficialDistribution": true,
+    "totalFormalVotes": 41867,
+    "primaryVotes": {
+        "ALP": 17196,
+        "COALITION": 12331,
+        "GRN": 6344,
+        "ON": 0,
+        "OTH": 5996
+    },
+    "primaryPercentages": {
+        "ALP": 41.1,
+        "COALITION": 29.5,
+        "GRN": 15.2,
+        "ON": 0,
+        "OTH": 14.3
+    },
+    "transferFlows": {
+        "ALP": {
+            "toALP": 0,
+            "toCoalition": 29.5,
+            "toGreens": 20.7,
+            "toOneNation": 0,
+            "toOther": 49.8
+        },
+        "COALITION": {
+            "toALP": 39.1,
+            "toCoalition": 0,
+            "toGreens": 25,
+            "toOneNation": 0,
+            "toOther": 35.9
+        },
+        "GRN": {
+            "toALP": 81.2,
+            "toCoalition": 18.8,
+            "toGreens": 0,
+            "toOneNation": 0,
+            "toOther": 0
+        },
+        "ON": {
+            "toALP": 17.8,
+            "toCoalition": 66.7,
+            "toGreens": 7.5,
+            "toOneNation": 0,
+            "toOther": 8
+        },
+        "OTH": {
+            "toALP": 14.7,
+            "toCoalition": 20.5,
+            "toGreens": 42.6,
+            "toOneNation": 0,
+            "toOther": 22.2
+        }
+    },
+    "twoPartyPreferred": {
+        "alp": 26146,
+        "coalition": 15721,
+        "alpPercent": 62.45,
+        "coalitionPercent": 37.55
+    }
+},
+  "kalkallo": {
+    "electorateId": "kalkallo",
+    "name": "Kalkallo",
+    "region": "northern_metro",
+    "hasOfficialDistribution": false,
+    "totalFormalVotes": 39980,
+    "primaryVotes": {
+        "ALP": 21531,
+        "COALITION": 9154,
+        "GRN": 2116,
+        "ON": 0,
+        "OTH": 7179
+    },
+    "primaryPercentages": {
+        "ALP": 53.9,
+        "COALITION": 22.9,
+        "GRN": 5.3,
+        "ON": 0,
+        "OTH": 18
+    },
+    "transferFlows": {
+        "ALP": {
+            "toALP": 0,
+            "toCoalition": 29.5,
+            "toGreens": 20.7,
+            "toOneNation": 0,
+            "toOther": 49.8
+        },
+        "COALITION": {
+            "toALP": 39.1,
+            "toCoalition": 0,
+            "toGreens": 25,
+            "toOneNation": 0,
+            "toOther": 35.9
+        },
+        "GRN": {
+            "toALP": 67.2,
+            "toCoalition": 18.6,
+            "toGreens": 0,
+            "toOneNation": 0.1,
+            "toOther": 14.1
+        },
+        "ON": {
+            "toALP": 17.8,
+            "toCoalition": 66.7,
+            "toGreens": 7.5,
+            "toOneNation": 0,
+            "toOther": 8
+        },
+        "OTH": {
+            "toALP": 26.9,
+            "toCoalition": 40.4,
+            "toGreens": 31.3,
+            "toOneNation": 1.4,
+            "toOther": 0
+        }
+    },
+    "twoPartyPreferred": {
+        "alp": 26664,
+        "coalition": 13474,
+        "alpPercent": 66.43,
+        "coalitionPercent": 33.57
     }
 },
   "bulleen": {
@@ -814,11 +814,11 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toOther": 14.1
         },
         "ON": {
-            "toALP": 19.3,
-            "toCoalition": 72.5,
-            "toGreens": 8.2,
+            "toALP": 17.8,
+            "toCoalition": 66.7,
+            "toGreens": 7.5,
             "toOneNation": 0,
-            "toOther": 0
+            "toOther": 8
         },
         "OTH": {
             "toALP": 16,
@@ -878,11 +878,11 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toOther": 0
         },
         "ON": {
-            "toALP": 19.3,
-            "toCoalition": 72.5,
-            "toGreens": 8.2,
+            "toALP": 17.8,
+            "toCoalition": 66.7,
+            "toGreens": 7.5,
             "toOneNation": 0,
-            "toOther": 0
+            "toOther": 8
         },
         "OTH": {
             "toALP": 24.7,
@@ -904,20 +904,20 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
     "name": "Warrandyte",
     "region": "eastern_metro",
     "hasOfficialDistribution": true,
-    "totalFormalVotes": 45075,
+    "totalFormalVotes": 38279,
     "primaryVotes": {
-        "ALP": 14946,
-        "COALITION": 21344,
-        "GRN": 5283,
+        "ALP": 0,
+        "COALITION": 21921,
+        "GRN": 7130,
         "ON": 0,
-        "OTH": 3502
+        "OTH": 9228
     },
     "primaryPercentages": {
-        "ALP": 33.2,
-        "COALITION": 47.4,
-        "GRN": 11.7,
+        "ALP": 0,
+        "COALITION": 57.3,
+        "GRN": 18.6,
         "ON": 0,
-        "OTH": 7.8
+        "OTH": 24.1
     },
     "transferFlows": {
         "ALP": {
@@ -942,89 +942,25 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toOther": 14.1
         },
         "ON": {
-            "toALP": 19.3,
-            "toCoalition": 72.5,
-            "toGreens": 8.2,
+            "toALP": 17.8,
+            "toCoalition": 66.7,
+            "toGreens": 7.5,
             "toOneNation": 0,
-            "toOther": 0
+            "toOther": 8
         },
         "OTH": {
-            "toALP": 13.7,
-            "toCoalition": 44.1,
-            "toGreens": 29.5,
-            "toOneNation": 0,
-            "toOther": 12.7
-        }
-    },
-    "twoPartyPreferred": {
-        "alp": 15495,
-        "coalition": 23112,
-        "alpPercent": 34.38,
-        "coalitionPercent": 51.27
-    }
-},
-  "ferntree_gully": {
-    "electorateId": "ferntree_gully",
-    "name": "Ferntree Gully",
-    "region": "eastern_metro",
-    "hasOfficialDistribution": true,
-    "totalFormalVotes": 41867,
-    "primaryVotes": {
-        "ALP": 17196,
-        "COALITION": 12331,
-        "GRN": 6344,
-        "ON": 0,
-        "OTH": 5996
-    },
-    "primaryPercentages": {
-        "ALP": 41.1,
-        "COALITION": 29.5,
-        "GRN": 15.2,
-        "ON": 0,
-        "OTH": 14.3
-    },
-    "transferFlows": {
-        "ALP": {
             "toALP": 0,
-            "toCoalition": 29.5,
-            "toGreens": 20.7,
-            "toOneNation": 0,
-            "toOther": 49.8
-        },
-        "COALITION": {
-            "toALP": 39.1,
-            "toCoalition": 0,
-            "toGreens": 25,
-            "toOneNation": 0,
-            "toOther": 35.9
-        },
-        "GRN": {
-            "toALP": 81.2,
-            "toCoalition": 18.8,
-            "toGreens": 0,
+            "toCoalition": 57,
+            "toGreens": 43,
             "toOneNation": 0,
             "toOther": 0
-        },
-        "ON": {
-            "toALP": 19.3,
-            "toCoalition": 72.5,
-            "toGreens": 8.2,
-            "toOneNation": 0,
-            "toOther": 0
-        },
-        "OTH": {
-            "toALP": 14.7,
-            "toCoalition": 20.5,
-            "toGreens": 42.6,
-            "toOneNation": 0,
-            "toOther": 22.2
         }
     },
     "twoPartyPreferred": {
-        "alp": 26146,
-        "coalition": 15721,
-        "alpPercent": 62.45,
-        "coalitionPercent": 37.55
+        "alp": 11101,
+        "coalition": 27178,
+        "alpPercent": 29,
+        "coalitionPercent": 71
     }
 },
   "box_hill": {
@@ -1070,11 +1006,11 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toOther": 0
         },
         "ON": {
-            "toALP": 19.3,
-            "toCoalition": 72.5,
-            "toGreens": 8.2,
+            "toALP": 17.8,
+            "toCoalition": 66.7,
+            "toGreens": 7.5,
             "toOneNation": 0,
-            "toOther": 0
+            "toOther": 8
         },
         "OTH": {
             "toALP": 15,
@@ -1134,11 +1070,11 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toOther": 0
         },
         "ON": {
-            "toALP": 19.3,
-            "toCoalition": 72.5,
-            "toGreens": 8.2,
+            "toALP": 17.8,
+            "toCoalition": 66.7,
+            "toGreens": 7.5,
             "toOneNation": 0,
-            "toOther": 0
+            "toOther": 8
         },
         "OTH": {
             "toALP": 22.1,
@@ -1198,11 +1134,11 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toOther": 0
         },
         "ON": {
-            "toALP": 19.3,
-            "toCoalition": 72.5,
-            "toGreens": 8.2,
+            "toALP": 17.8,
+            "toCoalition": 66.7,
+            "toGreens": 7.5,
             "toOneNation": 0,
-            "toOther": 0
+            "toOther": 8
         },
         "OTH": {
             "toALP": 17.1,
@@ -1262,11 +1198,11 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toOther": 0
         },
         "ON": {
-            "toALP": 19.3,
-            "toCoalition": 72.5,
-            "toGreens": 8.2,
+            "toALP": 17.8,
+            "toCoalition": 66.7,
+            "toGreens": 7.5,
             "toOneNation": 0,
-            "toOther": 0
+            "toOther": 8
         },
         "OTH": {
             "toALP": 16.9,
@@ -1281,70 +1217,6 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "coalition": 20858,
         "alpPercent": 53.3,
         "coalitionPercent": 46.7
-    }
-},
-  "ashwood": {
-    "electorateId": "ashwood",
-    "name": "Ashwood",
-    "region": "eastern_metro",
-    "hasOfficialDistribution": true,
-    "totalFormalVotes": 44710,
-    "primaryVotes": {
-        "ALP": 18014,
-        "COALITION": 16618,
-        "GRN": 6612,
-        "ON": 0,
-        "OTH": 3466
-    },
-    "primaryPercentages": {
-        "ALP": 40.3,
-        "COALITION": 37.2,
-        "GRN": 14.8,
-        "ON": 0,
-        "OTH": 7.8
-    },
-    "transferFlows": {
-        "ALP": {
-            "toALP": 0,
-            "toCoalition": 29.5,
-            "toGreens": 20.7,
-            "toOneNation": 0,
-            "toOther": 49.8
-        },
-        "COALITION": {
-            "toALP": 39.1,
-            "toCoalition": 0,
-            "toGreens": 25,
-            "toOneNation": 0,
-            "toOther": 35.9
-        },
-        "GRN": {
-            "toALP": 83.6,
-            "toCoalition": 16.4,
-            "toGreens": 0,
-            "toOneNation": 0,
-            "toOther": 0
-        },
-        "ON": {
-            "toALP": 19.3,
-            "toCoalition": 72.5,
-            "toGreens": 8.2,
-            "toOneNation": 0,
-            "toOther": 0
-        },
-        "OTH": {
-            "toALP": 12.3,
-            "toCoalition": 36.3,
-            "toGreens": 25,
-            "toOneNation": 0,
-            "toOther": 26.3
-        }
-    },
-    "twoPartyPreferred": {
-        "alp": 25106,
-        "coalition": 19604,
-        "alpPercent": 56.15,
-        "coalitionPercent": 43.85
     }
 },
   "eltham": {
@@ -1390,11 +1262,11 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toOther": 0
         },
         "ON": {
-            "toALP": 19.3,
-            "toCoalition": 72.5,
-            "toGreens": 8.2,
+            "toALP": 17.8,
+            "toCoalition": 66.7,
+            "toGreens": 7.5,
             "toOneNation": 0,
-            "toOther": 0
+            "toOther": 8
         },
         "OTH": {
             "toALP": 16.1,
@@ -1454,11 +1326,11 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toOther": 0
         },
         "ON": {
-            "toALP": 19.3,
-            "toCoalition": 72.5,
-            "toGreens": 8.2,
+            "toALP": 17.8,
+            "toCoalition": 66.7,
+            "toGreens": 7.5,
             "toOneNation": 0,
-            "toOther": 0
+            "toOther": 8
         },
         "OTH": {
             "toALP": 17.7,
@@ -1473,6 +1345,134 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "coalition": 15123,
         "alpPercent": 62.75,
         "coalitionPercent": 37.25
+    }
+},
+  "bundoora": {
+    "electorateId": "bundoora",
+    "name": "Bundoora",
+    "region": "eastern_metro",
+    "hasOfficialDistribution": true,
+    "totalFormalVotes": 40336,
+    "primaryVotes": {
+        "ALP": 19288,
+        "COALITION": 11167,
+        "GRN": 5311,
+        "ON": 0,
+        "OTH": 4570
+    },
+    "primaryPercentages": {
+        "ALP": 47.8,
+        "COALITION": 27.7,
+        "GRN": 13.2,
+        "ON": 0,
+        "OTH": 11.3
+    },
+    "transferFlows": {
+        "ALP": {
+            "toALP": 0,
+            "toCoalition": 29.5,
+            "toGreens": 20.7,
+            "toOneNation": 0,
+            "toOther": 49.8
+        },
+        "COALITION": {
+            "toALP": 39.1,
+            "toCoalition": 0,
+            "toGreens": 25,
+            "toOneNation": 0,
+            "toOther": 35.9
+        },
+        "GRN": {
+            "toALP": 67.2,
+            "toCoalition": 18.6,
+            "toGreens": 0,
+            "toOneNation": 0.1,
+            "toOther": 14.1
+        },
+        "ON": {
+            "toALP": 17.8,
+            "toCoalition": 66.7,
+            "toGreens": 7.5,
+            "toOneNation": 0,
+            "toOther": 8
+        },
+        "OTH": {
+            "toALP": 16.5,
+            "toCoalition": 34.2,
+            "toGreens": 0,
+            "toOneNation": 0,
+            "toOther": 49.3
+        }
+    },
+    "twoPartyPreferred": {
+        "alp": 20316,
+        "coalition": 13296,
+        "alpPercent": 50.37,
+        "coalitionPercent": 32.96
+    }
+},
+  "mill_park": {
+    "electorateId": "mill_park",
+    "name": "Mill Park",
+    "region": "eastern_metro",
+    "hasOfficialDistribution": true,
+    "totalFormalVotes": 37798,
+    "primaryVotes": {
+        "ALP": 18857,
+        "COALITION": 9797,
+        "GRN": 2761,
+        "ON": 0,
+        "OTH": 6383
+    },
+    "primaryPercentages": {
+        "ALP": 49.9,
+        "COALITION": 25.9,
+        "GRN": 7.3,
+        "ON": 0,
+        "OTH": 16.9
+    },
+    "transferFlows": {
+        "ALP": {
+            "toALP": 0,
+            "toCoalition": 29.5,
+            "toGreens": 20.7,
+            "toOneNation": 0,
+            "toOther": 49.8
+        },
+        "COALITION": {
+            "toALP": 39.1,
+            "toCoalition": 0,
+            "toGreens": 25,
+            "toOneNation": 0,
+            "toOther": 35.9
+        },
+        "GRN": {
+            "toALP": 67.2,
+            "toCoalition": 18.6,
+            "toGreens": 0,
+            "toOneNation": 0.1,
+            "toOther": 14.1
+        },
+        "ON": {
+            "toALP": 17.8,
+            "toCoalition": 66.7,
+            "toGreens": 7.5,
+            "toOneNation": 0,
+            "toOther": 8
+        },
+        "OTH": {
+            "toALP": 0,
+            "toCoalition": 26.8,
+            "toGreens": 21.9,
+            "toOneNation": 0,
+            "toOther": 51.3
+        }
+    },
+    "twoPartyPreferred": {
+        "alp": 19106,
+        "coalition": 10288,
+        "alpPercent": 50.55,
+        "coalitionPercent": 27.22
     }
 },
   "brighton": {
@@ -1518,11 +1518,11 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toOther": 14.1
         },
         "ON": {
-            "toALP": 19.3,
-            "toCoalition": 72.5,
-            "toGreens": 8.2,
+            "toALP": 17.8,
+            "toCoalition": 66.7,
+            "toGreens": 7.5,
             "toOneNation": 0,
-            "toOther": 0
+            "toOther": 8
         },
         "OTH": {
             "toALP": 21.5,
@@ -1582,11 +1582,11 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toOther": 0
         },
         "ON": {
-            "toALP": 19.3,
-            "toCoalition": 72.5,
-            "toGreens": 8.2,
+            "toALP": 17.8,
+            "toCoalition": 66.7,
+            "toGreens": 7.5,
             "toOneNation": 0,
-            "toOther": 0
+            "toOther": 8
         },
         "OTH": {
             "toALP": 21.3,
@@ -1646,11 +1646,11 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toOther": 53.7
         },
         "ON": {
-            "toALP": 19.3,
-            "toCoalition": 72.5,
-            "toGreens": 8.2,
+            "toALP": 17.8,
+            "toCoalition": 66.7,
+            "toGreens": 7.5,
             "toOneNation": 0,
-            "toOther": 0
+            "toOther": 8
         },
         "OTH": {
             "toALP": 66.9,
@@ -1710,11 +1710,11 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toOther": 47.9
         },
         "ON": {
-            "toALP": 19.3,
-            "toCoalition": 72.5,
-            "toGreens": 8.2,
+            "toALP": 17.8,
+            "toCoalition": 66.7,
+            "toGreens": 7.5,
             "toOneNation": 0,
-            "toOther": 0
+            "toOther": 8
         },
         "OTH": {
             "toALP": 65,
@@ -1774,11 +1774,11 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toOther": 14.1
         },
         "ON": {
-            "toALP": 19.3,
-            "toCoalition": 72.5,
-            "toGreens": 8.2,
+            "toALP": 17.8,
+            "toCoalition": 66.7,
+            "toGreens": 7.5,
             "toOneNation": 0,
-            "toOther": 0
+            "toOther": 8
         },
         "OTH": {
             "toALP": 26.9,
@@ -1838,11 +1838,11 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toOther": 14.1
         },
         "ON": {
-            "toALP": 19.3,
-            "toCoalition": 72.5,
-            "toGreens": 8.2,
+            "toALP": 17.8,
+            "toCoalition": 66.7,
+            "toGreens": 7.5,
             "toOneNation": 0,
-            "toOther": 0
+            "toOther": 8
         },
         "OTH": {
             "toALP": 22.2,
@@ -1864,20 +1864,20 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
     "name": "Prahran",
     "region": "southern_metro",
     "hasOfficialDistribution": true,
-    "totalFormalVotes": 39243,
+    "totalFormalVotes": 31615,
     "primaryVotes": {
-        "ALP": 10421,
-        "COALITION": 12198,
-        "GRN": 14286,
+        "ALP": 0,
+        "COALITION": 11443,
+        "GRN": 11442,
         "ON": 0,
-        "OTH": 2338
+        "OTH": 8730
     },
     "primaryPercentages": {
-        "ALP": 26.6,
-        "COALITION": 31.1,
-        "GRN": 36.4,
+        "ALP": 0,
+        "COALITION": 36.2,
+        "GRN": 36.2,
         "ON": 0,
-        "OTH": 6
+        "OTH": 27.6
     },
     "transferFlows": {
         "ALP": {
@@ -1902,25 +1902,25 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toOther": 14.1
         },
         "ON": {
-            "toALP": 19.3,
-            "toCoalition": 72.5,
-            "toGreens": 8.2,
+            "toALP": 17.8,
+            "toCoalition": 66.7,
+            "toGreens": 7.5,
             "toOneNation": 0,
-            "toOther": 0
+            "toOther": 8
         },
         "OTH": {
-            "toALP": 15.2,
-            "toCoalition": 32.3,
-            "toGreens": 40.4,
+            "toALP": 0,
+            "toCoalition": 54.9,
+            "toGreens": 45.1,
             "toOneNation": 0,
-            "toOther": 12.1
+            "toOther": 0
         }
     },
     "twoPartyPreferred": {
-        "alp": 24334,
-        "coalition": 14909,
-        "alpPercent": 62,
-        "coalitionPercent": 37.99
+        "alp": 15381,
+        "coalition": 16234,
+        "alpPercent": 48.6,
+        "coalitionPercent": 51.4
     }
 },
   "albert_park": {
@@ -1966,11 +1966,11 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toOther": 0
         },
         "ON": {
-            "toALP": 19.3,
-            "toCoalition": 72.5,
-            "toGreens": 8.2,
+            "toALP": 17.8,
+            "toCoalition": 66.7,
+            "toGreens": 7.5,
             "toOneNation": 0,
-            "toOther": 0
+            "toOther": 8
         },
         "OTH": {
             "toALP": 19,
@@ -1985,6 +1985,70 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "coalition": 15194,
         "alpPercent": 61.15,
         "coalitionPercent": 38.85
+    }
+},
+  "ashwood": {
+    "electorateId": "ashwood",
+    "name": "Ashwood",
+    "region": "southern_metro",
+    "hasOfficialDistribution": true,
+    "totalFormalVotes": 44710,
+    "primaryVotes": {
+        "ALP": 18014,
+        "COALITION": 16618,
+        "GRN": 6612,
+        "ON": 0,
+        "OTH": 3466
+    },
+    "primaryPercentages": {
+        "ALP": 40.3,
+        "COALITION": 37.2,
+        "GRN": 14.8,
+        "ON": 0,
+        "OTH": 7.8
+    },
+    "transferFlows": {
+        "ALP": {
+            "toALP": 0,
+            "toCoalition": 29.5,
+            "toGreens": 20.7,
+            "toOneNation": 0,
+            "toOther": 49.8
+        },
+        "COALITION": {
+            "toALP": 39.1,
+            "toCoalition": 0,
+            "toGreens": 25,
+            "toOneNation": 0,
+            "toOther": 35.9
+        },
+        "GRN": {
+            "toALP": 83.6,
+            "toCoalition": 16.4,
+            "toGreens": 0,
+            "toOneNation": 0,
+            "toOther": 0
+        },
+        "ON": {
+            "toALP": 17.8,
+            "toCoalition": 66.7,
+            "toGreens": 7.5,
+            "toOneNation": 0,
+            "toOther": 8
+        },
+        "OTH": {
+            "toALP": 12.3,
+            "toCoalition": 36.3,
+            "toGreens": 25,
+            "toOneNation": 0,
+            "toOther": 26.3
+        }
+    },
+    "twoPartyPreferred": {
+        "alp": 25106,
+        "coalition": 19604,
+        "alpPercent": 56.15,
+        "coalitionPercent": 43.85
     }
 },
   "bentleigh": {
@@ -2030,11 +2094,11 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toOther": 0
         },
         "ON": {
-            "toALP": 19.3,
-            "toCoalition": 72.5,
-            "toGreens": 8.2,
+            "toALP": 17.8,
+            "toCoalition": 66.7,
+            "toGreens": 7.5,
             "toOneNation": 0,
-            "toOther": 0
+            "toOther": 8
         },
         "OTH": {
             "toALP": 17.2,
@@ -2094,11 +2158,11 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toOther": 0
         },
         "ON": {
-            "toALP": 19.3,
-            "toCoalition": 72.5,
-            "toGreens": 8.2,
+            "toALP": 17.8,
+            "toCoalition": 66.7,
+            "toGreens": 7.5,
             "toOneNation": 0,
-            "toOther": 0
+            "toOther": 8
         },
         "OTH": {
             "toALP": 15.7,
@@ -2113,70 +2177,6 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "coalition": 16034,
         "alpPercent": 63.48,
         "coalitionPercent": 36.52
-    }
-},
-  "mordialloc": {
-    "electorateId": "mordialloc",
-    "name": "Mordialloc",
-    "region": "southern_metro",
-    "hasOfficialDistribution": true,
-    "totalFormalVotes": 44059,
-    "primaryVotes": {
-        "ALP": 19398,
-        "COALITION": 13829,
-        "GRN": 4526,
-        "ON": 0,
-        "OTH": 6306
-    },
-    "primaryPercentages": {
-        "ALP": 44,
-        "COALITION": 31.4,
-        "GRN": 10.3,
-        "ON": 0,
-        "OTH": 14.3
-    },
-    "transferFlows": {
-        "ALP": {
-            "toALP": 0,
-            "toCoalition": 29.5,
-            "toGreens": 20.7,
-            "toOneNation": 0,
-            "toOther": 49.8
-        },
-        "COALITION": {
-            "toALP": 39.1,
-            "toCoalition": 0,
-            "toGreens": 25,
-            "toOneNation": 0,
-            "toOther": 35.9
-        },
-        "GRN": {
-            "toALP": 76.8,
-            "toCoalition": 23.2,
-            "toGreens": 0,
-            "toOneNation": 0,
-            "toOther": 0
-        },
-        "ON": {
-            "toALP": 19.3,
-            "toCoalition": 72.5,
-            "toGreens": 8.2,
-            "toOneNation": 0,
-            "toOther": 0
-        },
-        "OTH": {
-            "toALP": 18.6,
-            "toCoalition": 38.8,
-            "toGreens": 20,
-            "toOneNation": 0,
-            "toOther": 22.6
-        }
-    },
-    "twoPartyPreferred": {
-        "alp": 25640,
-        "coalition": 18419,
-        "alpPercent": 58.19,
-        "coalitionPercent": 41.81
     }
 },
   "footscray": {
@@ -2222,11 +2222,11 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toOther": 14.1
         },
         "ON": {
-            "toALP": 19.3,
-            "toCoalition": 72.5,
-            "toGreens": 8.2,
+            "toALP": 17.8,
+            "toCoalition": 66.7,
+            "toGreens": 7.5,
             "toOneNation": 0,
-            "toOther": 0
+            "toOther": 8
         },
         "OTH": {
             "toALP": 17.7,
@@ -2286,11 +2286,11 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toOther": 40.9
         },
         "ON": {
-            "toALP": 19.3,
-            "toCoalition": 72.5,
-            "toGreens": 8.2,
+            "toALP": 17.8,
+            "toCoalition": 66.7,
+            "toGreens": 7.5,
             "toOneNation": 0,
-            "toOther": 0
+            "toOther": 8
         },
         "OTH": {
             "toALP": 25.3,
@@ -2350,11 +2350,11 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toOther": 14.1
         },
         "ON": {
-            "toALP": 19.3,
-            "toCoalition": 72.5,
-            "toGreens": 8.2,
+            "toALP": 17.8,
+            "toCoalition": 66.7,
+            "toGreens": 7.5,
             "toOneNation": 0,
-            "toOther": 0
+            "toOther": 8
         },
         "OTH": {
             "toALP": 20.7,
@@ -2414,11 +2414,11 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toOther": 0
         },
         "ON": {
-            "toALP": 19.3,
-            "toCoalition": 72.5,
-            "toGreens": 8.2,
+            "toALP": 17.8,
+            "toCoalition": 66.7,
+            "toGreens": 7.5,
             "toOneNation": 0,
-            "toOther": 0
+            "toOther": 8
         },
         "OTH": {
             "toALP": 20.3,
@@ -2478,11 +2478,11 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toOther": 25.6
         },
         "ON": {
-            "toALP": 19.3,
-            "toCoalition": 72.5,
-            "toGreens": 8.2,
+            "toALP": 17.8,
+            "toCoalition": 66.7,
+            "toGreens": 7.5,
             "toOneNation": 0,
-            "toOther": 0
+            "toOther": 8
         },
         "OTH": {
             "toALP": 16.8,
@@ -2542,11 +2542,11 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toOther": 14.1
         },
         "ON": {
-            "toALP": 19.3,
-            "toCoalition": 72.5,
-            "toGreens": 8.2,
+            "toALP": 17.8,
+            "toCoalition": 66.7,
+            "toGreens": 7.5,
             "toOneNation": 0,
-            "toOther": 0
+            "toOther": 8
         },
         "OTH": {
             "toALP": 21.9,
@@ -2606,11 +2606,11 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toOther": 0
         },
         "ON": {
-            "toALP": 19.3,
-            "toCoalition": 72.5,
-            "toGreens": 8.2,
+            "toALP": 17.8,
+            "toCoalition": 66.7,
+            "toGreens": 7.5,
             "toOneNation": 0,
-            "toOther": 0
+            "toOther": 8
         },
         "OTH": {
             "toALP": 18.2,
@@ -2670,11 +2670,11 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toOther": 0
         },
         "ON": {
-            "toALP": 19.3,
-            "toCoalition": 72.5,
-            "toGreens": 8.2,
+            "toALP": 17.8,
+            "toCoalition": 66.7,
+            "toGreens": 7.5,
             "toOneNation": 0,
-            "toOther": 0
+            "toOther": 8
         },
         "OTH": {
             "toALP": 19.1,
@@ -2696,20 +2696,20 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
     "name": "Werribee",
     "region": "western_metro",
     "hasOfficialDistribution": true,
-    "totalFormalVotes": 38603,
+    "totalFormalVotes": 42117,
     "primaryVotes": {
-        "ALP": 17512,
-        "COALITION": 9779,
-        "GRN": 2613,
+        "ALP": 12168,
+        "COALITION": 12207,
+        "GRN": 3190,
         "ON": 0,
-        "OTH": 8699
+        "OTH": 14552
     },
     "primaryPercentages": {
-        "ALP": 45.4,
-        "COALITION": 25.3,
-        "GRN": 6.8,
+        "ALP": 28.9,
+        "COALITION": 29,
+        "GRN": 7.6,
         "ON": 0,
-        "OTH": 22.5
+        "OTH": 34.6
     },
     "transferFlows": {
         "ALP": {
@@ -2720,25 +2720,25 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toOther": 49.8
         },
         "COALITION": {
-            "toALP": 39.1,
+            "toALP": 52.3,
             "toCoalition": 0,
-            "toGreens": 25,
+            "toGreens": 0,
             "toOneNation": 0,
-            "toOther": 35.9
+            "toOther": 47.7
         },
         "GRN": {
-            "toALP": 67.2,
-            "toCoalition": 18.6,
+            "toALP": 78,
+            "toCoalition": 22,
             "toGreens": 0,
-            "toOneNation": 0.1,
-            "toOther": 14.1
-        },
-        "ON": {
-            "toALP": 19.3,
-            "toCoalition": 72.5,
-            "toGreens": 8.2,
             "toOneNation": 0,
             "toOther": 0
+        },
+        "ON": {
+            "toALP": 17.8,
+            "toCoalition": 66.7,
+            "toGreens": 7.5,
+            "toOneNation": 0,
+            "toOther": 8
         },
         "OTH": {
             "toALP": 18.2,
@@ -2749,74 +2749,10 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         }
     },
     "twoPartyPreferred": {
-        "alp": 19912,
-        "coalition": 13483,
-        "alpPercent": 51.58,
-        "coalitionPercent": 34.93
-    }
-},
-  "melton": {
-    "electorateId": "melton",
-    "name": "Melton",
-    "region": "western_metro",
-    "hasOfficialDistribution": true,
-    "totalFormalVotes": 37619,
-    "primaryVotes": {
-        "ALP": 14193,
-        "COALITION": 9155,
-        "GRN": 1711,
-        "ON": 0,
-        "OTH": 12560
-    },
-    "primaryPercentages": {
-        "ALP": 37.7,
-        "COALITION": 24.3,
-        "GRN": 4.5,
-        "ON": 0,
-        "OTH": 33.4
-    },
-    "transferFlows": {
-        "ALP": {
-            "toALP": 0,
-            "toCoalition": 29.5,
-            "toGreens": 20.7,
-            "toOneNation": 0,
-            "toOther": 49.8
-        },
-        "COALITION": {
-            "toALP": 39.1,
-            "toCoalition": 0,
-            "toGreens": 25,
-            "toOneNation": 0,
-            "toOther": 35.9
-        },
-        "GRN": {
-            "toALP": 53.3,
-            "toCoalition": 10,
-            "toGreens": 0,
-            "toOneNation": 0,
-            "toOther": 36.7
-        },
-        "ON": {
-            "toALP": 19.3,
-            "toCoalition": 72.5,
-            "toGreens": 8.2,
-            "toOneNation": 0,
-            "toOther": 0
-        },
-        "OTH": {
-            "toALP": 24,
-            "toCoalition": 37,
-            "toGreens": 4.1,
-            "toOneNation": 0,
-            "toOther": 35
-        }
-    },
-    "twoPartyPreferred": {
-        "alp": 20538,
-        "coalition": 17081,
-        "alpPercent": 54.59,
-        "coalitionPercent": 45.41
+        "alp": 21405,
+        "coalition": 20712,
+        "alpPercent": 50.8,
+        "coalitionPercent": 49.2
     }
 },
   "niddrie": {
@@ -2862,11 +2798,11 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toOther": 0
         },
         "ON": {
-            "toALP": 19.3,
-            "toCoalition": 72.5,
-            "toGreens": 8.2,
+            "toALP": 17.8,
+            "toCoalition": 66.7,
+            "toGreens": 7.5,
             "toOneNation": 0,
-            "toOther": 0
+            "toOther": 8
         },
         "OTH": {
             "toALP": 23.2,
@@ -2881,6 +2817,70 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "coalition": 18293,
         "alpPercent": 56.69,
         "coalitionPercent": 43.31
+    }
+},
+  "sunbury": {
+    "electorateId": "sunbury",
+    "name": "Sunbury",
+    "region": "western_metro",
+    "hasOfficialDistribution": true,
+    "totalFormalVotes": 37706,
+    "primaryVotes": {
+        "ALP": 16253,
+        "COALITION": 11895,
+        "GRN": 2459,
+        "ON": 0,
+        "OTH": 7099
+    },
+    "primaryPercentages": {
+        "ALP": 43.1,
+        "COALITION": 31.5,
+        "GRN": 6.5,
+        "ON": 0,
+        "OTH": 18.8
+    },
+    "transferFlows": {
+        "ALP": {
+            "toALP": 0,
+            "toCoalition": 29.5,
+            "toGreens": 20.7,
+            "toOneNation": 0,
+            "toOther": 49.8
+        },
+        "COALITION": {
+            "toALP": 39.1,
+            "toCoalition": 0,
+            "toGreens": 25,
+            "toOneNation": 0,
+            "toOther": 35.9
+        },
+        "GRN": {
+            "toALP": 72.2,
+            "toCoalition": 27.8,
+            "toGreens": 0,
+            "toOneNation": 0,
+            "toOther": 0
+        },
+        "ON": {
+            "toALP": 17.8,
+            "toCoalition": 66.7,
+            "toGreens": 7.5,
+            "toOneNation": 0,
+            "toOther": 8
+        },
+        "OTH": {
+            "toALP": 17,
+            "toCoalition": 33.7,
+            "toGreens": 23.3,
+            "toOneNation": 0,
+            "toOther": 25.9
+        }
+    },
+    "twoPartyPreferred": {
+        "alp": 21271,
+        "coalition": 16435,
+        "alpPercent": 56.41,
+        "coalitionPercent": 43.59
     }
 },
   "rowville": {
@@ -2926,11 +2926,11 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toOther": 18.9
         },
         "ON": {
-            "toALP": 19.3,
-            "toCoalition": 72.5,
-            "toGreens": 8.2,
+            "toALP": 17.8,
+            "toCoalition": 66.7,
+            "toGreens": 7.5,
             "toOneNation": 0,
-            "toOther": 0
+            "toOther": 8
         },
         "OTH": {
             "toALP": 29.9,
@@ -2990,11 +2990,11 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toOther": 14.1
         },
         "ON": {
-            "toALP": 19.3,
-            "toCoalition": 72.5,
-            "toGreens": 8.2,
+            "toALP": 17.8,
+            "toCoalition": 66.7,
+            "toGreens": 7.5,
             "toOneNation": 0,
-            "toOther": 0
+            "toOther": 8
         },
         "OTH": {
             "toALP": 11.7,
@@ -3054,11 +3054,11 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toOther": 14.1
         },
         "ON": {
-            "toALP": 19.3,
-            "toCoalition": 72.5,
-            "toGreens": 8.2,
+            "toALP": 17.8,
+            "toCoalition": 66.7,
+            "toGreens": 7.5,
             "toOneNation": 0,
-            "toOther": 0
+            "toOther": 8
         },
         "OTH": {
             "toALP": 8.1,
@@ -3118,11 +3118,11 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toOther": 31.4
         },
         "ON": {
-            "toALP": 19.3,
-            "toCoalition": 72.5,
-            "toGreens": 8.2,
+            "toALP": 17.8,
+            "toCoalition": 66.7,
+            "toGreens": 7.5,
             "toOneNation": 0,
-            "toOther": 0
+            "toOther": 8
         },
         "OTH": {
             "toALP": 17.9,
@@ -3182,11 +3182,11 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toOther": 14.1
         },
         "ON": {
-            "toALP": 19.3,
-            "toCoalition": 72.5,
-            "toGreens": 8.2,
+            "toALP": 17.8,
+            "toCoalition": 66.7,
+            "toGreens": 7.5,
             "toOneNation": 0,
-            "toOther": 0
+            "toOther": 8
         },
         "OTH": {
             "toALP": 26.9,
@@ -3246,11 +3246,11 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toOther": 21.5
         },
         "ON": {
-            "toALP": 19.3,
-            "toCoalition": 72.5,
-            "toGreens": 8.2,
+            "toALP": 17.8,
+            "toCoalition": 66.7,
+            "toGreens": 7.5,
             "toOneNation": 0,
-            "toOther": 0
+            "toOther": 8
         },
         "OTH": {
             "toALP": 9.5,
@@ -3267,25 +3267,25 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "coalitionPercent": 41.34
     }
 },
-  "mulgrave": {
-    "electorateId": "mulgrave",
-    "name": "Mulgrave",
+  "mordialloc": {
+    "electorateId": "mordialloc",
+    "name": "Mordialloc",
     "region": "se_metro",
-    "hasOfficialDistribution": false,
-    "totalFormalVotes": 37971,
+    "hasOfficialDistribution": true,
+    "totalFormalVotes": 44059,
     "primaryVotes": {
-        "ALP": 19365,
-        "COALITION": 6528,
-        "GRN": 1930,
+        "ALP": 19398,
+        "COALITION": 13829,
+        "GRN": 4526,
         "ON": 0,
-        "OTH": 10148
+        "OTH": 6306
     },
     "primaryPercentages": {
-        "ALP": 51,
-        "COALITION": 17.2,
-        "GRN": 5.1,
+        "ALP": 44,
+        "COALITION": 31.4,
+        "GRN": 10.3,
         "ON": 0,
-        "OTH": 26.7
+        "OTH": 14.3
     },
     "transferFlows": {
         "ALP": {
@@ -3303,18 +3303,82 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toOther": 35.9
         },
         "GRN": {
-            "toALP": 67.2,
-            "toCoalition": 18.6,
+            "toALP": 76.8,
+            "toCoalition": 23.2,
             "toGreens": 0,
-            "toOneNation": 0.1,
-            "toOther": 14.1
-        },
-        "ON": {
-            "toALP": 19.3,
-            "toCoalition": 72.5,
-            "toGreens": 8.2,
             "toOneNation": 0,
             "toOther": 0
+        },
+        "ON": {
+            "toALP": 17.8,
+            "toCoalition": 66.7,
+            "toGreens": 7.5,
+            "toOneNation": 0,
+            "toOther": 8
+        },
+        "OTH": {
+            "toALP": 18.6,
+            "toCoalition": 38.8,
+            "toGreens": 20,
+            "toOneNation": 0,
+            "toOther": 22.6
+        }
+    },
+    "twoPartyPreferred": {
+        "alp": 25640,
+        "coalition": 18419,
+        "alpPercent": 58.19,
+        "coalitionPercent": 41.81
+    }
+},
+  "mulgrave": {
+    "electorateId": "mulgrave",
+    "name": "Mulgrave",
+    "region": "se_metro",
+    "hasOfficialDistribution": true,
+    "totalFormalVotes": 36044,
+    "primaryVotes": {
+        "ALP": 14481,
+        "COALITION": 7817,
+        "GRN": 2153,
+        "ON": 0,
+        "OTH": 11593
+    },
+    "primaryPercentages": {
+        "ALP": 40.2,
+        "COALITION": 21.7,
+        "GRN": 6,
+        "ON": 0,
+        "OTH": 32.2
+    },
+    "transferFlows": {
+        "ALP": {
+            "toALP": 0,
+            "toCoalition": 29.5,
+            "toGreens": 20.7,
+            "toOneNation": 0,
+            "toOther": 49.8
+        },
+        "COALITION": {
+            "toALP": 55.2,
+            "toCoalition": 0,
+            "toGreens": 0,
+            "toOneNation": 0,
+            "toOther": 44.8
+        },
+        "GRN": {
+            "toALP": 67.2,
+            "toCoalition": 10,
+            "toGreens": 0,
+            "toOneNation": 0,
+            "toOther": 22.8
+        },
+        "ON": {
+            "toALP": 17.8,
+            "toCoalition": 66.7,
+            "toGreens": 7.5,
+            "toOneNation": 0,
+            "toOther": 8
         },
         "OTH": {
             "toALP": 26.9,
@@ -3325,10 +3389,10 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         }
     },
     "twoPartyPreferred": {
-        "alp": 22976,
-        "coalition": 15191,
-        "alpPercent": 60.2,
-        "coalitionPercent": 39.8
+        "alp": 20363,
+        "coalition": 15681,
+        "alpPercent": 56.5,
+        "coalitionPercent": 43.5
     }
 },
   "narre_warren_n": {
@@ -3374,11 +3438,11 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toOther": 22.8
         },
         "ON": {
-            "toALP": 19.3,
-            "toCoalition": 72.5,
-            "toGreens": 8.2,
+            "toALP": 17.8,
+            "toCoalition": 66.7,
+            "toGreens": 7.5,
             "toOneNation": 0,
-            "toOther": 0
+            "toOther": 8
         },
         "OTH": {
             "toALP": 15.9,
@@ -3438,11 +3502,11 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toOther": 27.2
         },
         "ON": {
-            "toALP": 19.3,
-            "toCoalition": 72.5,
-            "toGreens": 8.2,
+            "toALP": 17.8,
+            "toCoalition": 66.7,
+            "toGreens": 7.5,
             "toOneNation": 0,
-            "toOther": 0
+            "toOther": 8
         },
         "OTH": {
             "toALP": 9.7,
@@ -3457,70 +3521,6 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "coalition": 13815,
         "alpPercent": 54.24,
         "coalitionPercent": 32.23
-    }
-},
-  "keysborough": {
-    "electorateId": "keysborough",
-    "name": "Keysborough",
-    "region": "se_metro",
-    "hasOfficialDistribution": false,
-    "totalFormalVotes": 39980,
-    "primaryVotes": {
-        "ALP": 21531,
-        "COALITION": 9154,
-        "GRN": 2116,
-        "ON": 0,
-        "OTH": 7179
-    },
-    "primaryPercentages": {
-        "ALP": 53.9,
-        "COALITION": 22.9,
-        "GRN": 5.3,
-        "ON": 0,
-        "OTH": 18
-    },
-    "transferFlows": {
-        "ALP": {
-            "toALP": 0,
-            "toCoalition": 29.5,
-            "toGreens": 20.7,
-            "toOneNation": 0,
-            "toOther": 49.8
-        },
-        "COALITION": {
-            "toALP": 39.1,
-            "toCoalition": 0,
-            "toGreens": 25,
-            "toOneNation": 0,
-            "toOther": 35.9
-        },
-        "GRN": {
-            "toALP": 67.2,
-            "toCoalition": 18.6,
-            "toGreens": 0,
-            "toOneNation": 0.1,
-            "toOther": 14.1
-        },
-        "ON": {
-            "toALP": 19.3,
-            "toCoalition": 72.5,
-            "toGreens": 8.2,
-            "toOneNation": 0,
-            "toOther": 0
-        },
-        "OTH": {
-            "toALP": 26.9,
-            "toCoalition": 40.4,
-            "toGreens": 31.3,
-            "toOneNation": 1.4,
-            "toOther": 0
-        }
-    },
-    "twoPartyPreferred": {
-        "alp": 26664,
-        "coalition": 13474,
-        "alpPercent": 66.43,
-        "coalitionPercent": 33.57
     }
 },
   "clarinda": {
@@ -3566,11 +3566,11 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toOther": 18.3
         },
         "ON": {
-            "toALP": 19.3,
-            "toCoalition": 72.5,
-            "toGreens": 8.2,
+            "toALP": 17.8,
+            "toCoalition": 66.7,
+            "toGreens": 7.5,
             "toOneNation": 0,
-            "toOther": 0
+            "toOther": 8
         },
         "OTH": {
             "toALP": 17,
@@ -3587,9 +3587,9 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "coalitionPercent": 31.85
     }
 },
-  "benalla": {
-    "electorateId": "benalla",
-    "name": "Benalla",
+  "benambra": {
+    "electorateId": "benambra",
+    "name": "Benambra",
     "region": "northern_vic",
     "hasOfficialDistribution": true,
     "totalFormalVotes": 41135,
@@ -3610,10 +3610,10 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
     "transferFlows": {
         "ALP": {
             "toALP": 0,
-            "toCoalition": 25.5,
+            "toCoalition": 53.1,
             "toGreens": 0,
             "toOneNation": 0,
-            "toOther": 74.5
+            "toOther": 46.9
         },
         "COALITION": {
             "toALP": 39.1,
@@ -3630,11 +3630,11 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toOther": 58.4
         },
         "ON": {
-            "toALP": 19.3,
-            "toCoalition": 72.5,
-            "toGreens": 8.2,
+            "toALP": 17.8,
+            "toCoalition": 66.7,
+            "toGreens": 7.5,
             "toOneNation": 0,
-            "toOther": 0
+            "toOther": 8
         },
         "OTH": {
             "toALP": 8,
@@ -3649,6 +3649,70 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "coalition": 20956,
         "alpPercent": 49.1,
         "coalitionPercent": 50.94
+    }
+},
+  "eildon": {
+    "electorateId": "eildon",
+    "name": "Eildon",
+    "region": "northern_vic",
+    "hasOfficialDistribution": true,
+    "totalFormalVotes": 42399,
+    "primaryVotes": {
+        "ALP": 12284,
+        "COALITION": 20119,
+        "GRN": 4753,
+        "ON": 0,
+        "OTH": 5243
+    },
+    "primaryPercentages": {
+        "ALP": 29,
+        "COALITION": 47.5,
+        "GRN": 11.2,
+        "ON": 0,
+        "OTH": 12.4
+    },
+    "transferFlows": {
+        "ALP": {
+            "toALP": 0,
+            "toCoalition": 29.5,
+            "toGreens": 20.7,
+            "toOneNation": 0,
+            "toOther": 49.8
+        },
+        "COALITION": {
+            "toALP": 39.1,
+            "toCoalition": 0,
+            "toGreens": 25,
+            "toOneNation": 0,
+            "toOther": 35.9
+        },
+        "GRN": {
+            "toALP": 67.2,
+            "toCoalition": 18.6,
+            "toGreens": 0,
+            "toOneNation": 0.1,
+            "toOther": 14.1
+        },
+        "ON": {
+            "toALP": 17.8,
+            "toCoalition": 66.7,
+            "toGreens": 7.5,
+            "toOneNation": 0,
+            "toOther": 8
+        },
+        "OTH": {
+            "toALP": 12.1,
+            "toCoalition": 33.3,
+            "toGreens": 24.5,
+            "toOneNation": 0,
+            "toOther": 30.1
+        }
+    },
+    "twoPartyPreferred": {
+        "alp": 13192,
+        "coalition": 22615,
+        "alpPercent": 31.11,
+        "coalitionPercent": 53.34
     }
 },
   "euroa": {
@@ -3694,11 +3758,11 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toOther": 14.4
         },
         "ON": {
-            "toALP": 19.3,
-            "toCoalition": 72.5,
-            "toGreens": 8.2,
+            "toALP": 17.8,
+            "toCoalition": 66.7,
+            "toGreens": 7.5,
             "toOneNation": 0,
-            "toOther": 0
+            "toOther": 8
         },
         "OTH": {
             "toALP": 15.2,
@@ -3738,10 +3802,10 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
     "transferFlows": {
         "ALP": {
             "toALP": 0,
-            "toCoalition": 39.7,
+            "toCoalition": 80.5,
             "toGreens": 0,
             "toOneNation": 0,
-            "toOther": 60.3
+            "toOther": 19.5
         },
         "COALITION": {
             "toALP": 0,
@@ -3758,11 +3822,11 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toOther": 56.8
         },
         "ON": {
-            "toALP": 19.3,
-            "toCoalition": 72.5,
-            "toGreens": 8.2,
+            "toALP": 17.8,
+            "toCoalition": 66.7,
+            "toGreens": 7.5,
             "toOneNation": 0,
-            "toOther": 0
+            "toOther": 8
         },
         "OTH": {
             "toALP": 8.3,
@@ -3822,11 +3886,11 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toOther": 14.1
         },
         "ON": {
-            "toALP": 19.3,
-            "toCoalition": 72.5,
-            "toGreens": 8.2,
+            "toALP": 17.8,
+            "toCoalition": 66.7,
+            "toGreens": 7.5,
             "toOneNation": 0,
-            "toOther": 0
+            "toOther": 8
         },
         "OTH": {
             "toALP": 26.9,
@@ -3886,11 +3950,11 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toOther": 14.1
         },
         "ON": {
-            "toALP": 19.3,
-            "toCoalition": 72.5,
-            "toGreens": 8.2,
+            "toALP": 17.8,
+            "toCoalition": 66.7,
+            "toGreens": 7.5,
             "toOneNation": 0,
-            "toOther": 0
+            "toOther": 8
         },
         "OTH": {
             "toALP": 26.9,
@@ -3950,11 +4014,11 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toOther": 58.1
         },
         "ON": {
-            "toALP": 19.3,
-            "toCoalition": 72.5,
-            "toGreens": 8.2,
+            "toALP": 17.8,
+            "toCoalition": 66.7,
+            "toGreens": 7.5,
             "toOneNation": 0,
-            "toOther": 0
+            "toOther": 8
         },
         "OTH": {
             "toALP": 13.5,
@@ -3969,70 +4033,6 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "coalition": 23455,
         "alpPercent": 43.2,
         "coalitionPercent": 56.79
-    }
-},
-  "swan_hill": {
-    "electorateId": "swan_hill",
-    "name": "Swan Hill",
-    "region": "northern_vic",
-    "hasOfficialDistribution": true,
-    "totalFormalVotes": 42399,
-    "primaryVotes": {
-        "ALP": 12284,
-        "COALITION": 20119,
-        "GRN": 4753,
-        "ON": 0,
-        "OTH": 5243
-    },
-    "primaryPercentages": {
-        "ALP": 29,
-        "COALITION": 47.5,
-        "GRN": 11.2,
-        "ON": 0,
-        "OTH": 12.4
-    },
-    "transferFlows": {
-        "ALP": {
-            "toALP": 0,
-            "toCoalition": 29.5,
-            "toGreens": 20.7,
-            "toOneNation": 0,
-            "toOther": 49.8
-        },
-        "COALITION": {
-            "toALP": 39.1,
-            "toCoalition": 0,
-            "toGreens": 25,
-            "toOneNation": 0,
-            "toOther": 35.9
-        },
-        "GRN": {
-            "toALP": 67.2,
-            "toCoalition": 18.6,
-            "toGreens": 0,
-            "toOneNation": 0.1,
-            "toOther": 14.1
-        },
-        "ON": {
-            "toALP": 19.3,
-            "toCoalition": 72.5,
-            "toGreens": 8.2,
-            "toOneNation": 0,
-            "toOther": 0
-        },
-        "OTH": {
-            "toALP": 12.1,
-            "toCoalition": 33.3,
-            "toGreens": 24.5,
-            "toOneNation": 0,
-            "toOther": 30.1
-        }
-    },
-    "twoPartyPreferred": {
-        "alp": 13192,
-        "coalition": 22615,
-        "alpPercent": 31.11,
-        "coalitionPercent": 53.34
     }
 },
   "bendigo_east": {
@@ -4078,11 +4078,11 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toOther": 14.1
         },
         "ON": {
-            "toALP": 19.3,
-            "toCoalition": 72.5,
-            "toGreens": 8.2,
+            "toALP": 17.8,
+            "toCoalition": 66.7,
+            "toGreens": 7.5,
             "toOneNation": 0,
-            "toOther": 0
+            "toOther": 8
         },
         "OTH": {
             "toALP": 15.4,
@@ -4142,11 +4142,11 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toOther": 14.1
         },
         "ON": {
-            "toALP": 19.3,
-            "toCoalition": 72.5,
-            "toGreens": 8.2,
+            "toALP": 17.8,
+            "toCoalition": 66.7,
+            "toGreens": 7.5,
             "toOneNation": 0,
-            "toOther": 0
+            "toOther": 8
         },
         "OTH": {
             "toALP": 17.3,
@@ -4270,11 +4270,11 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toOther": 25.8
         },
         "ON": {
-            "toALP": 19.3,
-            "toCoalition": 72.5,
-            "toGreens": 8.2,
+            "toALP": 17.8,
+            "toCoalition": 66.7,
+            "toGreens": 7.5,
             "toOneNation": 0,
-            "toOther": 0
+            "toOther": 8
         },
         "OTH": {
             "toALP": 17.5,
@@ -4334,11 +4334,11 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toOther": 14.1
         },
         "ON": {
-            "toALP": 19.3,
-            "toCoalition": 72.5,
-            "toGreens": 8.2,
+            "toALP": 17.8,
+            "toCoalition": 66.7,
+            "toGreens": 7.5,
             "toOneNation": 0,
-            "toOther": 0
+            "toOther": 8
         },
         "OTH": {
             "toALP": 26.9,
@@ -4398,11 +4398,11 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toOther": 0
         },
         "ON": {
-            "toALP": 19.3,
-            "toCoalition": 72.5,
-            "toGreens": 8.2,
+            "toALP": 17.8,
+            "toCoalition": 66.7,
+            "toGreens": 7.5,
             "toOneNation": 0,
-            "toOther": 0
+            "toOther": 8
         },
         "OTH": {
             "toALP": 16.9,
@@ -4462,11 +4462,11 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toOther": 43.6
         },
         "ON": {
-            "toALP": 19.3,
-            "toCoalition": 72.5,
-            "toGreens": 8.2,
+            "toALP": 17.8,
+            "toCoalition": 66.7,
+            "toGreens": 7.5,
             "toOneNation": 0,
-            "toOther": 0
+            "toOther": 8
         },
         "OTH": {
             "toALP": 40.1,
@@ -4483,73 +4483,9 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "coalitionPercent": 58.05
     }
 },
-  "portland": {
-    "electorateId": "portland",
-    "name": "Portland Coast",
-    "region": "western_vic",
-    "hasOfficialDistribution": true,
-    "totalFormalVotes": 37706,
-    "primaryVotes": {
-        "ALP": 16253,
-        "COALITION": 11895,
-        "GRN": 2459,
-        "ON": 0,
-        "OTH": 7099
-    },
-    "primaryPercentages": {
-        "ALP": 43.1,
-        "COALITION": 31.5,
-        "GRN": 6.5,
-        "ON": 0,
-        "OTH": 18.8
-    },
-    "transferFlows": {
-        "ALP": {
-            "toALP": 0,
-            "toCoalition": 29.5,
-            "toGreens": 20.7,
-            "toOneNation": 0,
-            "toOther": 49.8
-        },
-        "COALITION": {
-            "toALP": 39.1,
-            "toCoalition": 0,
-            "toGreens": 25,
-            "toOneNation": 0,
-            "toOther": 35.9
-        },
-        "GRN": {
-            "toALP": 72.2,
-            "toCoalition": 27.8,
-            "toGreens": 0,
-            "toOneNation": 0,
-            "toOther": 0
-        },
-        "ON": {
-            "toALP": 19.3,
-            "toCoalition": 72.5,
-            "toGreens": 8.2,
-            "toOneNation": 0,
-            "toOther": 0
-        },
-        "OTH": {
-            "toALP": 17,
-            "toCoalition": 33.7,
-            "toGreens": 23.3,
-            "toOneNation": 0,
-            "toOther": 25.9
-        }
-    },
-    "twoPartyPreferred": {
-        "alp": 21271,
-        "coalition": 16435,
-        "alpPercent": 56.41,
-        "coalitionPercent": 43.59
-    }
-},
-  "ballarat_east": {
-    "electorateId": "ballarat_east",
-    "name": "Ballarat East",
+  "eureka": {
+    "electorateId": "eureka",
+    "name": "Eureka",
     "region": "western_vic",
     "hasOfficialDistribution": true,
     "totalFormalVotes": 45247,
@@ -4590,11 +4526,11 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toOther": 0
         },
         "ON": {
-            "toALP": 19.3,
-            "toCoalition": 72.5,
-            "toGreens": 8.2,
+            "toALP": 17.8,
+            "toCoalition": 66.7,
+            "toGreens": 7.5,
             "toOneNation": 0,
-            "toOther": 0
+            "toOther": 8
         },
         "OTH": {
             "toALP": 17.1,
@@ -4611,9 +4547,9 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "coalitionPercent": 42.83
     }
 },
-  "ballarat_west": {
-    "electorateId": "ballarat_west",
-    "name": "Ballarat West",
+  "wendouree": {
+    "electorateId": "wendouree",
+    "name": "Wendouree",
     "region": "western_vic",
     "hasOfficialDistribution": true,
     "totalFormalVotes": 42175,
@@ -4654,11 +4590,11 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toOther": 14.1
         },
         "ON": {
-            "toALP": 19.3,
-            "toCoalition": 72.5,
-            "toGreens": 8.2,
+            "toALP": 17.8,
+            "toCoalition": 66.7,
+            "toGreens": 7.5,
             "toOneNation": 0,
-            "toOther": 0
+            "toOther": 8
         },
         "OTH": {
             "toALP": 20.9,
@@ -4718,11 +4654,11 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toOther": 0
         },
         "ON": {
-            "toALP": 19.3,
-            "toCoalition": 72.5,
-            "toGreens": 8.2,
+            "toALP": 17.8,
+            "toCoalition": 66.7,
+            "toGreens": 7.5,
             "toOneNation": 0,
-            "toOther": 0
+            "toOther": 8
         },
         "OTH": {
             "toALP": 19.1,
@@ -4782,11 +4718,11 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toOther": 0
         },
         "ON": {
-            "toALP": 19.3,
-            "toCoalition": 72.5,
-            "toGreens": 8.2,
+            "toALP": 17.8,
+            "toCoalition": 66.7,
+            "toGreens": 7.5,
             "toOneNation": 0,
-            "toOther": 0
+            "toOther": 8
         },
         "OTH": {
             "toALP": 16,
@@ -4846,11 +4782,11 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toOther": 14.1
         },
         "ON": {
-            "toALP": 19.3,
-            "toCoalition": 72.5,
-            "toGreens": 8.2,
+            "toALP": 17.8,
+            "toCoalition": 66.7,
+            "toGreens": 7.5,
             "toOneNation": 0,
-            "toOther": 0
+            "toOther": 8
         },
         "OTH": {
             "toALP": 11.9,
@@ -4910,11 +4846,11 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toOther": 0
         },
         "ON": {
-            "toALP": 19.3,
-            "toCoalition": 72.5,
-            "toGreens": 8.2,
+            "toALP": 17.8,
+            "toCoalition": 66.7,
+            "toGreens": 7.5,
             "toOneNation": 0,
-            "toOther": 0
+            "toOther": 8
         },
         "OTH": {
             "toALP": 17.7,
@@ -4974,11 +4910,11 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toOther": 17
         },
         "ON": {
-            "toALP": 19.3,
-            "toCoalition": 72.5,
-            "toGreens": 8.2,
+            "toALP": 17.8,
+            "toCoalition": 66.7,
+            "toGreens": 7.5,
             "toOneNation": 0,
-            "toOther": 0
+            "toOther": 8
         },
         "OTH": {
             "toALP": 32.5,
@@ -4993,6 +4929,70 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "coalition": 19903,
         "alpPercent": 52.99,
         "coalitionPercent": 47.01
+    }
+},
+  "melton": {
+    "electorateId": "melton",
+    "name": "Melton",
+    "region": "western_vic",
+    "hasOfficialDistribution": true,
+    "totalFormalVotes": 37619,
+    "primaryVotes": {
+        "ALP": 14193,
+        "COALITION": 9155,
+        "GRN": 1711,
+        "ON": 0,
+        "OTH": 12560
+    },
+    "primaryPercentages": {
+        "ALP": 37.7,
+        "COALITION": 24.3,
+        "GRN": 4.5,
+        "ON": 0,
+        "OTH": 33.4
+    },
+    "transferFlows": {
+        "ALP": {
+            "toALP": 0,
+            "toCoalition": 29.5,
+            "toGreens": 20.7,
+            "toOneNation": 0,
+            "toOther": 49.8
+        },
+        "COALITION": {
+            "toALP": 39.1,
+            "toCoalition": 0,
+            "toGreens": 25,
+            "toOneNation": 0,
+            "toOther": 35.9
+        },
+        "GRN": {
+            "toALP": 53.3,
+            "toCoalition": 10,
+            "toGreens": 0,
+            "toOneNation": 0,
+            "toOther": 36.7
+        },
+        "ON": {
+            "toALP": 17.8,
+            "toCoalition": 66.7,
+            "toGreens": 7.5,
+            "toOneNation": 0,
+            "toOther": 8
+        },
+        "OTH": {
+            "toALP": 24,
+            "toCoalition": 37,
+            "toGreens": 4.1,
+            "toOneNation": 0,
+            "toOther": 35
+        }
+    },
+    "twoPartyPreferred": {
+        "alp": 20538,
+        "coalition": 17081,
+        "alpPercent": 54.59,
+        "coalitionPercent": 45.41
     }
 },
   "evelyn": {
@@ -5038,11 +5038,11 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toOther": 14.1
         },
         "ON": {
-            "toALP": 19.3,
-            "toCoalition": 72.5,
-            "toGreens": 8.2,
+            "toALP": 17.8,
+            "toCoalition": 66.7,
+            "toGreens": 7.5,
             "toOneNation": 0,
-            "toOther": 0
+            "toOther": 8
         },
         "OTH": {
             "toALP": 17.7,
@@ -5095,18 +5095,18 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toOther": 35.9
         },
         "GRN": {
-            "toALP": 67.2,
-            "toCoalition": 18.6,
+            "toALP": 0,
+            "toCoalition": 25,
             "toGreens": 0,
-            "toOneNation": 0.1,
-            "toOther": 14.1
+            "toOneNation": 0,
+            "toOther": 75
         },
         "ON": {
-            "toALP": 19.3,
-            "toCoalition": 72.5,
-            "toGreens": 8.2,
+            "toALP": 0,
+            "toCoalition": 88,
+            "toGreens": 0,
             "toOneNation": 0,
-            "toOther": 0
+            "toOther": 12
         },
         "OTH": {
             "toALP": 26.9,
@@ -5117,10 +5117,10 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         }
     },
     "twoPartyPreferred": {
-        "alp": 17975,
-        "coalition": 19230,
-        "alpPercent": 48.3,
-        "coalitionPercent": 51.69
+        "alp": 13766,
+        "coalition": 23439,
+        "alpPercent": 37,
+        "coalitionPercent": 63
     }
 },
   "nepean": {
@@ -5128,20 +5128,20 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
     "name": "Nepean",
     "region": "eastern_vic",
     "hasOfficialDistribution": true,
-    "totalFormalVotes": 40766,
+    "totalFormalVotes": 40545,
     "primaryVotes": {
-        "ALP": 13308,
-        "COALITION": 19614,
-        "GRN": 3576,
-        "ON": 0,
-        "OTH": 4268
+        "ALP": 0,
+        "COALITION": 15682,
+        "GRN": 3805,
+        "ON": 9941,
+        "OTH": 11117
     },
     "primaryPercentages": {
-        "ALP": 32.6,
-        "COALITION": 48.1,
-        "GRN": 8.8,
-        "ON": 0,
-        "OTH": 10.5
+        "ALP": 0,
+        "COALITION": 38.7,
+        "GRN": 9.4,
+        "ON": 24.5,
+        "OTH": 27.4
     },
     "transferFlows": {
         "ALP": {
@@ -5159,18 +5159,18 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toOther": 35.9
         },
         "GRN": {
-            "toALP": 67.2,
-            "toCoalition": 18.6,
+            "toALP": 0,
+            "toCoalition": 15,
             "toGreens": 0,
-            "toOneNation": 0.1,
-            "toOther": 14.1
+            "toOneNation": 5,
+            "toOther": 80
         },
         "ON": {
-            "toALP": 19.3,
-            "toCoalition": 72.5,
-            "toGreens": 8.2,
+            "toALP": 0,
+            "toCoalition": 92.6,
+            "toGreens": 0,
             "toOneNation": 0,
-            "toOther": 0
+            "toOther": 7.4
         },
         "OTH": {
             "toALP": 13.3,
@@ -5181,10 +5181,10 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         }
     },
     "twoPartyPreferred": {
-        "alp": 13919,
-        "coalition": 20603,
-        "alpPercent": 34.14,
-        "coalitionPercent": 50.54
+        "alp": 14903,
+        "coalition": 25642,
+        "alpPercent": 36.8,
+        "coalitionPercent": 63.2
     }
 },
   "mornington": {
@@ -5210,10 +5210,10 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
     "transferFlows": {
         "ALP": {
             "toALP": 0,
-            "toCoalition": 16.2,
+            "toCoalition": 30.3,
             "toGreens": 0,
             "toOneNation": 0,
-            "toOther": 83.8
+            "toOther": 69.7
         },
         "COALITION": {
             "toALP": 39.1,
@@ -5230,11 +5230,11 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toOther": 50.5
         },
         "ON": {
-            "toALP": 19.3,
-            "toCoalition": 72.5,
-            "toGreens": 8.2,
+            "toALP": 17.8,
+            "toCoalition": 66.7,
+            "toGreens": 7.5,
             "toOneNation": 0,
-            "toOther": 0
+            "toOther": 8
         },
         "OTH": {
             "toALP": 5.7,
@@ -5294,11 +5294,11 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toOther": 14.1
         },
         "ON": {
-            "toALP": 19.3,
-            "toCoalition": 72.5,
-            "toGreens": 8.2,
+            "toALP": 17.8,
+            "toCoalition": 66.7,
+            "toGreens": 7.5,
             "toOneNation": 0,
-            "toOther": 0
+            "toOther": 8
         },
         "OTH": {
             "toALP": 26.9,
@@ -5358,11 +5358,11 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toOther": 14.1
         },
         "ON": {
-            "toALP": 19.3,
-            "toCoalition": 72.5,
-            "toGreens": 8.2,
+            "toALP": 17.8,
+            "toCoalition": 66.7,
+            "toGreens": 7.5,
             "toOneNation": 0,
-            "toOther": 0
+            "toOther": 8
         },
         "OTH": {
             "toALP": 26.9,
@@ -5479,25 +5479,25 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toOther": 0
         },
         "GRN": {
-            "toALP": 65.4,
-            "toCoalition": 34.6,
+            "toALP": 78,
+            "toCoalition": 22,
             "toGreens": 0,
             "toOneNation": 0,
             "toOther": 0
         },
         "ON": {
-            "toALP": 19.3,
-            "toCoalition": 72.5,
-            "toGreens": 8.2,
+            "toALP": 17.8,
+            "toCoalition": 66.7,
+            "toGreens": 7.5,
             "toOneNation": 0,
-            "toOther": 0
+            "toOther": 8
         },
         "OTH": {
-            "toALP": 14.7,
-            "toCoalition": 39.5,
-            "toGreens": 18.6,
+            "toALP": 71.5,
+            "toCoalition": 28.5,
+            "toGreens": 0,
             "toOneNation": 0,
-            "toOther": 27.3
+            "toOther": 0
         }
     },
     "twoPartyPreferred": {
@@ -5550,18 +5550,18 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toOther": 0
         },
         "ON": {
-            "toALP": 19.3,
-            "toCoalition": 72.5,
-            "toGreens": 8.2,
+            "toALP": 17.8,
+            "toCoalition": 66.7,
+            "toGreens": 7.5,
             "toOneNation": 0,
-            "toOther": 0
+            "toOther": 8
         },
         "OTH": {
-            "toALP": 16,
-            "toCoalition": 32.4,
-            "toGreens": 26.4,
+            "toALP": 48.9,
+            "toCoalition": 51.1,
+            "toGreens": 0,
             "toOneNation": 0,
-            "toOther": 25.2
+            "toOther": 0
         }
     },
     "twoPartyPreferred": {
@@ -5614,11 +5614,11 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toOther": 0
         },
         "ON": {
-            "toALP": 19.3,
-            "toCoalition": 72.5,
-            "toGreens": 8.2,
+            "toALP": 17.8,
+            "toCoalition": 66.7,
+            "toGreens": 7.5,
             "toOneNation": 0,
-            "toOther": 0
+            "toOther": 8
         },
         "OTH": {
             "toALP": 13.3,
@@ -5678,17 +5678,17 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toOther": 14.1
         },
         "ON": {
-            "toALP": 19.3,
-            "toCoalition": 72.5,
-            "toGreens": 8.2,
+            "toALP": 17.8,
+            "toCoalition": 66.7,
+            "toGreens": 7.5,
             "toOneNation": 0,
-            "toOther": 0
+            "toOther": 8
         },
         "OTH": {
-            "toALP": 26.9,
-            "toCoalition": 40.4,
-            "toGreens": 31.3,
-            "toOneNation": 1.4,
+            "toALP": 47.4,
+            "toCoalition": 52.6,
+            "toGreens": 0,
+            "toOneNation": 0,
             "toOther": 0
         }
     },
@@ -5697,646 +5697,6 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "coalition": 19280,
         "alpPercent": 50.39,
         "coalitionPercent": 49.61
-    }
-},
-  "eureka": {
-    "electorateId": "eureka",
-    "name": "Eureka",
-    "region": "western_vic",
-    "hasOfficialDistribution": true,
-    "totalFormalVotes": 45247,
-    "primaryVotes": {
-        "ALP": 18531,
-        "COALITION": 14320,
-        "GRN": 4887,
-        "ON": 0,
-        "OTH": 7509
-    },
-    "primaryPercentages": {
-        "ALP": 41,
-        "COALITION": 31.6,
-        "GRN": 10.8,
-        "ON": 0,
-        "OTH": 16.6
-    },
-    "transferFlows": {
-        "ALP": {
-            "toALP": 0,
-            "toCoalition": 29.5,
-            "toGreens": 20.7,
-            "toOneNation": 0,
-            "toOther": 49.8
-        },
-        "COALITION": {
-            "toALP": 39.1,
-            "toCoalition": 0,
-            "toGreens": 25,
-            "toOneNation": 0,
-            "toOther": 35.9
-        },
-        "GRN": {
-            "toALP": 74.9,
-            "toCoalition": 25.1,
-            "toGreens": 0,
-            "toOneNation": 0,
-            "toOther": 0
-        },
-        "ON": {
-            "toALP": 19.3,
-            "toCoalition": 72.5,
-            "toGreens": 8.2,
-            "toOneNation": 0,
-            "toOther": 0
-        },
-        "OTH": {
-            "toALP": 17.1,
-            "toCoalition": 28.9,
-            "toGreens": 21.1,
-            "toOneNation": 0,
-            "toOther": 32.9
-        }
-    },
-    "twoPartyPreferred": {
-        "alp": 25869,
-        "coalition": 19378,
-        "alpPercent": 57.17,
-        "coalitionPercent": 42.83
-    }
-},
-  "wendouree": {
-    "electorateId": "wendouree",
-    "name": "Wendouree",
-    "region": "western_vic",
-    "hasOfficialDistribution": true,
-    "totalFormalVotes": 42175,
-    "primaryVotes": {
-        "ALP": 20059,
-        "COALITION": 12548,
-        "GRN": 4386,
-        "ON": 0,
-        "OTH": 5182
-    },
-    "primaryPercentages": {
-        "ALP": 47.6,
-        "COALITION": 29.8,
-        "GRN": 10.4,
-        "ON": 0,
-        "OTH": 12.3
-    },
-    "transferFlows": {
-        "ALP": {
-            "toALP": 0,
-            "toCoalition": 29.5,
-            "toGreens": 20.7,
-            "toOneNation": 0,
-            "toOther": 49.8
-        },
-        "COALITION": {
-            "toALP": 39.1,
-            "toCoalition": 0,
-            "toGreens": 25,
-            "toOneNation": 0,
-            "toOther": 35.9
-        },
-        "GRN": {
-            "toALP": 67.2,
-            "toCoalition": 18.6,
-            "toGreens": 0,
-            "toOneNation": 0.1,
-            "toOther": 14.1
-        },
-        "ON": {
-            "toALP": 19.3,
-            "toCoalition": 72.5,
-            "toGreens": 8.2,
-            "toOneNation": 0,
-            "toOther": 0
-        },
-        "OTH": {
-            "toALP": 20.9,
-            "toCoalition": 34.3,
-            "toGreens": 24.3,
-            "toOneNation": 0,
-            "toOther": 20.4
-        }
-    },
-    "twoPartyPreferred": {
-        "alp": 21423,
-        "coalition": 14783,
-        "alpPercent": 50.8,
-        "coalitionPercent": 35.05
-    }
-},
-  "south_west_coast": {
-    "electorateId": "south_west_coast",
-    "name": "South West Coast",
-    "region": "western_vic",
-    "hasOfficialDistribution": true,
-    "totalFormalVotes": 45496,
-    "primaryVotes": {
-        "ALP": 9640,
-        "COALITION": 19517,
-        "GRN": 2457,
-        "ON": 0,
-        "OTH": 13882
-    },
-    "primaryPercentages": {
-        "ALP": 21.2,
-        "COALITION": 42.9,
-        "GRN": 5.4,
-        "ON": 0,
-        "OTH": 30.5
-    },
-    "transferFlows": {
-        "ALP": {
-            "toALP": 0,
-            "toCoalition": 29.5,
-            "toGreens": 20.7,
-            "toOneNation": 0,
-            "toOther": 49.8
-        },
-        "COALITION": {
-            "toALP": 39.1,
-            "toCoalition": 0,
-            "toGreens": 25,
-            "toOneNation": 0,
-            "toOther": 35.9
-        },
-        "GRN": {
-            "toALP": 43.4,
-            "toCoalition": 13,
-            "toGreens": 0,
-            "toOneNation": 0,
-            "toOther": 43.6
-        },
-        "ON": {
-            "toALP": 19.3,
-            "toCoalition": 72.5,
-            "toGreens": 8.2,
-            "toOneNation": 0,
-            "toOther": 0
-        },
-        "OTH": {
-            "toALP": 40.1,
-            "toCoalition": 31.9,
-            "toGreens": 2,
-            "toOneNation": 0,
-            "toOther": 26
-        }
-    },
-    "twoPartyPreferred": {
-        "alp": 19086,
-        "coalition": 26410,
-        "alpPercent": 41.95,
-        "coalitionPercent": 58.05
-    }
-},
-  "narre_warren_north": {
-    "electorateId": "narre_warren_north",
-    "name": "Narre Warren North",
-    "region": "se_metro",
-    "hasOfficialDistribution": true,
-    "totalFormalVotes": 41370,
-    "primaryVotes": {
-        "ALP": 19350,
-        "COALITION": 11291,
-        "GRN": 2809,
-        "ON": 0,
-        "OTH": 7920
-    },
-    "primaryPercentages": {
-        "ALP": 46.8,
-        "COALITION": 27.3,
-        "GRN": 6.8,
-        "ON": 0,
-        "OTH": 19.1
-    },
-    "transferFlows": {
-        "ALP": {
-            "toALP": 0,
-            "toCoalition": 29.5,
-            "toGreens": 20.7,
-            "toOneNation": 0,
-            "toOther": 49.8
-        },
-        "COALITION": {
-            "toALP": 39.1,
-            "toCoalition": 0,
-            "toGreens": 25,
-            "toOneNation": 0,
-            "toOther": 35.9
-        },
-        "GRN": {
-            "toALP": 60.6,
-            "toCoalition": 16.5,
-            "toGreens": 0,
-            "toOneNation": 0,
-            "toOther": 22.8
-        },
-        "ON": {
-            "toALP": 19.3,
-            "toCoalition": 72.5,
-            "toGreens": 8.2,
-            "toOneNation": 0,
-            "toOther": 0
-        },
-        "OTH": {
-            "toALP": 15.9,
-            "toCoalition": 20.5,
-            "toGreens": 8.5,
-            "toOneNation": 0,
-            "toOther": 55
-        }
-    },
-    "twoPartyPreferred": {
-        "alp": 22764,
-        "coalition": 13537,
-        "alpPercent": 55.03,
-        "coalitionPercent": 32.72
-    }
-},
-  "narre_warren_south": {
-    "electorateId": "narre_warren_south",
-    "name": "Narre Warren South",
-    "region": "se_metro",
-    "hasOfficialDistribution": true,
-    "totalFormalVotes": 42859,
-    "primaryVotes": {
-        "ALP": 20562,
-        "COALITION": 12280,
-        "GRN": 2836,
-        "ON": 0,
-        "OTH": 7181
-    },
-    "primaryPercentages": {
-        "ALP": 48,
-        "COALITION": 28.7,
-        "GRN": 6.6,
-        "ON": 0,
-        "OTH": 16.8
-    },
-    "transferFlows": {
-        "ALP": {
-            "toALP": 0,
-            "toCoalition": 29.5,
-            "toGreens": 20.7,
-            "toOneNation": 0,
-            "toOther": 49.8
-        },
-        "COALITION": {
-            "toALP": 39.1,
-            "toCoalition": 0,
-            "toGreens": 25,
-            "toOneNation": 0,
-            "toOther": 35.9
-        },
-        "GRN": {
-            "toALP": 59.3,
-            "toCoalition": 13.5,
-            "toGreens": 0,
-            "toOneNation": 0,
-            "toOther": 27.2
-        },
-        "ON": {
-            "toALP": 19.3,
-            "toCoalition": 72.5,
-            "toGreens": 8.2,
-            "toOneNation": 0,
-            "toOther": 0
-        },
-        "OTH": {
-            "toALP": 9.7,
-            "toCoalition": 19.3,
-            "toGreens": 15.1,
-            "toOneNation": 0,
-            "toOther": 55.9
-        }
-    },
-    "twoPartyPreferred": {
-        "alp": 23247,
-        "coalition": 13815,
-        "alpPercent": 54.24,
-        "coalitionPercent": 32.23
-    }
-},
-  "benambra": {
-    "electorateId": "benambra",
-    "name": "Benambra",
-    "region": "northern_vic",
-    "hasOfficialDistribution": true,
-    "totalFormalVotes": 41135,
-    "primaryVotes": {
-        "ALP": 5375,
-        "COALITION": 17658,
-        "GRN": 1592,
-        "ON": 0,
-        "OTH": 16510
-    },
-    "primaryPercentages": {
-        "ALP": 13.1,
-        "COALITION": 42.9,
-        "GRN": 3.9,
-        "ON": 0,
-        "OTH": 40.1
-    },
-    "transferFlows": {
-        "ALP": {
-            "toALP": 0,
-            "toCoalition": 25.5,
-            "toGreens": 0,
-            "toOneNation": 0,
-            "toOther": 74.5
-        },
-        "COALITION": {
-            "toALP": 39.1,
-            "toCoalition": 0,
-            "toGreens": 25,
-            "toOneNation": 0,
-            "toOther": 35.9
-        },
-        "GRN": {
-            "toALP": 29.9,
-            "toCoalition": 11.8,
-            "toGreens": 0,
-            "toOneNation": 0,
-            "toOther": 58.4
-        },
-        "ON": {
-            "toALP": 19.3,
-            "toCoalition": 72.5,
-            "toGreens": 8.2,
-            "toOneNation": 0,
-            "toOther": 0
-        },
-        "OTH": {
-            "toALP": 8,
-            "toCoalition": 31,
-            "toGreens": 15.5,
-            "toOneNation": 0,
-            "toOther": 45.5
-        }
-    },
-    "twoPartyPreferred": {
-        "alp": 20179,
-        "coalition": 20956,
-        "alpPercent": 49.1,
-        "coalitionPercent": 50.94
-    }
-},
-  "eildon": {
-    "electorateId": "eildon",
-    "name": "Eildon",
-    "region": "northern_vic",
-    "hasOfficialDistribution": true,
-    "totalFormalVotes": 42399,
-    "primaryVotes": {
-        "ALP": 12284,
-        "COALITION": 20119,
-        "GRN": 4753,
-        "ON": 0,
-        "OTH": 5243
-    },
-    "primaryPercentages": {
-        "ALP": 29,
-        "COALITION": 47.5,
-        "GRN": 11.2,
-        "ON": 0,
-        "OTH": 12.4
-    },
-    "transferFlows": {
-        "ALP": {
-            "toALP": 0,
-            "toCoalition": 29.5,
-            "toGreens": 20.7,
-            "toOneNation": 0,
-            "toOther": 49.8
-        },
-        "COALITION": {
-            "toALP": 39.1,
-            "toCoalition": 0,
-            "toGreens": 25,
-            "toOneNation": 0,
-            "toOther": 35.9
-        },
-        "GRN": {
-            "toALP": 67.2,
-            "toCoalition": 18.6,
-            "toGreens": 0,
-            "toOneNation": 0.1,
-            "toOther": 14.1
-        },
-        "ON": {
-            "toALP": 19.3,
-            "toCoalition": 72.5,
-            "toGreens": 8.2,
-            "toOneNation": 0,
-            "toOther": 0
-        },
-        "OTH": {
-            "toALP": 12.1,
-            "toCoalition": 33.3,
-            "toGreens": 24.5,
-            "toOneNation": 0,
-            "toOther": 30.1
-        }
-    },
-    "twoPartyPreferred": {
-        "alp": 13192,
-        "coalition": 22615,
-        "alpPercent": 31.11,
-        "coalitionPercent": 53.34
-    }
-},
-  "essendon": {
-    "electorateId": "essendon",
-    "name": "Essendon",
-    "region": "eastern_metro",
-    "hasOfficialDistribution": true,
-    "totalFormalVotes": 41867,
-    "primaryVotes": {
-        "ALP": 17196,
-        "COALITION": 12331,
-        "GRN": 6344,
-        "ON": 0,
-        "OTH": 5996
-    },
-    "primaryPercentages": {
-        "ALP": 41.1,
-        "COALITION": 29.5,
-        "GRN": 15.2,
-        "ON": 0,
-        "OTH": 14.3
-    },
-    "transferFlows": {
-        "ALP": {
-            "toALP": 0,
-            "toCoalition": 29.5,
-            "toGreens": 20.7,
-            "toOneNation": 0,
-            "toOther": 49.8
-        },
-        "COALITION": {
-            "toALP": 39.1,
-            "toCoalition": 0,
-            "toGreens": 25,
-            "toOneNation": 0,
-            "toOther": 35.9
-        },
-        "GRN": {
-            "toALP": 81.2,
-            "toCoalition": 18.8,
-            "toGreens": 0,
-            "toOneNation": 0,
-            "toOther": 0
-        },
-        "ON": {
-            "toALP": 19.3,
-            "toCoalition": 72.5,
-            "toGreens": 8.2,
-            "toOneNation": 0,
-            "toOther": 0
-        },
-        "OTH": {
-            "toALP": 14.7,
-            "toCoalition": 20.5,
-            "toGreens": 42.6,
-            "toOneNation": 0,
-            "toOther": 22.2
-        }
-    },
-    "twoPartyPreferred": {
-        "alp": 26146,
-        "coalition": 15721,
-        "alpPercent": 62.45,
-        "coalitionPercent": 37.55
-    }
-},
-  "kalkallo": {
-    "electorateId": "kalkallo",
-    "name": "Kalkallo",
-    "region": "se_metro",
-    "hasOfficialDistribution": false,
-    "totalFormalVotes": 39980,
-    "primaryVotes": {
-        "ALP": 21531,
-        "COALITION": 9154,
-        "GRN": 2116,
-        "ON": 0,
-        "OTH": 7179
-    },
-    "primaryPercentages": {
-        "ALP": 53.9,
-        "COALITION": 22.9,
-        "GRN": 5.3,
-        "ON": 0,
-        "OTH": 18
-    },
-    "transferFlows": {
-        "ALP": {
-            "toALP": 0,
-            "toCoalition": 29.5,
-            "toGreens": 20.7,
-            "toOneNation": 0,
-            "toOther": 49.8
-        },
-        "COALITION": {
-            "toALP": 39.1,
-            "toCoalition": 0,
-            "toGreens": 25,
-            "toOneNation": 0,
-            "toOther": 35.9
-        },
-        "GRN": {
-            "toALP": 67.2,
-            "toCoalition": 18.6,
-            "toGreens": 0,
-            "toOneNation": 0.1,
-            "toOther": 14.1
-        },
-        "ON": {
-            "toALP": 19.3,
-            "toCoalition": 72.5,
-            "toGreens": 8.2,
-            "toOneNation": 0,
-            "toOther": 0
-        },
-        "OTH": {
-            "toALP": 26.9,
-            "toCoalition": 40.4,
-            "toGreens": 31.3,
-            "toOneNation": 1.4,
-            "toOther": 0
-        }
-    },
-    "twoPartyPreferred": {
-        "alp": 26664,
-        "coalition": 13474,
-        "alpPercent": 66.43,
-        "coalitionPercent": 33.57
-    }
-},
-  "sunbury": {
-    "electorateId": "sunbury",
-    "name": "Sunbury",
-    "region": "western_vic",
-    "hasOfficialDistribution": true,
-    "totalFormalVotes": 37706,
-    "primaryVotes": {
-        "ALP": 16253,
-        "COALITION": 11895,
-        "GRN": 2459,
-        "ON": 0,
-        "OTH": 7099
-    },
-    "primaryPercentages": {
-        "ALP": 43.1,
-        "COALITION": 31.5,
-        "GRN": 6.5,
-        "ON": 0,
-        "OTH": 18.8
-    },
-    "transferFlows": {
-        "ALP": {
-            "toALP": 0,
-            "toCoalition": 29.5,
-            "toGreens": 20.7,
-            "toOneNation": 0,
-            "toOther": 49.8
-        },
-        "COALITION": {
-            "toALP": 39.1,
-            "toCoalition": 0,
-            "toGreens": 25,
-            "toOneNation": 0,
-            "toOther": 35.9
-        },
-        "GRN": {
-            "toALP": 72.2,
-            "toCoalition": 27.8,
-            "toGreens": 0,
-            "toOneNation": 0,
-            "toOther": 0
-        },
-        "ON": {
-            "toALP": 19.3,
-            "toCoalition": 72.5,
-            "toGreens": 8.2,
-            "toOneNation": 0,
-            "toOther": 0
-        },
-        "OTH": {
-            "toALP": 17,
-            "toCoalition": 33.7,
-            "toGreens": 23.3,
-            "toOneNation": 0,
-            "toOther": 25.9
-        }
-    },
-    "twoPartyPreferred": {
-        "alp": 21271,
-        "coalition": 16435,
-        "alpPercent": 56.41,
-        "coalitionPercent": 43.59
     }
 },
 };

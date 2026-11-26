@@ -4,7 +4,7 @@
  */
 
 import React, { useState, useRef, useEffect, useMemo, useCallback } from 'react';
-import { PARTIES, PartyCode, Electorate, REGIONS } from '../data';
+import { PARTIES, PartyCode, Electorate, REGIONS, getCoalitionPartyForSeat } from '../data';
 import { PREFERENCE_DATA } from '../preferenceData';
 import { RotateCcw, ArrowUp, ArrowDown, MoveVertical, Sparkles, Newspaper, Check, Copy, GitFork, ArrowRight } from 'lucide-react';
 import { PARTY_WAVE_PRESETS, PartyWavePreset, getPresetSwings } from '../data/partyWavePresets';
@@ -78,10 +78,7 @@ export const PartySwingBar: React.FC<PartySwingBarProps> = ({
     if (selectedSeatId && PREFERENCE_DATA[selectedSeatId]) {
       const pData = PREFERENCE_DATA[selectedSeatId];
       const seat = electorates.find((e) => e.id === selectedSeatId);
-      const isNatSeat =
-        seat?.originalParty === 'NAT' ||
-        (['northern_vic', 'western_vic', 'eastern_vic'].includes(seat?.region || '') &&
-          seat?.originalParty !== 'LIB');
+      const isNatSeat = seat ? getCoalitionPartyForSeat(seat) === 'NAT' : false;
 
       const alp = pData.primaryPercentages.ALP || 0;
       const grn = pData.primaryPercentages.GRN || 0;
@@ -582,11 +579,13 @@ export const PartySwingBar: React.FC<PartySwingBarProps> = ({
                     </span>
                     <button
                       type="button"
+                      onMouseDown={(e) => e.stopPropagation()}
+                      onTouchStart={(e) => e.stopPropagation()}
                       onClick={(e) => {
                         e.stopPropagation();
                         handleStepSwing(partyCode, 0.1);
                       }}
-                      className="p-0.5 hover:bg-black/30 rounded text-white/80 hover:text-white transition-colors"
+                      className="p-0.5 hover:bg-black/30 rounded text-white/80 hover:text-white transition-colors cursor-pointer"
                       title={`Increase ${partyCode} swing by +0.1%`}
                       aria-label={`Increase ${partyCode} swing`}
                     >
@@ -621,11 +620,13 @@ export const PartySwingBar: React.FC<PartySwingBarProps> = ({
                     </span>
                     <button
                       type="button"
+                      onMouseDown={(e) => e.stopPropagation()}
+                      onTouchStart={(e) => e.stopPropagation()}
                       onClick={(e) => {
                         e.stopPropagation();
                         handleStepSwing(partyCode, -0.1);
                       }}
-                      className="p-0.5 hover:bg-black/30 rounded text-white/80 hover:text-white transition-colors"
+                      className="p-0.5 hover:bg-black/30 rounded text-white/80 hover:text-white transition-colors cursor-pointer"
                       title={`Decrease ${partyCode} swing by -0.1%`}
                       aria-label={`Decrease ${partyCode} swing`}
                     >

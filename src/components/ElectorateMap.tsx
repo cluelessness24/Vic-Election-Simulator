@@ -3,15 +3,38 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Electorate, REGIONS, PARTIES, PartyCode } from '../data';
 import { motion } from 'motion/react';
 
 import { SectionHeaderActions } from './SectionHeaderActions';
 import { GuideTab } from './UserGuideModal';
 
+const PARTY_SPECTRUM: PartyCode[] = ['GRN', 'ALP', 'IND', 'LIB', 'NAT', 'ON'];
+
+function describePieSlice(
+  cx: number,
+  cy: number,
+  radius: number,
+  startAngleRad: number,
+  endAngleRad: number
+): string {
+  const x1 = cx + radius * Math.cos(startAngleRad);
+  const y1 = cy + radius * Math.sin(startAngleRad);
+  const x2 = cx + radius * Math.cos(endAngleRad);
+  const y2 = cy + radius * Math.sin(endAngleRad);
+  const largeArcFlag = endAngleRad - startAngleRad > Math.PI ? 1 : 0;
+  return `M ${cx} ${cy} L ${x1.toFixed(2)} ${y1.toFixed(2)} A ${radius} ${radius} 0 ${largeArcFlag} 1 ${x2.toFixed(2)} ${y2.toFixed(2)} Z`;
+}
+
+type SimulatedSeat = Electorate & {
+  currentParty: PartyCode;
+  margin: number;
+  primaryShares?: Record<PartyCode, number>;
+};
+
 interface ElectorateMapProps {
-  electorates: (Electorate & { currentParty: PartyCode; margin: number })[];
+  electorates: SimulatedSeat[];
   selectedId: string | null;
   onSelect: (id: string) => void;
   hoveredId: string | null;
@@ -35,9 +58,11 @@ export const ElectorateMap: React.FC<ElectorateMapProps> = ({
   onSelectRegion,
   onOpenGuide,
 }) => {
+  const [seatFillMode, setSeatFillMode] = useState<'winner' | 'primary'>('winner');
+
   // Group electorates by region
   const electoratesByRegion = useMemo(() => {
-    const groups: Record<string, (Electorate & { currentParty: PartyCode; margin: number })[]> = {};
+    const groups: Record<string, SimulatedSeat[]> = {};
     Object.keys(REGIONS).forEach((regId) => {
       groups[regId] = electorates.filter((e) => e.region === regId);
     });
@@ -103,29 +128,58 @@ export const ElectorateMap: React.FC<ElectorateMapProps> = ({
             )}
           </p>
         </div>
-        <div className="flex flex-wrap gap-1 text-[10px] font-sans font-medium">
-          {(Object.keys(PARTIES) as PartyCode[]).map((pCode) => {
-            const party = PARTIES[pCode];
-            const isSelected = paintBrushParty === pCode;
-            return (
+        <div className="flex flex-col items-start md:items-end gap-2">
+          <div className="flex flex-wrap gap-1 text-[10px] font-sans font-medium">
+            {(Object.keys(PARTIES) as PartyCode[]).map((pCode) => {
+              const party = PARTIES[pCode];
+              const isSelected = paintBrushParty === pCode;
+              return (
+                <button
+                  key={pCode}
+                  onClick={() => onPaintBrushPartyChange(isSelected ? null : pCode)}
+                  title={`Click to toggle Paint Mode for ${party.name}`}
+                  className={`flex items-center gap-1.5 px-2 py-1 rounded border transition-all cursor-pointer ${
+                    isSelected
+                      ? 'bg-white/15 text-white border-white/40 ring-1 ring-white/20 font-bold'
+                      : 'bg-white/5 text-slate-400 border-white/10 hover:bg-white/10 hover:text-slate-200'
+                  }`}
+                >
+                  <span
+                    className="w-2.5 h-2.5 rounded-sm inline-block"
+                    style={{ backgroundColor: party.color }}
+                  />
+                  <span>{party.name === 'Independent' ? 'Ind / Other' : party.name}</span>
+                </button>
+              );
+            })}
+          </div>
+          <div className="flex items-center gap-2 text-[10px] font-sans">
+            <span className="text-slate-400 font-medium">Seat Fill:</span>
+            <div className="inline-flex rounded border border-white/10 bg-white/5 p-0.5">
               <button
-                key={pCode}
-                onClick={() => onPaintBrushPartyChange(isSelected ? null : pCode)}
-                title={`Click to toggle Paint Mode for ${party.name}`}
-                className={`flex items-center gap-1.5 px-2 py-1 rounded border transition-all cursor-pointer ${
-                  isSelected
-                    ? 'bg-white/15 text-white border-white/40 ring-1 ring-white/20 font-bold'
-                    : 'bg-white/5 text-slate-400 border-white/10 hover:bg-white/10 hover:text-slate-200'
+                type="button"
+                onClick={() => setSeatFillMode('winner')}
+                className={`px-2 py-0.5 rounded-sm font-semibold transition-colors cursor-pointer ${
+                  seatFillMode === 'winner'
+                    ? 'bg-white/15 text-white'
+                    : 'text-slate-400 hover:text-slate-200'
                 }`}
               >
-                <span
-                  className="w-2.5 h-2.5 rounded-sm inline-block"
-                  style={{ backgroundColor: party.color }}
-                />
-                <span>{party.name === 'Independent' ? 'Ind / Other' : party.name}</span>
+                Projected Winner
               </button>
-            );
-          })}
+              <button
+                type="button"
+                onClick={() => setSeatFillMode('primary')}
+                className={`px-2 py-0.5 rounded-sm font-semibold transition-colors cursor-pointer ${
+                  seatFillMode === 'primary'
+                    ? 'bg-white/15 text-white'
+                    : 'text-slate-400 hover:text-slate-200'
+                }`}
+              >
+                Primary Share
+              </button>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -148,9 +202,11 @@ export const ElectorateMap: React.FC<ElectorateMapProps> = ({
           {/* 3. Render Region Boundaries & Electorate Cards */}
           {Object.entries(REGIONS).map(([regId, reg]) => {
             const seats = electoratesByRegion[regId] || [];
-            // Calculate panel size
-            const panelWidth = reg.cols * 26 + 18;
-            const panelHeight = reg.rows * 26 + 36;
+            // Calculate panel size for 26x26 squares with 30px grid spacing
+            const seatSize = 26;
+            const seatStep = 30;
+            const panelWidth = reg.cols * seatStep + 14;
+            const panelHeight = reg.rows * seatStep + 34;
             const isRegionSelected = selectedRegionId === regId;
 
             return (
@@ -212,12 +268,50 @@ export const ElectorateMap: React.FC<ElectorateMapProps> = ({
                   const row = Math.floor(index / reg.cols);
 
                   // Coordinate of each seat square inside the region panel
-                  const seatX = reg.mapX + 10 + col * 26;
-                  const seatY = reg.mapY + 26 + row * 26;
+                  const seatX = reg.mapX + 9 + col * seatStep;
+                  const seatY = reg.mapY + 26 + row * seatStep;
 
                   const isSelected = selectedId === seat.id;
                   const isHovered = hoveredId === seat.id;
                   const partyColor = PARTIES[seat.currentParty].color;
+                  const incumbentColor = PARTIES[seat.originalParty].color;
+                  const incumbentName = PARTIES[seat.originalParty].name;
+                  const bottomBarPath = `M ${seatX} ${seatY + 21} L ${seatX + seatSize} ${seatY + 21} A 5 5 0 0 1 ${seatX + seatSize - 5} ${seatY + seatSize} L ${seatX + 5} ${seatY + seatSize} A 5 5 0 0 1 ${seatX} ${seatY + 21} Z`;
+
+                  const shares = seat.primaryShares;
+                  const totalShare = shares
+                    ? PARTY_SPECTRUM.reduce((sum, p) => sum + (shares[p] || 0), 0)
+                    : 0;
+
+                  const pieCenterX = seatX + seatSize / 2;
+                  const pieCenterY = seatY + 10.5;
+                  const pieRadius = 18;
+
+                  const pieSlices: { party: PartyCode; d: string; isFull: boolean }[] = [];
+                  if (seatFillMode === 'primary' && shares && totalShare > 0) {
+                    let currentAngle = -Math.PI / 2;
+                    PARTY_SPECTRUM.forEach((pCode) => {
+                      const pct = shares[pCode] || 0;
+                      if (pct > 0) {
+                        const ratio = pct / totalShare;
+                        const sliceAngle = ratio * Math.PI * 2;
+                        const nextAngle = currentAngle + sliceAngle;
+                        pieSlices.push({
+                          party: pCode,
+                          d: describePieSlice(pieCenterX, pieCenterY, pieRadius, currentAngle, nextAngle),
+                          isFull: ratio >= 0.999,
+                        });
+                        currentAngle = nextAngle;
+                      }
+                    });
+                  }
+
+                  const primaryTooltipSummary =
+                    shares && totalShare > 0
+                      ? PARTY_SPECTRUM.filter((p) => (shares[p] || 0) > 0)
+                          .map((p) => `${p} ${shares[p].toFixed(1)}%`)
+                          .join(' · ')
+                      : `Incumbent: ${incumbentName}`;
 
                   // Dynamic rendering of seat
                   return (
@@ -226,46 +320,149 @@ export const ElectorateMap: React.FC<ElectorateMapProps> = ({
                       <rect
                         x={seatX - 2}
                         y={seatY - 2}
-                        width="26"
-                        height="26"
+                        width={seatStep}
+                        height={seatStep}
                         rx="7"
                         fill="transparent"
                         className="cursor-pointer"
                         onMouseEnter={() => onHover(seat.id)}
                         onMouseLeave={() => onHover(null)}
                         onClick={() => onSelect(seat.id)}
-                      />
+                      >
+                        <title>
+                          {seatFillMode === 'primary'
+                            ? `${seat.name} — Projected: ${PARTIES[seat.currentParty].name} | Incumbent: ${incumbentName} | Primary: ${primaryTooltipSummary}`
+                            : `${seat.name} — Projected: ${PARTIES[seat.currentParty].name} | Incumbent: ${incumbentName}`}
+                        </title>
+                      </rect>
 
-                      {/* Actual visual seat block */}
-                      <motion.rect
-                        x={seatX}
-                        y={seatY}
-                        width="22"
-                        height="22"
-                        rx="5"
-                        fill={partyColor}
-                        stroke={isSelected ? '#ffffff' : isHovered ? 'rgba(255,255,255,0.8)' : 'rgba(255,255,255,0.15)'}
-                        strokeWidth={isSelected ? 2 : 1}
+                      {/* Actual visual seat block + thick bottom incumbent bar */}
+                      <motion.g
+                        style={{
+                          transformOrigin: `${seatX + seatSize / 2}px ${seatY + seatSize / 2}px`,
+                        }}
                         animate={{
-                          scale: isSelected ? 1.15 : isHovered ? 1.08 : 1,
+                          scale: isSelected ? 1.14 : isHovered ? 1.07 : 1,
                         }}
                         transition={{ duration: 0.1 }}
                         className="pointer-events-none"
-                      />
-
-                      {/* Small text acronym of party or margin dot inside cell for hyper-detail */}
-                      <text
-                        x={seatX + 11}
-                        y={seatY + 13}
-                        fill="#ffffff"
-                        fontSize="9"
-                        fontWeight="bold"
-                        textAnchor="middle"
-                        opacity="0.8"
-                        className="font-sans pointer-events-none"
                       >
-                        {seat.name.substring(0, 2).toUpperCase()}
-                      </text>
+                        {/* Main square: either Projected Winner solid fill OR radial/pie chart of primary vote shares */}
+                        {seatFillMode === 'primary' && pieSlices.length > 0 ? (
+                          <>
+                            <defs>
+                              <clipPath id={`seat-main-clip-${seat.id}`}>
+                                <rect
+                                  x={seatX}
+                                  y={seatY}
+                                  width={seatSize}
+                                  height={seatSize}
+                                  rx="5"
+                                />
+                              </clipPath>
+                            </defs>
+                            <g clipPath={`url(#seat-main-clip-${seat.id})`}>
+                              <rect
+                                x={seatX}
+                                y={seatY}
+                                width={seatSize}
+                                height={seatSize}
+                                fill="#0A0C10"
+                              />
+                              {pieSlices.map((slice) =>
+                                slice.isFull ? (
+                                  <circle
+                                    key={slice.party}
+                                    cx={pieCenterX}
+                                    cy={pieCenterY}
+                                    r={pieRadius}
+                                    fill={PARTIES[slice.party].color}
+                                  />
+                                ) : (
+                                  <path
+                                    key={slice.party}
+                                    d={slice.d}
+                                    fill={PARTIES[slice.party].color}
+                                    stroke="rgba(10, 12, 16, 0.55)"
+                                    strokeWidth="0.6"
+                                  />
+                                )
+                              )}
+                            </g>
+                          </>
+                        ) : (
+                          <rect
+                            x={seatX}
+                            y={seatY}
+                            width={seatSize}
+                            height={seatSize}
+                            rx="5"
+                            fill={partyColor}
+                          />
+                        )}
+
+                        {/* Thick bottom bar: 2022 incumbent (winner mode) OR Incumbent (left) / Projected Winner (right) in primary mode */}
+                        {seatFillMode === 'primary' ? (
+                          <>
+                            <path
+                              d={`M ${seatX} ${seatY + 21} L ${seatX + seatSize / 2} ${seatY + 21} L ${seatX + seatSize / 2} ${seatY + seatSize} L ${seatX + 5} ${seatY + seatSize} A 5 5 0 0 1 ${seatX} ${seatY + 21} Z`}
+                              fill={incumbentColor}
+                            />
+                            <path
+                              d={`M ${seatX + seatSize / 2} ${seatY + 21} L ${seatX + seatSize} ${seatY + 21} A 5 5 0 0 1 ${seatX + seatSize - 5} ${seatY + seatSize} L ${seatX + seatSize / 2} ${seatY + seatSize} Z`}
+                              fill={partyColor}
+                            />
+                            <line
+                              x1={seatX + seatSize / 2}
+                              y1={seatY + 21}
+                              x2={seatX + seatSize / 2}
+                              y2={seatY + seatSize}
+                              stroke="rgba(10, 12, 16, 0.75)"
+                              strokeWidth="1"
+                            />
+                          </>
+                        ) : (
+                          <path d={bottomBarPath} fill={incumbentColor} />
+                        )}
+                        <line
+                          x1={seatX + 0.5}
+                          y1={seatY + 21}
+                          x2={seatX + seatSize - 0.5}
+                          y2={seatY + 21}
+                          stroke="rgba(10, 12, 16, 0.75)"
+                          strokeWidth="1.2"
+                        />
+
+                        {/* Outer square border */}
+                        <rect
+                          x={seatX}
+                          y={seatY}
+                          width={seatSize}
+                          height={seatSize}
+                          rx="5"
+                          fill="none"
+                          stroke={isSelected ? '#ffffff' : isHovered ? 'rgba(255,255,255,0.85)' : 'rgba(255,255,255,0.18)'}
+                          strokeWidth={isSelected ? 2 : 1}
+                        />
+
+                        {/* Small text acronym inside cell */}
+                        <text
+                          x={seatX + seatSize / 2}
+                          y={seatY + 13.5}
+                          fill="#ffffff"
+                          fontSize="9.5"
+                          fontWeight="bold"
+                          textAnchor="middle"
+                          opacity={seatFillMode === 'primary' ? '0.96' : '0.88'}
+                          stroke={seatFillMode === 'primary' ? 'rgba(10, 12, 16, 0.85)' : undefined}
+                          strokeWidth={seatFillMode === 'primary' ? 2.4 : undefined}
+                          strokeLinejoin={seatFillMode === 'primary' ? 'round' : undefined}
+                          paintOrder={seatFillMode === 'primary' ? 'stroke' : undefined}
+                          className="font-sans"
+                        >
+                          {seat.name.substring(0, 2).toUpperCase()}
+                        </text>
+                      </motion.g>
                     </g>
                   );
                 })}
@@ -275,9 +472,9 @@ export const ElectorateMap: React.FC<ElectorateMapProps> = ({
 
           {/* Guide connectors from regional outskirts to the metro bay area inserts */}
           <line
-            x1="215"
+            x1="129"
             y1="190"
-            x2="185"
+            x2="158"
             y2="215"
             stroke="rgba(255, 255, 255, 0.2)"
             strokeWidth="1"
@@ -285,15 +482,50 @@ export const ElectorateMap: React.FC<ElectorateMapProps> = ({
             opacity="0.5"
           />
           <line
-            x1="585"
+            x1="605"
             y1="190"
-            x2="555"
+            x2="576"
             y2="215"
             stroke="rgba(255, 255, 255, 0.2)"
             strokeWidth="1"
             strokeDasharray="2 2"
             opacity="0.5"
           />
+
+          {/* Subtle map key for seat fill and thick bottom bar */}
+          <g transform="translate(26, 496)">
+            {seatFillMode === 'primary' ? (
+              <>
+                <defs>
+                  <clipPath id="legend-main-clip">
+                    <rect x="0" y="-9" width="14" height="12" rx="2.5" />
+                  </clipPath>
+                </defs>
+                <g clipPath="url(#legend-main-clip)">
+                  <rect x="0" y="-9" width="14" height="12" fill="#0A0C10" />
+                  <path d={describePieSlice(7, -4.5, 10, -Math.PI / 2, 0.3)} fill={PARTIES.ALP.color} />
+                  <path d={describePieSlice(7, -4.5, 10, 0.3, 2.5)} fill={PARTIES.LIB.color} />
+                  <path d={describePieSlice(7, -4.5, 10, 2.5, 3.8)} fill={PARTIES.GRN.color} />
+                  <path d={describePieSlice(7, -4.5, 10, 3.8, (Math.PI * 3) / 2)} fill={PARTIES.ON.color} />
+                </g>
+                <path d="M 0 0 L 7 0 L 7 3 L 2.5 3 A 2.5 2.5 0 0 1 0 0 Z" fill="#E61E2B" />
+                <path d="M 7 0 L 14 0 A 2.5 2.5 0 0 1 11.5 3 L 7 3 Z" fill="#00559B" />
+                <line x1="7" y1="0" x2="7" y2="3" stroke="rgba(10,12,16,0.75)" strokeWidth="0.9" />
+              </>
+            ) : (
+              <>
+                <rect x="0" y="-9" width="14" height="12" rx="2.5" fill="#334155" />
+                <path d="M 0 0 L 14 0 A 2.5 2.5 0 0 1 11.5 3 L 2.5 3 A 2.5 2.5 0 0 1 0 0 Z" fill="#E61E2B" />
+              </>
+            )}
+            <line x1="0.4" y1="0" x2="13.6" y2="0" stroke="rgba(10,12,16,0.75)" strokeWidth="0.9" />
+            <rect x="0" y="-9" width="14" height="12" rx="2.5" fill="none" stroke="rgba(255,255,255,0.25)" strokeWidth="0.8" />
+            <text x="20" y="0.5" fill="#94A3B8" fontSize="9.5" className="font-sans">
+              {seatFillMode === 'primary'
+                ? 'Square = Primary vote share (radial) · Bottom bar = Incumbent (left) / Projected (right)'
+                : 'Square = Projected winner · Thick bottom bar = 2022 incumbent party'}
+            </text>
+          </g>
         </svg>
       </div>
     </div>

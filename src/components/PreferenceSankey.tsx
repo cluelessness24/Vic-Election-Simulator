@@ -11,6 +11,7 @@ import {
   TransferRibbon,
   computeAdjustedTransferFlows,
 } from '../utils/preferenceEngine';
+import { PREFERENCE_DATA } from '../preferenceData';
 import { RotateCcw, Info, ArrowRight, Sliders, CheckCircle2, X } from 'lucide-react';
 import { PreferenceDistributionMatrix } from './PreferenceDistributionMatrix';
 
@@ -160,15 +161,31 @@ export const PreferenceSankey: React.FC<PreferenceSankeyProps> = ({
     }
   };
 
+  const hasHistoricalOn = Boolean(
+    scopeId && PREFERENCE_DATA[scopeId] && (baseline.primaryVotes.ON || 0) > 0
+  );
+
+  // Baseline transfer flows including AEC ON benchmarks when ON is active
+  const effectiveBaselineTransferFlows = useMemo(() => {
+    const isOnActive = (currentPrimaries.ON || 0) > 0;
+    return computeAdjustedTransferFlows(
+      baseline.transferFlows,
+      isOnActive,
+      {},
+      hasHistoricalOn
+    );
+  }, [baseline, currentPrimaries, hasHistoricalOn]);
+
   // Calculate current adjusted transfer flows
   const currentTransferFlows = useMemo(() => {
     const isOnActive = (currentPrimaries.ON || 0) > 0;
     return computeAdjustedTransferFlows(
       baseline.transferFlows,
       isOnActive,
-      preferenceDeltas.transferOverrides
+      preferenceDeltas.transferOverrides,
+      hasHistoricalOn
     );
-  }, [baseline, currentPrimaries, preferenceDeltas]);
+  }, [baseline, currentPrimaries, preferenceDeltas, hasHistoricalOn]);
 
   // Run full instant-runoff simulation
   const simulation = useMemo(() => {
@@ -842,7 +859,7 @@ export const PreferenceSankey: React.FC<PreferenceSankeyProps> = ({
         scopeId={scopeId}
         scopeTitle={scopeTitle}
         currentTransferFlows={currentTransferFlows}
-        baselineTransferFlows={baseline.transferFlows}
+        baselineTransferFlows={effectiveBaselineTransferFlows}
         transferOverrides={preferenceDeltas.transferOverrides}
         activeFlows={activeFlows}
         isOneNationActive={Boolean((currentPrimaries.ON || 0) > 0)}

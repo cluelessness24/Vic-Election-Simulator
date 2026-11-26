@@ -206,44 +206,44 @@ export const ABS_2021_CENSUS_DEMOGRAPHICS: Record<string, DemographicData> = {
       "highSchoolOrBelow": 42.7
     }
   },
-  "benalla": {
+  "benambra": {
     "age": {
-      "under20": 24.8,
-      "twentyTo34": 16.6,
-      "thirtyFiveTo54": 24.5,
-      "fiftyFivePlus": 34,
+      "under20": 24.4,
+      "twentyTo34": 17.5,
+      "thirtyFiveTo54": 24.9,
+      "fiftyFivePlus": 33.2,
       "median": 42
     },
     "gender": {
-      "male": 49.2,
-      "female": 50.8
+      "male": 49.3,
+      "female": 50.7
     },
     "religion": {
-      "christianity": 44.8,
-      "noReligion": 45.1,
-      "islam": 0.3,
-      "hinduism": 0.8,
-      "buddhism": 0.7,
-      "other": 8.4
+      "christianity": 45.2,
+      "noReligion": 44.6,
+      "islam": 0.4,
+      "hinduism": 1.1,
+      "buddhism": 0.8,
+      "other": 7.9
     },
     "homeOwnership": {
-      "ownedOutright": 37.4,
-      "mortgage": 36.7,
-      "rented": 25.8,
+      "ownedOutright": 37.9,
+      "mortgage": 35.8,
+      "rented": 26.2,
       "other": 0.1
     },
     "income": {
-      "medianWeekly": 1471,
+      "medianWeekly": 1396,
       "ranges": {
-        "low": 33.5,
-        "mid": 50.8,
-        "high": 15.7
+        "low": 35.1,
+        "mid": 49.6,
+        "high": 15.3
       }
     },
     "education": {
-      "bachelorDegreeOrHigher": 17.7,
-      "diplomaCertificate": 35.5,
-      "highSchoolOrBelow": 46.9
+      "bachelorDegreeOrHigher": 18.6,
+      "diplomaCertificate": 35.2,
+      "highSchoolOrBelow": 46.2
     }
   },
   "bendigo_east": {
@@ -606,7 +606,7 @@ export const ABS_2021_CENSUS_DEMOGRAPHICS: Record<string, DemographicData> = {
       "highSchoolOrBelow": 44.1
     }
   },
-  "ballarat_east": {
+  "eureka": {
     "age": {
       "under20": 25.2,
       "twentyTo34": 18.6,
@@ -1086,44 +1086,44 @@ export const ABS_2021_CENSUS_DEMOGRAPHICS: Record<string, DemographicData> = {
       "highSchoolOrBelow": 44
     }
   },
-  "ferntree_gully": {
+  "essendon": {
     "age": {
-      "under20": 22.7,
-      "twentyTo34": 18,
-      "thirtyFiveTo54": 27,
-      "fiftyFivePlus": 32.3,
-      "median": 41
+      "under20": 21.8,
+      "twentyTo34": 23.1,
+      "thirtyFiveTo54": 28.4,
+      "fiftyFivePlus": 26.7,
+      "median": 39
     },
     "gender": {
-      "male": 48.6,
-      "female": 51.4
+      "male": 48.4,
+      "female": 51.6
     },
     "religion": {
-      "christianity": 42.2,
-      "noReligion": 41.2,
-      "islam": 1.3,
-      "hinduism": 4.1,
-      "buddhism": 4.7,
-      "other": 6.6
+      "christianity": 47.6,
+      "noReligion": 36.4,
+      "islam": 4.2,
+      "hinduism": 2.8,
+      "buddhism": 2.6,
+      "other": 6.4
     },
     "homeOwnership": {
-      "ownedOutright": 37.5,
-      "mortgage": 40.5,
-      "rented": 22,
+      "ownedOutright": 35.4,
+      "mortgage": 30.5,
+      "rented": 34.1,
       "other": 0
     },
     "income": {
-      "medianWeekly": 1809,
+      "medianWeekly": 2132,
       "ranges": {
-        "low": 27.6,
-        "mid": 48.3,
-        "high": 24.1
+        "low": 24.3,
+        "mid": 42.1,
+        "high": 33.6
       }
     },
     "education": {
-      "bachelorDegreeOrHigher": 30.1,
-      "diplomaCertificate": 28,
-      "highSchoolOrBelow": 41.8
+      "bachelorDegreeOrHigher": 41.2,
+      "diplomaCertificate": 21.4,
+      "highSchoolOrBelow": 37.4
     }
   },
   "footscray": {
@@ -1606,44 +1606,44 @@ export const ABS_2021_CENSUS_DEMOGRAPHICS: Record<string, DemographicData> = {
       "highSchoolOrBelow": 34.4
     }
   },
-  "keysborough": {
+  "kalkallo": {
     "age": {
-      "under20": 24,
-      "twentyTo34": 21.8,
-      "thirtyFiveTo54": 27.2,
-      "fiftyFivePlus": 27.1,
-      "median": 37
+      "under20": 31.8,
+      "twentyTo34": 27.4,
+      "thirtyFiveTo54": 27.6,
+      "fiftyFivePlus": 13.2,
+      "median": 30
     },
     "gender": {
-      "male": 49.8,
-      "female": 50.2
+      "male": 50.4,
+      "female": 49.6
     },
     "religion": {
-      "christianity": 35.9,
-      "noReligion": 25.5,
-      "islam": 6.8,
-      "hinduism": 3.8,
-      "buddhism": 19.9,
-      "other": 8.1
+      "christianity": 39.2,
+      "noReligion": 17.8,
+      "islam": 18.4,
+      "hinduism": 9.2,
+      "buddhism": 2.4,
+      "other": 13
     },
     "homeOwnership": {
-      "ownedOutright": 35.9,
-      "mortgage": 40.5,
-      "rented": 23.6,
+      "ownedOutright": 15.8,
+      "mortgage": 59.2,
+      "rented": 25,
       "other": 0
     },
     "income": {
-      "medianWeekly": 1737,
+      "medianWeekly": 2047,
       "ranges": {
-        "low": 28.7,
-        "mid": 49.2,
-        "high": 22.1
+        "low": 18.8,
+        "mid": 56.4,
+        "high": 24.8
       }
     },
     "education": {
-      "bachelorDegreeOrHigher": 22.8,
-      "diplomaCertificate": 21.9,
-      "highSchoolOrBelow": 55.3
+      "bachelorDegreeOrHigher": 27.8,
+      "diplomaCertificate": 26.5,
+      "highSchoolOrBelow": 45.7
     }
   },
   "kororoit": {
@@ -2246,44 +2246,44 @@ export const ABS_2021_CENSUS_DEMOGRAPHICS: Record<string, DemographicData> = {
       "highSchoolOrBelow": 57.6
     }
   },
-  "swan_hill": {
+  "eildon": {
     "age": {
-      "under20": 23,
-      "twentyTo34": 15.6,
-      "thirtyFiveTo54": 22.5,
-      "fiftyFivePlus": 38.8,
-      "median": 45
+      "under20": 22.6,
+      "twentyTo34": 14.5,
+      "thirtyFiveTo54": 25.3,
+      "fiftyFivePlus": 37.6,
+      "median": 46
     },
     "gender": {
-      "male": 49.3,
-      "female": 50.7
+      "male": 49.8,
+      "female": 50.2
     },
     "religion": {
-      "christianity": 47.9,
-      "noReligion": 40.8,
-      "islam": 0.8,
-      "hinduism": 0.4,
-      "buddhism": 0.7,
-      "other": 9.3
+      "christianity": 41.8,
+      "noReligion": 49.2,
+      "islam": 0.4,
+      "hinduism": 0.5,
+      "buddhism": 0.9,
+      "other": 7.2
     },
     "homeOwnership": {
-      "ownedOutright": 45.2,
-      "mortgage": 32.2,
-      "rented": 22.5,
+      "ownedOutright": 43.8,
+      "mortgage": 37.6,
+      "rented": 18.5,
       "other": 0.1
     },
     "income": {
-      "medianWeekly": 1270,
+      "medianWeekly": 1456,
       "ranges": {
-        "low": 40.6,
-        "mid": 47.3,
-        "high": 12.1
+        "low": 34.8,
+        "mid": 48.2,
+        "high": 17
       }
     },
     "education": {
-      "bachelorDegreeOrHigher": 11.6,
-      "diplomaCertificate": 30.8,
-      "highSchoolOrBelow": 57.6
+      "bachelorDegreeOrHigher": 18.1,
+      "diplomaCertificate": 35.4,
+      "highSchoolOrBelow": 46.5
     }
   },
   "narracan": {
@@ -3046,44 +3046,44 @@ export const ABS_2021_CENSUS_DEMOGRAPHICS: Record<string, DemographicData> = {
       "highSchoolOrBelow": 50.9
     }
   },
-  "portland": {
+  "sunbury": {
     "age": {
-      "under20": 23.3,
-      "twentyTo34": 16,
-      "thirtyFiveTo54": 24.4,
-      "fiftyFivePlus": 36.3,
-      "median": 44
+      "under20": 26.2,
+      "twentyTo34": 19.8,
+      "thirtyFiveTo54": 27.6,
+      "fiftyFivePlus": 26.4,
+      "median": 38
     },
     "gender": {
-      "male": 48.8,
-      "female": 51.2
+      "male": 49.1,
+      "female": 50.9
     },
     "religion": {
-      "christianity": 46.2,
-      "noReligion": 44.2,
-      "islam": 0.2,
-      "hinduism": 0.4,
-      "buddhism": 0.7,
-      "other": 8.3
+      "christianity": 48.5,
+      "noReligion": 39.2,
+      "islam": 1.8,
+      "hinduism": 2.4,
+      "buddhism": 1.4,
+      "other": 6.7
     },
     "homeOwnership": {
-      "ownedOutright": 42.1,
-      "mortgage": 34.2,
-      "rented": 23.7,
-      "other": 0
+      "ownedOutright": 31.8,
+      "mortgage": 47.2,
+      "rented": 20.9,
+      "other": 0.1
     },
     "income": {
-      "medianWeekly": 1408,
+      "medianWeekly": 1925,
       "ranges": {
-        "low": 36,
-        "mid": 48.7,
-        "high": 15.3
+        "low": 23.8,
+        "mid": 51.6,
+        "high": 24.6
       }
     },
     "education": {
-      "bachelorDegreeOrHigher": 17.2,
-      "diplomaCertificate": 31.9,
-      "highSchoolOrBelow": 50.9
+      "bachelorDegreeOrHigher": 20.8,
+      "diplomaCertificate": 33.6,
+      "highSchoolOrBelow": 45.6
     }
   },
   "st_albans": {
@@ -3326,7 +3326,7 @@ export const ABS_2021_CENSUS_DEMOGRAPHICS: Record<string, DemographicData> = {
       "highSchoolOrBelow": 39
     }
   },
-  "ballarat_west": {
+  "wendouree": {
     "age": {
       "under20": 24.2,
       "twentyTo34": 19.5,

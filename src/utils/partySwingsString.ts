@@ -242,14 +242,16 @@ export function getPartySwingsSummary(swings: PartySwings): string {
  */
 export function convertPartySwingsToPrimaryDeltas(
   swings: PartySwings,
-  isNatSeat?: boolean
+  seatCoalitionMode?: boolean | 'LIB' | 'NAT' | 'BOTH'
 ): Record<PartyGroup, number> {
   const libSwing = swings.LIB || 0;
   const natSwing = swings.NAT || 0;
   let coalSwing = 0;
 
-  if (isNatSeat) {
+  if (seatCoalitionMode === true || seatCoalitionMode === 'NAT') {
     coalSwing = natSwing;
+  } else if (seatCoalitionMode === 'LIB') {
+    coalSwing = libSwing;
   } else if (Math.abs(natSwing) < 0.05 && Math.abs(libSwing) >= 0.05) {
     // User only adjusted Liberal
     coalSwing = libSwing;

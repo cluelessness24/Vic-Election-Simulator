@@ -70,8 +70,7 @@ export const PreferenceDistributionMatrix: React.FC<PreferenceDistributionMatrix
     );
     const baselineVal = baselineTransferFlows[fromParty]?.[flowKey] ?? 0;
     const currentVal = currentTransferFlows[fromParty]?.[flowKey] ?? baselineVal;
-    const isValueDifferent = Math.abs(currentVal - baselineVal) > 0.05;
-    const isOverridden = isExplicitOverride || isValueDifferent;
+    const isOverridden = isExplicitOverride;
     const isActiveInSankey = activeFlows.has(`${fromParty}->${toParty}`);
 
     if (isOverridden) {
