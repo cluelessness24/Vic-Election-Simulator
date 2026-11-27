@@ -195,37 +195,30 @@ export const ParliamentHemicycle: React.FC<ParliamentHemicycleProps> = ({
   }, [hoveredId, electorates]);
 
   return (
-    <div id="section-hemicycle" className="flex flex-col h-full bg-card rounded-lg border-subtle p-6 shadow-sm">
+    <div id="section-hemicycle" className="flex flex-col bg-card rounded-lg border-subtle p-5 shadow-sm">
       <div className="flex items-start justify-between gap-3 mb-3">
         <div>
-          <h3 className="serif text-white italic text-xl">Parliament Chamber Map</h3>
-          <div className="flex items-center gap-2 flex-wrap mt-1">
-            <p className="text-xs text-slate-400 font-sans">
-              {selectedId ? (
-                <span className="text-slate-300 flex items-center gap-1.5">
-                  <span className="w-1.5 h-1.5 bg-blue-400 rounded-full" />
-                  Selected: <span className="text-white font-semibold underline">{electorates.find(e => e.id === selectedId)?.name || selectedId}</span>
-                </span>
-              ) : (
-                ""
-              )}
+          <h3 className="serif text-white italic text-xl">Parliament Chamber</h3>
+          {selectedId && (
+            <p className="text-xs text-slate-300 font-sans mt-1">
+              Selected: <span className="text-white font-semibold underline">{electorates.find(e => e.id === selectedId)?.name || selectedId}</span>
             </p>
-          </div>
+          )}
         </div>
         <div className="flex items-center gap-2 shrink-0">
           {selectedId && (
             <button
               onClick={() => onSelect('')}
               id="clear-seat-selection-hemicycle"
-              className="bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 px-2 py-0.5 rounded text-[10px] font-bold border border-amber-500/30 cursor-pointer transition-colors"
+              className="bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 px-2 py-0.5 rounded text-[10px] font-bold border border-amber-500/30 cursor-pointer transition-colors whitespace-nowrap"
             >
-              Clear Selection
+              Clear Seat
             </button>
           )}
           {onOpenGuide && (
             <SectionHeaderActions
               elementId="section-hemicycle"
-              sectionTitle="Legislative Assembly Hemicycle"
+              sectionTitle="Parliament Chamber"
               guideTab="map_and_paint"
               onOpenGuide={onOpenGuide}
             />
@@ -233,247 +226,167 @@ export const ParliamentHemicycle: React.FC<ParliamentHemicycleProps> = ({
         </div>
       </div>
 
-      {/* Hemicycle SVG Container */}
-      <div className="relative flex justify-center items-center my-2 select-none" id="hemicycle-view">
-        <svg
-          viewBox={`0 0 ${width} ${height}`}
-          className="w-full max-w-[440px] md:max-w-full drop-shadow-sm"
-        >
-          {/* Subtle Chamber Guide Semicircles */}
-          <circle
-            cx={cx}
-            cy={cy}
-            r={105}
-            fill="none"
-            stroke="rgba(255, 255, 255, 0.05)"
-            strokeWidth="1"
-            strokeDasharray="4 4"
-          />
-          <circle
-            cx={cx}
-            cy={cy}
-            r={195}
-            fill="none"
-            stroke="rgba(255, 255, 255, 0.1)"
-            strokeWidth="1.5"
-          />
-
-          {/* Speaker Desk Centerpiece Visual */}
-          <g transform={`translate(${cx - 20}, ${cy - 12})`}>
-            <rect width="40" height="15" rx="3" fill="rgba(255, 255, 255, 0.05)" />
-            <text
-              x="20"
-              y="10"
-              fontSize="8"
-              fontWeight="600"
-              fill="#A0A0A0"
-              textAnchor="middle"
-              className="font-sans"
+      {/* Hemicycle & Government Projection Responsive Container */}
+      <div className="@container my-2">
+        <div className="flex flex-col @[560px]:flex-row @[560px]:items-stretch gap-4">
+          {/* Hemicycle SVG Container */}
+          <div className="relative flex justify-center items-center select-none @[560px]:flex-1 min-w-0" id="hemicycle-view">
+            <svg
+              viewBox={`0 0 ${width} ${height}`}
+              className="w-full max-w-[440px] @[560px]:max-w-[480px] drop-shadow-sm"
             >
-              SPEAKER
-            </text>
-          </g>
+              {/* Subtle Chamber Guide Semicircles */}
+              <circle
+                cx={cx}
+                cy={cy}
+                r={105}
+                fill="none"
+                stroke="rgba(255, 255, 255, 0.05)"
+                strokeWidth="1"
+                strokeDasharray="4 4"
+              />
+              <circle
+                cx={cx}
+                cy={cy}
+                r={195}
+                fill="none"
+                stroke="rgba(255, 255, 255, 0.1)"
+                strokeWidth="1.5"
+              />
 
-          {/* Render the 88 interactive dots */}
-          {sortedElectoratesWithCoords.map((elec) => {
-            const isSelected = selectedId === elec.id;
-            const isHovered = hoveredId === elec.id;
-            const partyInfo = PARTIES[elec.currentParty];
+              {/* Speaker Desk Centerpiece Visual */}
+              <g transform={`translate(${cx - 20}, ${cy - 12})`}>
+                <rect width="40" height="15" rx="3" fill="rgba(255, 255, 255, 0.05)" />
+                <text
+                  x="20"
+                  y="10"
+                  fontSize="8"
+                  fontWeight="600"
+                  fill="#A0A0A0"
+                  textAnchor="middle"
+                  className="font-sans"
+                >
+                  SPEAKER
+                </text>
+              </g>
 
-            return (
-              <g key={elec.id}>
-                {/* Glow ring around hovered/selected dot */}
-                <AnimatePresence>
-                  {(isSelected || isHovered) && (
-                    <motion.circle
-                      initial={{ scale: 0.6, opacity: 0 }}
-                      animate={{ scale: 1.5, opacity: 0.4 }}
-                      exit={{ scale: 0.6, opacity: 0 }}
+              {/* Render the 88 interactive dots */}
+              {sortedElectoratesWithCoords.map((elec) => {
+                const isSelected = selectedId === elec.id;
+                const isHovered = hoveredId === elec.id;
+                const partyInfo = PARTIES[elec.currentParty];
+
+                return (
+                  <g key={elec.id}>
+                    {/* Glow ring around hovered/selected dot */}
+                    <AnimatePresence>
+                      {(isSelected || isHovered) && (
+                        <motion.circle
+                          initial={{ scale: 0.6, opacity: 0 }}
+                          animate={{ scale: 1.5, opacity: 0.4 }}
+                          exit={{ scale: 0.6, opacity: 0 }}
+                          cx={elec.coord.x}
+                          cy={elec.coord.y}
+                          r={9}
+                          fill={partyInfo.color}
+                          pointerEvents="none"
+                        />
+                      )}
+                    </AnimatePresence>
+
+                    {/* Primary interactive seat dot */}
+                    <circle
                       cx={elec.coord.x}
                       cy={elec.coord.y}
-                      r={9}
+                      r={isSelected ? 7 : isHovered ? 7 : 5}
                       fill={partyInfo.color}
-                      pointerEvents="none"
+                      stroke={isSelected ? '#ffffff' : isHovered ? 'rgba(255,255,255,0.7)' : 'none'}
+                      strokeWidth={isSelected ? 2 : isHovered ? 1.5 : 0}
+                      className="cursor-pointer transition-all duration-150"
+                      onMouseEnter={() => onHover(elec.id)}
+                      onMouseLeave={() => onHover(null)}
+                      onClick={() => onSelect(elec.id)}
                     />
-                  )}
-                </AnimatePresence>
+                  </g>
+                );
+              })}
+            </svg>
 
-                {/* Primary interactive seat dot */}
-                <circle
-                  cx={elec.coord.x}
-                  cy={elec.coord.y}
-                  r={isSelected ? 7 : isHovered ? 7 : 5}
-                  fill={partyInfo.color}
-                  stroke={isSelected ? '#ffffff' : isHovered ? 'rgba(255,255,255,0.7)' : 'none'}
-                  strokeWidth={isSelected ? 2 : isHovered ? 1.5 : 0}
-                  className="cursor-pointer transition-all duration-150"
-                  onMouseEnter={() => onHover(elec.id)}
-                  onMouseLeave={() => onHover(null)}
-                  onClick={() => onSelect(elec.id)}
-                />
-              </g>
-            );
-          })}
-        </svg>
+            {/* Dynamic Tooltip on Hover */}
+            <AnimatePresence>
+              {activeHoveredElectorate && (
+                <motion.div
+                  initial={{ opacity: 0, scale: 0.95, y: -5 }}
+                  animate={{ opacity: 1, scale: 1, y: 0 }}
+                  exit={{ opacity: 0, scale: 0.95, y: -5 }}
+                  transition={{ duration: 0.1 }}
+                  className="absolute pointer-events-none top-0 bg-[#161B22] text-white rounded-lg px-3 py-2 shadow-xl border border-white/15 flex flex-col items-center gap-0.5 text-center min-w-[150px] z-20"
+                >
+                  <div className="text-xs font-bold font-sans tracking-wide text-white">
+                    {activeHoveredElectorate.name}
+                  </div>
+                  <div className="flex items-center gap-1.5 mt-0.5">
+                    <span
+                      className="w-2.5 h-2.5 rounded-full inline-block"
+                      style={{ backgroundColor: PARTIES[activeHoveredElectorate.currentParty].color }}
+                    />
+                    <span className="text-[10px] uppercase tracking-wider font-semibold opacity-95">
+                      {PARTIES[activeHoveredElectorate.currentParty].name} ({activeHoveredElectorate.margin.toFixed(1)}%)
+                    </span>
+                  </div>
+                  <div className="text-[9px] text-slate-400 mt-0.5 font-mono">
+                    MP: {activeHoveredElectorate.mp}
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
 
-        {/* Dynamic Tooltip on Hover */}
-        <AnimatePresence>
-          {activeHoveredElectorate && (
-            <motion.div
-              initial={{ opacity: 0, scale: 0.95, y: -5 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.95, y: -5 }}
-              transition={{ duration: 0.1 }}
-              className="absolute pointer-events-none top-0 bg-[#161B22] text-white rounded-lg px-3 py-2 shadow-xl border border-white/15 flex flex-col items-center gap-0.5 text-center min-w-[150px] z-20"
-            >
-              <div className="text-xs font-bold font-sans tracking-wide text-white">
-                {activeHoveredElectorate.name}
-              </div>
-              <div className="flex items-center gap-1.5 mt-0.5">
-                <span
-                  className="w-2.5 h-2.5 rounded-full inline-block"
-                  style={{ backgroundColor: PARTIES[activeHoveredElectorate.currentParty].color }}
-                />
-                <span className="text-[10px] uppercase tracking-wider font-semibold opacity-95">
-                  {PARTIES[activeHoveredElectorate.currentParty].name} ({activeHoveredElectorate.margin.toFixed(1)}%)
+          {/* Dynamic Government Status Card */}
+          <div className={`p-3.5 rounded-lg border ${govStatus.bgClass} flex flex-col gap-3 transition-all duration-300 @[560px]:w-[230px] @[680px]:w-[255px] shrink-0 justify-between`}>
+            <div className="flex items-center justify-between gap-2 @[560px]:flex-col @[560px]:items-start @[560px]:gap-1 border-b border-white/5 pb-2">
+              <span className="text-[10px] uppercase tracking-wider text-slate-400 font-bold font-sans">
+                Government Projection
+              </span>
+              <span className={`font-sans font-bold text-sm leading-snug ${govStatus.colorClass}`}>
+                {govStatus.text}
+              </span>
+            </div>
+
+            {/* Prominent Multi-Way Representation */}
+            <div className="grid grid-cols-5 gap-1.5 @[560px]:grid-cols-1 @[560px]:gap-0 @[560px]:divide-y @[560px]:divide-white/5 bg-black/40 p-3 @[560px]:p-0 rounded border border-white/5 text-center @[560px]:text-left font-sans items-stretch">
+              <div className="flex flex-col items-center justify-between @[560px]:flex-row @[560px]:px-3 @[560px]:py-2">
+                <span className="text-[9px] @[560px]:text-[10px] uppercase tracking-wider text-slate-400 font-bold leading-tight">Labor</span>
+                <span style={{ color: '#E61E2B' }} className="text-xl @[560px]:text-lg font-black mt-1.5 @[560px]:mt-0 tabular-nums">
+                  {partyCounts.ALP}
                 </span>
               </div>
-              <div className="text-[9px] text-slate-400 mt-0.5 font-mono">
-                MP: {activeHoveredElectorate.mp}
+              <div className="flex flex-col items-center justify-between border-l border-white/5 pl-1 @[560px]:border-l-0 @[560px]:pl-3 @[560px]:flex-row @[560px]:px-3 @[560px]:py-2">
+                <span className="text-[9px] @[560px]:text-[10px] uppercase tracking-wider text-slate-400 font-bold leading-tight">Greens</span>
+                <span style={{ color: '#00A651' }} className="text-xl @[560px]:text-lg font-black mt-1.5 @[560px]:mt-0 tabular-nums">
+                  {partyCounts.GRN}
+                </span>
               </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
-      </div>
-
-      {/* Dynamic Government Status Card */}
-      <div className={`mt-auto p-4 rounded-lg border ${govStatus.bgClass} flex flex-col gap-3.5 transition-all duration-300`}>
-        <div className="flex items-center justify-between border-b border-white/5 pb-2">
-          <span className="text-[11px] uppercase tracking-wider text-slate-400 font-bold font-sans">
-            Government Projection
-          </span>
-          <span className={`font-sans font-bold text-sm ${govStatus.colorClass}`}>
-            {govStatus.text}
-          </span>
-        </div>
-
-        {/* Prominent Multi-Way Representation */}
-        <div className="grid grid-cols-4 gap-2 bg-black/40 p-3 rounded border border-white/5 text-center font-sans items-stretch">
-          <div className="flex flex-col items-center justify-between">
-            <span className="text-[9px] uppercase tracking-wider text-slate-400 font-bold leading-tight">Labor + Greens</span>
-            <div className="flex items-center gap-1.5 text-xl font-black mt-1.5">
-              <span style={{ color: '#E61E2B' }} title="Labor">{partyCounts.ALP}</span>
-              <span className="text-xs text-slate-500 font-normal">+</span>
-              <span style={{ color: '#00A651' }} title="Greens">{partyCounts.GRN}</span>
+              <div className="flex flex-col items-center justify-between border-l border-white/5 pl-1 @[560px]:border-l-0 @[560px]:pl-3 @[560px]:flex-row @[560px]:px-3 @[560px]:py-2">
+                <span className="text-[9px] @[560px]:text-[10px] uppercase tracking-wider text-slate-400 font-bold leading-tight">Coalition</span>
+                <span style={{ color: '#60A5FA' }} className="text-xl @[560px]:text-lg font-black mt-1.5 @[560px]:mt-0 tabular-nums">
+                  {partyCounts.LIB + partyCounts.NAT}
+                </span>
+              </div>
+              <div className="flex flex-col items-center justify-between border-l border-white/5 pl-1 @[560px]:border-l-0 @[560px]:pl-3 @[560px]:flex-row @[560px]:px-3 @[560px]:py-2">
+                <span className="text-[9px] @[560px]:text-[10px] uppercase tracking-wider text-slate-400 font-bold leading-tight">One Nation</span>
+                <span style={{ color: '#FF6600' }} className="text-xl @[560px]:text-lg font-black mt-1.5 @[560px]:mt-0 tabular-nums">
+                  {partyCounts.ON}
+                </span>
+              </div>
+              <div className="flex flex-col items-center justify-between border-l border-white/5 pl-1 @[560px]:border-l-0 @[560px]:pl-3 @[560px]:flex-row @[560px]:px-3 @[560px]:py-2">
+                <span className="text-[9px] @[560px]:text-[10px] uppercase tracking-wider text-slate-400 font-bold leading-tight">Independent</span>
+                <span style={{ color: '#A0A0A0' }} className="text-xl @[560px]:text-lg font-black mt-1.5 @[560px]:mt-0 tabular-nums">
+                  {partyCounts.IND}
+                </span>
+              </div>
             </div>
           </div>
-          <div className="flex flex-col items-center justify-between border-l border-white/5">
-            <span className="text-[9px] uppercase tracking-wider text-slate-400 font-bold leading-tight">Coalition</span>
-            <span style={{ color: '#60A5FA' }} className="text-xl font-black mt-1.5">
-              {partyCounts.LIB + partyCounts.NAT}
-            </span>
-          </div>
-          <div className="flex flex-col items-center justify-between border-l border-white/5">
-            <span className="text-[9px] uppercase tracking-wider text-slate-400 font-bold leading-tight">One Nation</span>
-            <span style={{ color: '#FF6600' }} className="text-xl font-black mt-1.5">
-              {partyCounts.ON}
-            </span>
-          </div>
-          <div className="flex flex-col items-center justify-between border-l border-white/5">
-            <span className="text-[9px] uppercase tracking-wider text-slate-400 font-bold leading-tight">Independent</span>
-            <span style={{ color: '#A0A0A0' }} className="text-xl font-black mt-1.5">
-              {partyCounts.IND}
-            </span>
-          </div>
-        </div>
-      </div>
-
-      {/* Parliamentary Balance Progress Bar */}
-      <div className="mt-4 flex flex-col gap-1.5">
-        <div className="flex items-center justify-between text-[11px] font-medium text-slate-400 font-sans">
-          <span>Labor: {partyCounts.ALP}</span>
-          <span className="font-bold text-white bg-white/10 px-2 py-0.5 rounded">Majority: 45 Seats</span>
-          <span>Coalition: {partyCounts.LIB + partyCounts.NAT}</span>
-        </div>
-        <div className="h-5 w-full bg-white/5 rounded-full overflow-hidden flex shadow-inner border border-white/5">
-          {/* Greens block */}
-          {partyCounts.GRN > 0 && (
-            <div
-              style={{
-                width: `${(partyCounts.GRN / 88) * 100}%`,
-                backgroundColor: PARTIES.GRN.color,
-              }}
-              title={`Greens: ${partyCounts.GRN} seats`}
-              className="h-full flex items-center justify-center text-[10px] font-bold text-white transition-all duration-300 drop-shadow-sm min-w-0 overflow-hidden"
-            >
-              <span className="truncate px-0.5">{partyCounts.GRN}</span>
-            </div>
-          )}
-          {/* Labor block */}
-          {partyCounts.ALP > 0 && (
-            <div
-              style={{
-                width: `${(partyCounts.ALP / 88) * 100}%`,
-                backgroundColor: PARTIES.ALP.color,
-              }}
-              title={`Labor: ${partyCounts.ALP} seats`}
-              className="h-full flex items-center justify-center text-[10px] font-bold text-white transition-all duration-300 drop-shadow-sm min-w-0 overflow-hidden"
-            >
-              <span className="truncate px-0.5">{partyCounts.ALP}</span>
-            </div>
-          )}
-          {/* Independents block */}
-          {partyCounts.IND > 0 && (
-            <div
-              style={{
-                width: `${(partyCounts.IND / 88) * 100}%`,
-                backgroundColor: PARTIES.IND.color,
-              }}
-              title={`Independent: ${partyCounts.IND} seats`}
-              className="h-full flex items-center justify-center text-[10px] font-bold text-white transition-all duration-300 drop-shadow-sm min-w-0 overflow-hidden"
-            >
-              <span className="truncate px-0.5">{partyCounts.IND}</span>
-            </div>
-          )}
-          {/* Liberals block */}
-          {partyCounts.LIB > 0 && (
-            <div
-              style={{
-                width: `${(partyCounts.LIB / 88) * 100}%`,
-                backgroundColor: PARTIES.LIB.color,
-              }}
-              title={`Liberal: ${partyCounts.LIB} seats`}
-              className="h-full flex items-center justify-center text-[10px] font-bold text-white transition-all duration-300 drop-shadow-sm min-w-0 overflow-hidden"
-            >
-              <span className="truncate px-0.5">{partyCounts.LIB}</span>
-            </div>
-          )}
-          {/* Nationals block */}
-          {partyCounts.NAT > 0 && (
-            <div
-              style={{
-                width: `${(partyCounts.NAT / 88) * 100}%`,
-                backgroundColor: PARTIES.NAT.color,
-              }}
-              title={`National: ${partyCounts.NAT} seats`}
-              className="h-full flex items-center justify-center text-[10px] font-bold text-white transition-all duration-300 drop-shadow-sm min-w-0 overflow-hidden"
-            >
-              <span className="truncate px-0.5">{partyCounts.NAT}</span>
-            </div>
-          )}
-          {/* One Nation block */}
-          {partyCounts.ON > 0 && (
-            <div
-              style={{
-                width: `${(partyCounts.ON / 88) * 100}%`,
-                backgroundColor: PARTIES.ON.color,
-              }}
-              title={`One Nation: ${partyCounts.ON} seats`}
-              className="h-full flex items-center justify-center text-[10px] font-bold text-white transition-all duration-300 drop-shadow-sm min-w-0 overflow-hidden"
-            >
-              <span className="truncate px-0.5">{partyCounts.ON}</span>
-            </div>
-          )}
         </div>
       </div>
 

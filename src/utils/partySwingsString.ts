@@ -95,7 +95,7 @@ export function decodePartySwingsModel(input: string): SerializedPartySwingsStat
       const global: PartySwings = { ...INITIAL_PARTY_SWINGS };
       SLIDER_PARTIES.forEach((p) => {
         if (parsed[p] !== undefined && typeof parsed[p] === 'number') {
-          global[p] = Math.max(-30, Math.min(30, Number(parsed[p].toFixed(1))));
+          global[p] = Math.max(-100, Math.min(100, Number(parsed[p].toFixed(1))));
         }
       });
       return { global };
@@ -138,7 +138,7 @@ export function decodePartySwingsModel(input: string): SerializedPartySwingsStat
           const party = p?.trim().toUpperCase() as SliderPartyCode;
           const val = parseFloat(valStr?.trim() || '0');
           if (SLIDER_PARTIES.includes(party) && !isNaN(val)) {
-            global[party] = Math.max(-30, Math.min(30, Number(val.toFixed(1))));
+            global[party] = Math.max(-100, Math.min(100, Number(val.toFixed(1))));
           }
         });
       }
@@ -158,7 +158,7 @@ export function decodePartySwingsModel(input: string): SerializedPartySwingsStat
               const party = p?.trim().toUpperCase() as SliderPartyCode;
               const val = parseFloat(valStr?.trim() || '0');
               if (SLIDER_PARTIES.includes(party) && !isNaN(val)) {
-                rSwings[party] = Math.max(-30, Math.min(30, Number(val.toFixed(1))));
+                rSwings[party] = Math.max(-100, Math.min(100, Number(val.toFixed(1))));
               }
             });
             regional[regId] = rSwings;
@@ -181,7 +181,7 @@ export function decodePartySwingsModel(input: string): SerializedPartySwingsStat
               const party = p?.trim().toUpperCase() as SliderPartyCode;
               const val = parseFloat(valStr?.trim() || '0');
               if (SLIDER_PARTIES.includes(party) && !isNaN(val)) {
-                sSwings[party] = Math.max(-30, Math.min(30, Number(val.toFixed(1))));
+                sSwings[party] = Math.max(-100, Math.min(100, Number(val.toFixed(1))));
               }
             });
             seats[seatId] = sSwings;
@@ -207,7 +207,7 @@ export function decodePartySwingsModel(input: string): SerializedPartySwingsStat
       const p = parts[0].trim().toUpperCase() as SliderPartyCode;
       const val = parseFloat(parts[1].trim());
       if (SLIDER_PARTIES.includes(p) && !isNaN(val)) {
-        global[p] = Math.max(-30, Math.min(30, Number(val.toFixed(1))));
+        global[p] = Math.max(-100, Math.min(100, Number(val.toFixed(1))));
         foundAny = true;
       }
     }

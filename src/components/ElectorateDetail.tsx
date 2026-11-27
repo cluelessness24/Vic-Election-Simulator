@@ -25,6 +25,8 @@ import {
 } from 'lucide-react';
 import { getABSDemographics, DemographicData } from '../utils/demographics';
 import { DemographicFactorsState, getSeatDemographicDrivers } from '../utils/demographicEngine';
+import { SectionHeaderActions } from './SectionHeaderActions';
+import { GuideTab } from './UserGuideModal';
 
 interface ElectorateDetailProps {
   electorate: (Electorate & { currentParty: PartyCode; margin: number }) | null;
@@ -36,6 +38,7 @@ interface ElectorateDetailProps {
   electorates?: (Electorate & { currentParty: PartyCode; margin: number })[];
   onSelectSeat?: (seatId: string) => void;
   demographicFactors?: DemographicFactorsState;
+  onOpenGuide?: (tab: GuideTab) => void;
 }
 
 interface StatBarProps {
@@ -153,6 +156,7 @@ export const ElectorateDetail: React.FC<ElectorateDetailProps> = ({
   electorates = [],
   onSelectSeat,
   demographicFactors,
+  onOpenGuide,
 }) => {
   // Default tab is ABS Census data per user specification
   const [activeTab, setActiveTab] = React.useState<'election' | 'demographics'>('demographics');
@@ -177,28 +181,37 @@ export const ElectorateDetail: React.FC<ElectorateDetailProps> = ({
     const currentMarginTier = getMarginClass(electorate.margin);
 
     return (
-      <div className="flex flex-col h-full bg-card rounded-lg border-subtle p-6 shadow-sm">
+      <div id="section-electorate-profile" className="flex flex-col bg-card rounded-lg border-subtle p-5 shadow-sm">
+        <div className="flex items-start justify-between gap-3 mb-3 pb-3 border-b border-white/10">
+          <h3 className="serif text-white italic text-xl">Electorate Profile</h3>
+          <div className="flex items-center gap-2 shrink-0">
+            {onClearSeatSelection && (
+              <button
+                onClick={onClearSeatSelection}
+                id="clear-seat-selection-btn"
+                title="Deselect this electorate"
+                className="bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 px-2 py-0.5 rounded text-[10px] font-bold border border-amber-500/30 flex items-center gap-1 cursor-pointer transition-colors whitespace-nowrap"
+              >
+                <X size={10} />
+                <span>Clear Seat</span>
+              </button>
+            )}
+            {onOpenGuide && (
+              <SectionHeaderActions
+                elementId="section-electorate-profile"
+                sectionTitle={`Electorate Profile — ${electorate.name}`}
+                guideTab="seats"
+                onOpenGuide={onOpenGuide}
+              />
+            )}
+          </div>
+        </div>
+
         <div className="flex items-start justify-between gap-4 mb-4">
           <div>
-            <div className="flex items-center gap-2 mb-0.5">
-              <span className="text-[10px] uppercase font-bold tracking-wider text-slate-400 font-sans">
-                Electorate Profile
-              </span>
-              {onClearSeatSelection && (
-                <button
-                  onClick={onClearSeatSelection}
-                  id="clear-seat-selection-btn"
-                  title="Deselect this electorate"
-                  className="bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 px-2 py-0.5 rounded text-[10px] font-bold border border-amber-500/30 flex items-center gap-1 cursor-pointer transition-colors"
-                >
-                  <X size={10} />
-                  <span>Clear Seat</span>
-                </button>
-              )}
-            </div>
-            <h3 className="font-sans font-bold text-white text-xl tracking-tight">
+            <h4 className="font-sans font-bold text-white text-lg tracking-tight">
               {electorate.name}
-            </h3>
+            </h4>
             <span className="text-[11px] text-slate-400 font-medium font-sans">
               {regionInfo?.name || electorate.region} Region
             </span>
@@ -550,31 +563,43 @@ export const ElectorateDetail: React.FC<ElectorateDetailProps> = ({
     });
 
     return (
-      <div className="flex flex-col h-full bg-card rounded-lg border-subtle p-6 shadow-sm">
-        {/* Region Header */}
-        <div className="flex flex-col gap-2.5 mb-4">
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-[10px] uppercase font-bold tracking-wider text-amber-400 font-sans flex items-center gap-1">
-              <MapPin size={11} />
-              <span>Region Profile ({regionSeats.length} Seats)</span>
-            </span>
+      <div id="section-electorate-profile" className="flex flex-col bg-card rounded-lg border-subtle p-5 shadow-sm">
+        {/* Top Section Header */}
+        <div className="flex items-start justify-between gap-3 mb-3 pb-3 border-b border-white/10">
+          <h3 className="serif text-white italic text-xl">Electorate Profile</h3>
+          <div className="flex items-center gap-2 shrink-0">
             {onClearRegionSelection && (
               <button
                 onClick={onClearRegionSelection}
                 id="clear-region-filter-btn"
                 title="Clear region selection"
-                className="bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 px-2 py-0.5 rounded text-[10px] font-bold border border-amber-500/30 flex items-center gap-1 cursor-pointer transition-colors"
+                className="bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 px-2 py-0.5 rounded text-[10px] font-bold border border-amber-500/30 flex items-center gap-1 cursor-pointer transition-colors whitespace-nowrap"
               >
                 <X size={10} />
                 <span>Clear Region</span>
               </button>
             )}
+            {onOpenGuide && (
+              <SectionHeaderActions
+                elementId="section-electorate-profile"
+                sectionTitle={`Electorate Profile — ${regionInfo.name}`}
+                guideTab="seats"
+                onOpenGuide={onOpenGuide}
+              />
+            )}
           </div>
+        </div>
 
+        {/* Region Header */}
+        <div className="flex flex-col gap-2.5 mb-4">
           <div>
-            <h3 className="font-sans font-bold text-white text-xl tracking-tight leading-tight">
+            <div className="flex items-center gap-1.5 text-[11px] font-semibold text-amber-400 font-sans mb-0.5">
+              <MapPin size={12} />
+              <span>Region Overview · {regionSeats.length} Seats</span>
+            </div>
+            <h4 className="font-sans font-bold text-white text-lg tracking-tight leading-tight">
               {regionInfo.name} Region
-            </h3>
+            </h4>
             <span className="text-[11px] text-slate-400 font-medium font-sans">
               Victorian Legislative Council Electoral Region
             </span>
@@ -863,14 +888,27 @@ export const ElectorateDetail: React.FC<ElectorateDetailProps> = ({
 
   // SCENARIO 3: Neither seat nor region selected
   return (
-    <div className="flex flex-col items-center justify-center h-full bg-card rounded-lg border-subtle p-8 shadow-sm min-h-[300px] text-center">
-      <div className="w-12 h-12 rounded-full bg-white/5 flex items-center justify-center mb-3 border border-white/10">
-        <Compass className="text-slate-400 stroke-[1.5]" size={24} />
+    <div id="section-electorate-profile" className="flex flex-col bg-card rounded-lg border-subtle p-5 shadow-sm">
+      <div className="flex items-start justify-between gap-3 mb-3 pb-3 border-b border-white/10">
+        <h3 className="serif text-white italic text-xl">Electorate Profile</h3>
+        {onOpenGuide && (
+          <SectionHeaderActions
+            elementId="section-electorate-profile"
+            sectionTitle="Electorate Profile"
+            guideTab="seats"
+            onOpenGuide={onOpenGuide}
+          />
+        )}
       </div>
-      <h4 className="font-sans font-medium text-white text-sm">No Electorate or Region Selected</h4>
-      <p className="text-xs text-slate-400 font-sans max-w-[220px] mt-1 leading-relaxed">
-        Click any seat or region on the cartogram map or parliament arch to inspect census demographics and electoral outcomes.
-      </p>
+      <div className="flex flex-col items-center justify-center py-8 text-center">
+        <div className="w-11 h-11 rounded-full bg-white/5 flex items-center justify-center mb-3 border border-white/10">
+          <Compass className="text-slate-400 stroke-[1.5]" size={22} />
+        </div>
+        <h4 className="font-sans font-medium text-white text-sm">No Electorate or Region Selected</h4>
+        <p className="text-xs text-slate-400 font-sans max-w-[260px] mt-1 leading-relaxed">
+          Select any district or region in the Electoral Cartogram, Parliament Chamber, or Electorate Directory to inspect demographics and margins.
+        </p>
+      </div>
     </div>
   );
 };

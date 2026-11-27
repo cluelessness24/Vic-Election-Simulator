@@ -64,12 +64,12 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({
 
   const tabs: { id: GuideTab; label: string; icon: React.ReactNode }[] = [
     { id: 'quickstart', label: 'Quick Start', icon: <Sparkles size={15} /> },
-    { id: 'party_swing', label: 'Party Swing Slider', icon: <Sliders size={15} /> },
+    { id: 'party_swing', label: 'Party Swings', icon: <Sliders size={15} /> },
     { id: 'preference_flow', label: 'Preference Flow', icon: <GitFork size={15} /> },
-    { id: 'swing_pad', label: '3-Way Swing Pad', icon: <Sliders size={15} /> },
-    { id: 'map_and_paint', label: 'Map & Hemicycle', icon: <MapPin size={15} /> },
-    { id: 'seats', label: 'Seat Margins & Directory', icon: <BarChart3 size={15} /> },
-    { id: 'export_share', label: 'Share & Import Strings', icon: <FileCode size={15} /> },
+    { id: 'swing_pad', label: '3-Way Swing', icon: <Sliders size={15} /> },
+    { id: 'map_and_paint', label: 'Cartogram & Chamber', icon: <MapPin size={15} /> },
+    { id: 'seats', label: 'Profile & Directory', icon: <BarChart3 size={15} /> },
+    { id: 'export_share', label: 'Share & Restore', icon: <FileCode size={15} /> },
   ];
 
   return (

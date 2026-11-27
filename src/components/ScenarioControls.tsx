@@ -246,33 +246,29 @@ export const ScenarioControls: React.FC<ScenarioControlsProps> = ({
   const activeSectionInfo = useMemo(() => {
     if (activeSimulatorTab === 'preference_flow') {
       return {
-        title: 'Preference Flow Simulator',
+        title: 'Swing & Preference Simulator — Preference Flow',
         guideTab: 'preference_flow' as GuideTab,
       };
     }
     if (activeSimulatorTab === 'party_swing') {
       return {
-        title: 'Party Primary Swings',
+        title: 'Swing & Preference Simulator — Party Swings',
         guideTab: 'party_swing' as GuideTab,
       };
     }
     return {
-      title: 'Three-Way Regional Swing Pad',
+      title: 'Swing & Preference Simulator — 3-Way Swing',
       guideTab: 'swing_pad' as GuideTab,
     };
   }, [activeSimulatorTab]);
 
   return (
-    <div id="section-scenario-controls" className="flex flex-col h-full bg-card rounded-lg border-subtle p-6 shadow-sm">
+    <div id="section-scenario-controls" className="flex flex-col bg-card rounded-lg border-subtle p-5 shadow-sm">
       {/* Header */}
       <div className="flex items-center justify-between gap-3 mb-4">
         <div>
           <h3 className="serif text-white italic text-xl">
-            {activeSimulatorTab === 'preference_flow'
-              ? 'Preference Flow Simulator'
-              : activeSimulatorTab === 'party_swing'
-              ? 'Party Primary Swings'
-              : 'Scenario & Electoral Simulator'}
+            Swing & Preference Simulator
           </h3>
         </div>
         {onOpenGuide && (
@@ -293,22 +289,8 @@ export const ScenarioControls: React.FC<ScenarioControlsProps> = ({
         </div>
       )}
 
-      {/* Simulator Mode Tabs: Preference Flow | Party Swings | 3-Way Swing */}
+      {/* Simulator Mode Tabs: Party Swings | Preference Flow | 3-Way Swing */}
       <div className="grid grid-cols-3 gap-1 p-1 bg-white/5 rounded-lg border border-white/10 mb-5">
-        <button
-          id="tab-preference-flow"
-          onClick={() => onChangeSimulatorTab('preference_flow')}
-          className={`flex items-center justify-center gap-1.5 py-2 px-2 rounded text-xs font-semibold transition-all cursor-pointer ${
-            activeSimulatorTab === 'preference_flow'
-              ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40 shadow-sm'
-              : 'text-slate-400 hover:text-white hover:bg-white/5 border border-transparent'
-          }`}
-          title="Preference Flow Simulator"
-        >
-          <GitFork size={13} className="shrink-0" />
-          <span className="truncate">Pref Flow</span>
-        </button>
-
         <button
           id="tab-party-swings"
           onClick={() => onChangeSimulatorTab('party_swing')}
@@ -321,6 +303,20 @@ export const ScenarioControls: React.FC<ScenarioControlsProps> = ({
         >
           <SlidersHorizontal size={13} className="shrink-0" />
           <span className="truncate">Party Swings</span>
+        </button>
+
+        <button
+          id="tab-preference-flow"
+          onClick={() => onChangeSimulatorTab('preference_flow')}
+          className={`flex items-center justify-center gap-1.5 py-2 px-2 rounded text-xs font-semibold transition-all cursor-pointer ${
+            activeSimulatorTab === 'preference_flow'
+              ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40 shadow-sm'
+              : 'text-slate-400 hover:text-white hover:bg-white/5 border border-transparent'
+          }`}
+          title="Preference Flow Simulator"
+        >
+          <GitFork size={13} className="shrink-0" />
+          <span className="truncate">Preference Flow</span>
         </button>
 
         <button
@@ -338,11 +334,10 @@ export const ScenarioControls: React.FC<ScenarioControlsProps> = ({
         </button>
       </div>
 
-      {/* REGION / SEAT EDITING INDICATOR */}
+      {/* UNIFIED REGION / SEAT TARGETING INDICATOR */}
       {selectedSeatId ? (
-        <div className="flex items-center justify-between p-3 mb-4 rounded-lg bg-blue-500/10 border border-blue-500/30 text-blue-300 text-xs font-sans">
+        <div className="flex items-center justify-between p-2.5 mb-4 rounded-lg bg-blue-500/10 border border-blue-500/25 text-blue-200 text-xs font-sans">
           <div className="flex items-center gap-2 truncate mr-2">
-            <span className="w-1.5 h-1.5 bg-blue-400 rounded-full animate-pulse shrink-0" />
             <span className="truncate">
               Targeting Seat: <strong>{electorates.find(e => e.id === selectedSeatId)?.name || selectedSeatId}</strong>
             </span>
@@ -351,25 +346,24 @@ export const ScenarioControls: React.FC<ScenarioControlsProps> = ({
             <button
               onClick={onClearSeatSelection}
               id="clear-seat-filter-btn-controls"
-              className="text-[10px] bg-blue-500/20 hover:bg-blue-500/30 text-blue-200 font-bold px-2 py-0.5 rounded transition-all cursor-pointer shrink-0"
+              className="text-[10px] bg-blue-500/20 hover:bg-blue-500/30 text-blue-200 font-bold px-2 py-0.5 rounded transition-all cursor-pointer shrink-0 whitespace-nowrap"
             >
-              Clear Seat Selection
+              Clear Seat
             </button>
           )}
         </div>
       ) : selectedRegionId ? (
-        <div className="flex items-center justify-between p-3 mb-4 rounded-lg bg-amber-500/10 border border-amber-500/30 text-amber-400 text-xs font-sans">
-          <div className="flex items-center gap-2">
-            <span className="w-1.5 h-1.5 bg-amber-400 rounded-full animate-pulse" />
-            <span>
+        <div className="flex items-center justify-between p-2.5 mb-4 rounded-lg bg-amber-500/10 border border-amber-500/25 text-amber-300 text-xs font-sans">
+          <div className="flex items-center gap-2 truncate mr-2">
+            <span className="truncate">
               Targeting Region: <strong>{REGIONS[selectedRegionId]?.name}</strong>
             </span>
           </div>
           <button
             onClick={() => onSelectRegion(null)}
-            className="text-[10px] bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 font-bold px-2 py-0.5 rounded transition-all cursor-pointer"
+            className="text-[10px] bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 font-bold px-2 py-0.5 rounded transition-all cursor-pointer shrink-0 whitespace-nowrap"
           >
-            Clear Filter
+            Clear Region
           </button>
         </div>
       ) : null}

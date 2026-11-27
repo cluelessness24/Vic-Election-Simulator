@@ -4,17 +4,20 @@
  */
 
 import { useState, useMemo, useEffect, useRef, ChangeEvent } from 'react';
-import { ELECTORATES_DATA, calculateSimulatedWinner, PartyCode, PARTIES, SCENARIO_PRESETS, getCoalitionPartyForSeat, getCoalitionSwingForSeat } from './data';
+import { ELECTORATES_DATA, calculateSimulatedWinner, PartyCode, SCENARIO_PRESETS, getCoalitionPartyForSeat, getCoalitionSwingForSeat } from './data';
 import { ElectorateMap } from './components/ElectorateMap';
+import { ParliamentBalanceBar } from './components/ParliamentBalanceBar';
 import { ParliamentHemicycle } from './components/ParliamentHemicycle';
 import { ScenarioControls, SimulatorTab } from './components/ScenarioControls';
 import { ElectorateDetail } from './components/ElectorateDetail';
 import { ElectorateList } from './components/ElectorateList';
 import { UserGuideModal, GuideTab } from './components/UserGuideModal';
-import { SectionHeaderActions } from './components/SectionHeaderActions';
-import { RefreshCw, Layers, Info, X, Copy, Check, Download, Upload, FileCode, BookOpen, GitFork, Users, SlidersHorizontal } from 'lucide-react';
-import { motion, AnimatePresence } from 'motion/react';
-import { encodeOverrides, decodeOverrides, getAlphabeticalElectorates, PARTY_TO_CHAR } from './utils/overridesString';
+import { SplitPane } from './components/SplitPane';
+import { ShareRestoreModal, ShareTab } from './components/ShareRestoreModal';
+import { SettingsModal } from './components/SettingsModal';
+import { SnapshotSettingsProvider, useSnapshotSettings } from './context/SnapshotSettingsContext';
+import { RefreshCw, BookOpen, Share2, Settings } from 'lucide-react';
+import { encodeOverrides, decodeOverrides, getAlphabeticalElectorates } from './utils/overridesString';
 import { encodePreferenceModel, decodePreferenceModel, getPreferenceSummary } from './utils/preferenceString';
 import { encodePartySwingsModel, decodePartySwingsModel, getPartySwingsSummary, SerializedPartySwingsState, convertPartySwingsToPrimaryDeltas } from './utils/partySwingsString';
 import { logSettledScenario, logImmediateMilestone } from './services/googleSheetLogger';
@@ -27,16 +30,22 @@ import {
 } from './utils/preferenceEngine';
 import {
   PartySwings,
-  SliderPartyCode,
   SLIDER_PARTIES,
   INITIAL_PARTY_SWINGS,
 } from './components/PartySwingBar';
 
-const DISTRIBUTION_BAR_PARTIES: PartyCode[] = ['GRN', 'ALP', 'IND', 'LIB', 'NAT', 'ON'];
-
 export default function App() {
-  // 0. SIMULATION MODE (TAB CONTROL) - Defaults to preference flow simulator
-  const [activeSimulatorTab, setActiveSimulatorTab] = useState<SimulatorTab>('preference_flow');
+  return (
+    <SnapshotSettingsProvider>
+      <SimulatorWorkspace />
+    </SnapshotSettingsProvider>
+  );
+}
+
+function SimulatorWorkspace() {
+  const { userName, openSettings } = useSnapshotSettings();
+  // 0. SIMULATION MODE (TAB CONTROL) - Defaults to party swings simulator
+  const [activeSimulatorTab, setActiveSimulatorTab] = useState<SimulatorTab>('party_swing');
 
   // 1. STATE MANAGEMENT - SWING PAD
   const [coalitionSwing, setCoalitionSwing] = useState<number>(0);
@@ -77,7 +86,7 @@ export default function App() {
   const [copiedFeedback, setCopiedFeedback] = useState<boolean>(false);
   const [copiedSnippetFeedback, setCopiedSnippetFeedback] = useState<boolean>(false);
   const [feedbackMessage, setFeedbackMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
-  const [showAlphabeticalGuide, setShowAlphabeticalGuide] = useState<boolean>(false);
+  const [isShareModalOpen, setIsShareModalOpen] = useState<boolean>(false);
   const [showGuideModal, setShowGuideModal] = useState<boolean>(false);
   const [guideModalTab, setGuideModalTab] = useState<GuideTab>('quickstart');
 
@@ -329,7 +338,7 @@ export default function App() {
       const shifted: PartySwings = { ...base };
       SLIDER_PARTIES.forEach((p) => {
         const nextVal = (base[p] || 0) + (delta[p] || 0);
-        shifted[p] = Math.max(-30, Math.min(30, Number(nextVal.toFixed(1))));
+        shifted[p] = Math.max(-100, Math.min(100, Number(nextVal.toFixed(1))));
       });
       return shifted;
     };
@@ -1069,24 +1078,6 @@ export default function App() {
     };
   }, [simulatedElectorates, activeSimulatorTab, globalPreferenceDeltas, currentActivePartySwings, activeCoalitionSwing]);
 
-  // Exact seat counts per party for the seat distribution bar
-  const partySeatCounts = useMemo(() => {
-    const counts: Record<PartyCode, number> = {
-      GRN: 0,
-      ALP: 0,
-      IND: 0,
-      LIB: 0,
-      NAT: 0,
-      ON: 0,
-    };
-    simulatedElectorates.forEach((e) => {
-      if (counts[e.currentParty] !== undefined) {
-        counts[e.currentParty]++;
-      }
-    });
-    return counts;
-  }, [simulatedElectorates]);
-
   // Helper for immediate milestone logging
   const logMilestone = (triggerType: 'COPY_OVERRIDE_STRING' | 'COPY_PREF_STRING' | 'DOWNLOAD_TXT' | 'APPLY_PRESET') => {
     logImmediateMilestone({
@@ -1293,17 +1284,24 @@ export default function App() {
 
   const alphabeticalElectorates = useMemo(() => getAlphabeticalElectorates(), []);
 
+  const defaultShareTab: ShareTab =
+    activeSimulatorTab === 'preference_flow'
+      ? 'preference_flow'
+      : activeSimulatorTab === 'swing_pad'
+      ? 'overrides'
+      : 'party_swings';
+
   return (
-    <div className="min-h-screen bg-[#0A0C10] text-[#E0E0E0] font-sans selection:bg-white/10 selection:text-white flex flex-col p-4 md:p-6 lg:p-8 pb-28 sm:pb-32">
-      
-      {/* HEADER SECTION */}
-      <header className="max-w-7xl mx-auto w-full mb-6 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4 border-b border-white/10 pb-5">
-        <div className="flex items-start gap-4">
-          <div className="w-12 h-12 rounded bg-white/5 border border-white/10 flex items-center justify-center text-white shrink-0">
+    <div className="h-screen overflow-hidden bg-[#0A0C10] text-[#E0E0E0] font-sans selection:bg-white/10 selection:text-white flex flex-col">
+
+      {/* COMPACT GLOBAL HEADER */}
+      <header className="shrink-0 w-full px-3 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-3 border-b border-white/10 bg-[#0D1017]/95">
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="w-9 h-9 rounded bg-white/5 border border-white/10 flex items-center justify-center text-white shrink-0">
             <svg
               xmlns="http://www.w3.org/2000/svg"
-              width={22}
-              height={22}
+              width={18}
+              height={18}
               viewBox="0 0 24 24"
               fill="none"
               stroke="currentColor"
@@ -1317,29 +1315,53 @@ export default function App() {
               <path d="M22 19H2" />
             </svg>
           </div>
-          <div className="flex flex-col">
-            <h1 className="serif text-white text-3xl tracking-tight leading-none">
+          <div className="flex flex-col min-w-0">
+            <h1 className="serif text-white text-xl sm:text-2xl tracking-tight leading-none truncate">
               Victorian Election Simulator
             </h1>
-            <p className="text-xs text-slate-400 font-sans mt-2">
+            <p className="text-[11px] text-slate-400 font-sans mt-1 truncate">
               Created by cluelessness.net
             </p>
           </div>
         </div>
 
         {/* Global Control Buttons */}
-        <div className="flex items-center gap-2 self-start sm:self-auto shrink-0">
+        <div className="flex items-center gap-2 overflow-x-auto scrollbar-none shrink-0">
           <button
+            type="button"
+            id="btn-open-share-restore"
+            onClick={() => setIsShareModalOpen(true)}
+            className="flex items-center gap-1.5 text-xs font-semibold text-teal-300 hover:text-teal-200 bg-teal-500/10 hover:bg-teal-500/20 border border-teal-500/25 hover:border-teal-500/40 px-3 py-1.5 rounded transition-all duration-150 cursor-pointer whitespace-nowrap shrink-0"
+          >
+            <Share2 size={13} className="text-teal-400" />
+            <span>Share &amp; Restore</span>
+          </button>
+
+          <button
+            type="button"
+            id="btn-open-settings"
+            onClick={openSettings}
+            title={userName ? `Snapshot attribution: scenario set by ${userName}` : 'Configure your name for snapshot downloads'}
+            className="flex items-center gap-1.5 text-xs font-semibold text-slate-200 hover:text-white bg-white/5 hover:bg-white/10 border border-white/10 hover:border-white/20 px-3 py-1.5 rounded transition-all duration-150 cursor-pointer whitespace-nowrap shrink-0"
+          >
+            <Settings size={13} className={userName ? 'text-amber-400' : 'text-slate-400'} />
+            <span className="max-w-[130px] truncate">{userName ? userName : 'Settings'}</span>
+          </button>
+
+          <button
+            type="button"
             onClick={() => handleOpenGuide('quickstart')}
             id="btn-open-user-guide"
-            className="flex items-center gap-1.5 text-xs font-semibold text-amber-300 hover:text-amber-200 bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/25 hover:border-amber-500/40 px-3.5 py-2 rounded transition-all duration-150 cursor-pointer shadow-sm"
+            className="flex items-center gap-1.5 text-xs font-semibold text-amber-300 hover:text-amber-200 bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/25 hover:border-amber-500/40 px-3 py-1.5 rounded transition-all duration-150 cursor-pointer whitespace-nowrap shrink-0"
           >
             <BookOpen size={13} className="text-amber-400" />
-            <span>How to Use Guide</span>
+            <span>How to Use</span>
           </button>
+
           <button
+            type="button"
             onClick={handleResetAll}
-            className="flex items-center gap-1.5 text-xs font-semibold text-slate-300 hover:text-white bg-white/5 hover:bg-white/10 border border-white/10 hover:border-white/20 px-3.5 py-2 rounded transition-all duration-150 cursor-pointer"
+            className="flex items-center gap-1.5 text-xs font-semibold text-slate-300 hover:text-white bg-white/5 hover:bg-white/10 border border-white/10 hover:border-white/20 px-3 py-1.5 rounded transition-all duration-150 cursor-pointer whitespace-nowrap shrink-0"
           >
             <RefreshCw size={12} />
             <span>Reset Baseline</span>
@@ -1347,512 +1369,140 @@ export default function App() {
         </div>
       </header>
 
-      {/* MAIN CONTAINER */}
-      <main className="max-w-7xl mx-auto w-full flex flex-col gap-6 flex-1">
-        
-        {/* ROW 1: THE INTERACTIVE MAP AND THE HEMICYCLE */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-          
-          {/* Electorates Cartogram Map (Col span 7) */}
-          <div className="lg:col-span-7 xl:col-span-8 flex flex-col h-full">
-            <ElectorateMap
-              electorates={simulatedElectorates}
-              selectedId={selectedId}
-              onSelect={handleSeatClick}
-              hoveredId={hoveredId}
-              onHover={setHoveredId}
-              paintBrushParty={paintBrushParty}
-              onPaintBrushPartyChange={setPaintBrushParty}
-              selectedRegionId={selectedRegionId}
-              onSelectRegion={setSelectedRegionId}
-              onOpenGuide={handleOpenGuide}
-            />
-          </div>
+      {/* INDEPENDENTLY SCROLLABLE SPLIT WORKSPACE */}
+      <main className="flex-1 min-h-0 flex flex-col overflow-hidden p-2.5 sm:p-4">
+        <SplitPane
+          primaryPane={
+            <div className="flex flex-col gap-4 pb-4">
+              <ParliamentBalanceBar electorates={simulatedElectorates} />
 
-          {/* Parliament Seats Won Hemicycle (Col span 5) */}
-          <div className="lg:col-span-5 xl:col-span-4 flex flex-col h-full">
-            <ParliamentHemicycle
-              electorates={simulatedElectorates}
-              selectedId={selectedId}
-              onSelect={handleSeatClick}
-              hoveredId={hoveredId}
-              onHover={setHoveredId}
-              customOverridesCount={customOverridesCount}
-              onClearOverrides={handleClearOverrides}
-              onOpenGuide={handleOpenGuide}
-            />
-          </div>
-          
-        </div>
+              <ElectorateMap
+                electorates={simulatedElectorates}
+                selectedId={selectedId}
+                onSelect={handleSeatClick}
+                hoveredId={hoveredId}
+                onHover={setHoveredId}
+                paintBrushParty={paintBrushParty}
+                onPaintBrushPartyChange={setPaintBrushParty}
+                selectedRegionId={selectedRegionId}
+                onSelectRegion={setSelectedRegionId}
+                onOpenGuide={handleOpenGuide}
+              />
 
-        {/* ROW 2: CONTROLS, PROFILE & DIRECTORY */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-          {/* Scenario Simulator Panel (Col span 7 or 8) */}
-          <div className="lg:col-span-7 xl:col-span-8 flex flex-col h-full">
-            <ScenarioControls
-              activeSimulatorTab={activeSimulatorTab}
-              onChangeSimulatorTab={handleTabChange}
-              coalitionSwing={activeCoalitionSwing}
-              setCoalitionSwing={handleSetCoalitionSwing}
-              greensSwing={activeGreensSwing}
-              setGreensSwing={handleSetGreensSwing}
-              oneNationSwing={activeOneNationSwing}
-              setOneNationSwing={handleSetOneNationSwing}
-              activePresetId={activePresetId}
-              onApplyPreset={handleApplyPreset}
-              customOverridesCount={customOverridesCount}
-              onClearOverrides={handleClearOverrides}
-              electorates={simulatedElectorates}
-              selectedRegionId={selectedRegionId}
-              onSelectRegion={setSelectedRegionId}
-              preferenceDeltas={currentActivePreferenceDeltas}
-              onUpdatePrimaryDelta={handleUpdatePrimaryDelta}
-              onBatchUpdatePrimaryDeltas={handleBatchUpdatePrimaryDeltas}
-              onUpdateTransferFlow={handleUpdateTransferFlow}
-              onResetPreferenceDeltas={handleResetPreferenceDeltas}
-              onResetTransferFlow={handleResetTransferFlow}
-              selectedSeatId={selectedId}
-              onClearSeatSelection={() => setSelectedId(null)}
-              partySwings={currentActivePartySwings}
-              onUpdatePartySwings={handleUpdateCurrentPartySwings}
-              onResetPartySwings={handleResetCurrentPartySwings}
-              onApplyPartySwingsPresetState={handleApplyPartySwingsPresetState}
-              onLoadPartySwingsIntoPreferenceFlow={handleLoadPartySwingsIntoPreferenceFlow}
-              onOpenGuide={handleOpenGuide}
-            />
-          </div>
+              <ParliamentHemicycle
+                electorates={simulatedElectorates}
+                selectedId={selectedId}
+                onSelect={handleSeatClick}
+                hoveredId={hoveredId}
+                onHover={setHoveredId}
+                customOverridesCount={customOverridesCount}
+                onClearOverrides={handleClearOverrides}
+                onOpenGuide={handleOpenGuide}
+              />
 
-          {/* Selected Electorate Details / Region Profile (Col span 5 or 4) */}
-          <div className="lg:col-span-5 xl:col-span-4 flex flex-col h-full">
-            <ElectorateDetail
-              electorate={selectedElectorate}
-              customOverrides={customOverrides}
-              onOverrideSeat={handleOverrideSeat}
-              onClearSeatSelection={() => setSelectedId(null)}
-              selectedRegionId={selectedRegionId}
-              onClearRegionSelection={() => setSelectedRegionId(null)}
-              electorates={simulatedElectorates}
-              onSelectSeat={handleSeatClick}
-            />
-          </div>
+              <ElectorateList
+                electorates={simulatedElectorates}
+                selectedId={selectedId}
+                onSelect={handleSeatClick}
+                hoveredId={hoveredId}
+                onHover={setHoveredId}
+                onOpenGuide={handleOpenGuide}
+              />
 
-          {/* Electorates Directory full width below */}
-          <div className="col-span-full flex flex-col">
-            <ElectorateList
-              electorates={simulatedElectorates}
-              selectedId={selectedId}
-              onSelect={handleSeatClick}
-              hoveredId={hoveredId}
-              onHover={setHoveredId}
-              onOpenGuide={handleOpenGuide}
-            />
-          </div>
-        </div>
-
-        {/* CUSTOM SEAT OVERRIDES STRING MANAGER (IMPORT/EXPORT) */}
-        <div id="section-share-restore" className="bg-[#161B22] border border-white/10 rounded-lg p-6 shadow-xl flex flex-col gap-5 mt-6">
-          <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 border-b border-white/5 pb-4">
-            <div className="flex flex-col gap-1">
-              <h3 className="serif text-white italic text-xl flex items-center gap-2">
-                <FileCode className="text-amber-400" size={20} />
-                <span>Share & Restore Scenario Strings</span>
-              </h3>
-              <p className="text-xs text-slate-400 font-sans leading-relaxed">
-                Export your custom seat overrides as an 88-character string, or import a previously exported string to restore your scenario. Each position in the string corresponds to one of Victoria's 88 electorates sorted alphabetically.
-              </p>
+              <footer className="pt-2 pb-1 flex items-center justify-center text-[11px] text-slate-600 font-sans">
+                <p>© {new Date().getFullYear()} cluelessness.net</p>
+              </footer>
             </div>
-            <SectionHeaderActions
-              elementId="section-share-restore"
-              sectionTitle="Share & Restore Scenario Strings"
-              guideTab="export_share"
-              onOpenGuide={handleOpenGuide}
-            />
-          </div>
+          }
+          secondaryPane={
+            <div className="flex flex-col gap-4 pb-4">
+              <ScenarioControls
+                activeSimulatorTab={activeSimulatorTab}
+                onChangeSimulatorTab={handleTabChange}
+                coalitionSwing={activeCoalitionSwing}
+                setCoalitionSwing={handleSetCoalitionSwing}
+                greensSwing={activeGreensSwing}
+                setGreensSwing={handleSetGreensSwing}
+                oneNationSwing={activeOneNationSwing}
+                setOneNationSwing={handleSetOneNationSwing}
+                activePresetId={activePresetId}
+                onApplyPreset={handleApplyPreset}
+                customOverridesCount={customOverridesCount}
+                onClearOverrides={handleClearOverrides}
+                electorates={simulatedElectorates}
+                selectedRegionId={selectedRegionId}
+                onSelectRegion={setSelectedRegionId}
+                preferenceDeltas={currentActivePreferenceDeltas}
+                onUpdatePrimaryDelta={handleUpdatePrimaryDelta}
+                onBatchUpdatePrimaryDeltas={handleBatchUpdatePrimaryDeltas}
+                onUpdateTransferFlow={handleUpdateTransferFlow}
+                onResetPreferenceDeltas={handleResetPreferenceDeltas}
+                onResetTransferFlow={handleResetTransferFlow}
+                selectedSeatId={selectedId}
+                onClearSeatSelection={() => setSelectedId(null)}
+                partySwings={currentActivePartySwings}
+                onUpdatePartySwings={handleUpdateCurrentPartySwings}
+                onResetPartySwings={handleResetCurrentPartySwings}
+                onApplyPartySwingsPresetState={handleApplyPartySwingsPresetState}
+                onLoadPartySwingsIntoPreferenceFlow={handleLoadPartySwingsIntoPreferenceFlow}
+                onOpenGuide={handleOpenGuide}
+              />
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {/* EXPORT PANEL */}
-            <div className="flex flex-col gap-3">
-              <div className="flex items-center justify-between">
-                <span className="text-[10px] uppercase tracking-wider text-slate-400 font-bold">
-                  Active Scenario Override String
-                </span>
-                <span className="text-[10px] font-mono text-amber-400/80">
-                  {customOverridesCount} seat{customOverridesCount !== 1 ? 's' : ''} overridden
-                </span>
-              </div>
-
-              <div className="flex items-center gap-2">
-                <input
-                  type="text"
-                  readOnly
-                  value={currentOverridesString}
-                  aria-label="Exported overrides string"
-                  className="w-full bg-[#0A0C10] border border-white/10 rounded px-3 py-2.5 text-xs font-mono text-amber-400 focus:outline-none"
-                />
-              </div>
-
-              <div className="flex flex-wrap gap-2.5">
-                <button
-                  id="btn-copy-overrides"
-                  onClick={handleCopyOverridesString}
-                  className="flex-1 min-w-[140px] flex items-center justify-center gap-1.5 text-xs font-semibold bg-white/5 hover:bg-white/10 border border-white/10 hover:border-white/20 text-slate-300 hover:text-white px-4 py-2.5 rounded transition-all duration-150 cursor-pointer"
-                >
-                  {copiedFeedback ? (
-                    <>
-                      <Check size={14} className="text-green-400" />
-                      <span className="text-green-400">Copied!</span>
-                    </>
-                  ) : (
-                    <>
-                      <Copy size={14} />
-                      <span>Copy String</span>
-                    </>
-                  )}
-                </button>
-
-                <button
-                  id="btn-download-overrides"
-                  onClick={handleDownloadOverridesFile}
-                  className="flex-1 min-w-[140px] flex items-center justify-center gap-1.5 text-xs font-semibold bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/20 hover:border-amber-500/30 text-amber-400 hover:text-amber-300 px-4 py-2.5 rounded transition-all duration-150 cursor-pointer"
-                >
-                  <Download size={14} />
-                  <span>Download .txt</span>
-                </button>
-
-                <button
-                  id="btn-copy-preset-snippet"
-                  onClick={handleCopyPresetSnippet}
-                  className="w-full flex items-center justify-center gap-1.5 text-xs font-semibold bg-slate-800/80 hover:bg-slate-700/80 border border-white/10 hover:border-white/20 text-slate-300 hover:text-white px-4 py-2 rounded transition-all duration-150 cursor-pointer"
-                  title="Copy full TypeScript preset code to quickly add this scenario to src/presets.ts"
-                >
-                  {copiedSnippetFeedback ? (
-                    <>
-                      <Check size={14} className="text-green-400" />
-                      <span className="text-green-400">Preset TS Code Copied!</span>
-                    </>
-                  ) : (
-                    <>
-                      <FileCode size={14} className="text-amber-400" />
-                      <span>Copy Preset TS Code</span>
-                    </>
-                  )}
-                </button>
-              </div>
-
-              {/* Character Legend */}
-              <div className="bg-black/20 p-3 rounded border border-white/5 flex flex-col gap-2">
-                <span className="text-[9px] uppercase tracking-wider text-slate-500 font-bold block">
-                  Character Reference Key
-                </span>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[10.5px]">
-                  <div className="flex items-center gap-1.5">
-                    <span className="font-mono font-bold text-slate-500 bg-white/5 w-4 h-4 rounded flex items-center justify-center">.</span>
-                    <span className="text-slate-400">No Override</span>
-                  </div>
-                  {Object.entries(PARTY_TO_CHAR).map(([party, char]) => (
-                    <div key={party} className="flex items-center gap-1.5">
-                      <span
-                        className="font-mono font-bold text-white w-4 h-4 rounded flex items-center justify-center text-[10px]"
-                        style={{ backgroundColor: PARTIES[party as PartyCode]?.color || '#555' }}
-                      >
-                        {char}
-                      </span>
-                      <span className="text-slate-300">{PARTIES[party as PartyCode]?.name || party}</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
+              <ElectorateDetail
+                electorate={selectedElectorate}
+                customOverrides={customOverrides}
+                onOverrideSeat={handleOverrideSeat}
+                onClearSeatSelection={() => setSelectedId(null)}
+                selectedRegionId={selectedRegionId}
+                onClearRegionSelection={() => setSelectedRegionId(null)}
+                electorates={simulatedElectorates}
+                onSelectSeat={handleSeatClick}
+                onOpenGuide={handleOpenGuide}
+              />
             </div>
-
-            {/* IMPORT PANEL */}
-            <div className="flex flex-col gap-3">
-              <span className="text-[10px] uppercase tracking-wider text-slate-400 font-bold">
-                Restore From String or File
-              </span>
-
-              <div className="flex items-center gap-2">
-                <input
-                  type="text"
-                  placeholder="Paste 88-character scenario string (e.g. ................L..N...)"
-                  value={importStringInput}
-                  onChange={(e) => setImportStringInput(e.target.value)}
-                  className="w-full bg-[#0A0C10] border border-white/10 rounded px-3 py-2.5 text-xs font-mono text-white placeholder:text-slate-600 focus:outline-none focus:border-amber-500/50"
-                />
-              </div>
-
-              <div className="flex flex-wrap gap-2.5">
-                <button
-                  id="btn-apply-imported-string"
-                  onClick={() => handleApplyImportedString(importStringInput)}
-                  className="flex-1 min-w-[140px] flex items-center justify-center gap-1.5 text-xs font-semibold bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/30 text-amber-300 px-4 py-2.5 rounded transition-all duration-150 cursor-pointer"
-                >
-                  <span>Apply String</span>
-                </button>
-
-                <div className="flex-1 min-w-[140px] relative">
-                  <input
-                    type="file"
-                    id="file-override-upload"
-                    accept=".txt"
-                    onChange={handleFileUpload}
-                    className="hidden"
-                  />
-                  <label
-                    htmlFor="file-override-upload"
-                    className="w-full flex items-center justify-center gap-1.5 text-xs font-semibold bg-slate-800/40 hover:bg-slate-800/60 border border-white/10 text-slate-300 hover:text-white px-4 py-2.5 rounded transition-all duration-150 cursor-pointer select-none text-center"
-                  >
-                    <Upload size={14} />
-                    <span>Upload File</span>
-                  </label>
-                </div>
-              </div>
-
-              {/* Status and Feedback Messages */}
-              {feedbackMessage && (
-                <div
-                  className={`p-3 rounded text-xs flex items-center gap-2 border ${
-                    feedbackMessage.type === 'success'
-                      ? 'bg-green-500/10 border-green-500/20 text-green-400'
-                      : 'bg-red-500/10 border-red-500/20 text-red-400'
-                  }`}
-                >
-                  <div className="w-1.5 h-1.5 rounded-full shrink-0 animate-pulse bg-current" />
-                  <span>{feedbackMessage.text}</span>
-                </div>
-              )}
-
-              {/* Toggle Alphabetical Reference mapping key */}
-              <div className="mt-auto">
-                <button
-                  onClick={() => setShowAlphabeticalGuide(!showAlphabeticalGuide)}
-                  className="text-xs text-amber-400/80 hover:text-amber-400 font-medium flex items-center gap-1.5 hover:underline cursor-pointer transition-colors"
-                >
-                  <span>{showAlphabeticalGuide ? 'Hide' : 'Show'} Electorate Alphabetical Key Map ({alphabeticalElectorates.length} Seats)</span>
-                </button>
-              </div>
-            </div>
-          </div>
-
-          {/* Collapsible Alphabetical Guide Grid */}
-          {showAlphabeticalGuide && (
-            <div className="mt-3 pt-4 border-t border-white/5 animate-fadeIn">
-              <div className="flex items-center justify-between mb-3">
-                <span className="text-[10px] uppercase tracking-wider text-slate-400 font-bold">
-                  Alphabetical seat positions and active override characters:
-                </span>
-                <span className="text-[9px] text-slate-500 font-mono">Index 1 - 88</span>
-              </div>
-              <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-2 bg-black/20 p-4 rounded border border-white/5 max-h-56 overflow-y-auto font-mono text-[10.5px]">
-                {alphabeticalElectorates.map((e, index) => {
-                  const charValue = currentOverridesString[index] || '.';
-                  const isOverridden = charValue !== '.';
-                  return (
-                    <div
-                      key={e.id}
-                      className={`flex items-center justify-between p-1.5 rounded border transition-colors ${
-                        isOverridden
-                          ? 'bg-amber-500/10 border-amber-500/25 text-amber-300 font-semibold'
-                          : 'border-transparent hover:bg-white/5 text-slate-400'
-                      }`}
-                    >
-                      <span className="truncate pr-1">
-                        <span className="text-slate-600 mr-1">#{index + 1}</span>
-                        {e.name}
-                      </span>
-                      <span
-                        className={`px-1.5 py-0.5 rounded text-[9px] font-bold ${
-                          isOverridden
-                            ? 'bg-amber-500/20 text-amber-300'
-                            : 'bg-white/5 text-slate-600'
-                        }`}
-                      >
-                        {charValue}
-                      </span>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          )}
-
-          {/* SECTION B: PREFERENCE FLOW MODEL STRING */}
-          <div className="mt-4 pt-5 border-t border-white/10 flex flex-col gap-4">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-              <div className="flex flex-col gap-0.5">
-                <h4 className="serif text-white italic text-lg flex items-center gap-2">
-                  <GitFork className="text-amber-400" size={18} />
-                  <span>Share & Restore Preference Flow Model</span>
-                </h4>
-                <p className="text-xs text-slate-400 font-sans leading-relaxed">
-                  Export or restore the entire state of the Preference Flow Simulator (primary vote deltas, transfer flow rates, and regional/seat modifiers).
-                </p>
-              </div>
-              <div className="text-[11px] font-mono text-amber-400/90 bg-amber-500/10 border border-amber-500/20 px-2.5 py-1 rounded self-start sm:self-auto shrink-0">
-                {preferenceSummaryText}
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              {/* EXPORT PANEL */}
-              <div className="flex flex-col gap-3">
-                <span className="text-[10px] uppercase tracking-wider text-slate-400 font-bold">
-                  Active Preference Model Output String
-                </span>
-                <input
-                  type="text"
-                  readOnly
-                  value={currentPreferenceFlowString}
-                  aria-label="Exported preference model string"
-                  className="w-full bg-[#0A0C10] border border-white/10 rounded px-3 py-2.5 text-xs font-mono text-amber-400 focus:outline-none select-all"
-                />
-                <button
-                  id="btn-copy-pref-string"
-                  onClick={handleCopyPrefString}
-                  className="w-full flex items-center justify-center gap-1.5 text-xs font-semibold bg-white/5 hover:bg-white/10 border border-white/10 hover:border-white/20 text-slate-300 hover:text-white px-4 py-2.5 rounded transition-all duration-150 cursor-pointer"
-                >
-                  {copiedPrefFeedback ? (
-                    <>
-                      <Check size={14} className="text-green-400" />
-                      <span className="text-green-400">Preference String Copied!</span>
-                    </>
-                  ) : (
-                    <>
-                      <Copy size={14} />
-                      <span>Copy Preference String</span>
-                    </>
-                  )}
-                </button>
-              </div>
-
-              {/* IMPORT PANEL */}
-              <div className="flex flex-col gap-3">
-                <span className="text-[10px] uppercase tracking-wider text-slate-400 font-bold">
-                  Restore Preference Model
-                </span>
-                <input
-                  type="text"
-                  placeholder="Paste preference string (e.g. PREF1:P[ALP:+1.5,COAL:-2.0,...])"
-                  value={importPrefStringInput}
-                  onChange={(e) => setImportPrefStringInput(e.target.value)}
-                  className="w-full bg-[#0A0C10] border border-white/10 rounded px-3 py-2.5 text-xs font-mono text-white placeholder:text-slate-600 focus:outline-none focus:border-amber-500/50"
-                />
-                <button
-                  id="btn-apply-imported-pref-string"
-                  onClick={() => handleApplyImportedPrefString(importPrefStringInput)}
-                  className="w-full flex items-center justify-center gap-1.5 text-xs font-semibold bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/30 text-amber-300 px-4 py-2.5 rounded transition-all duration-150 cursor-pointer"
-                >
-                  <span>Apply Preference String</span>
-                </button>
-
-                {prefFeedbackMessage && (
-                  <div
-                    className={`p-2.5 rounded text-xs flex items-center gap-2 border ${
-                      prefFeedbackMessage.type === 'success'
-                        ? 'bg-green-500/10 border-green-500/20 text-green-400'
-                        : 'bg-red-500/10 border-red-500/20 text-red-400'
-                    }`}
-                  >
-                    <div className="w-1.5 h-1.5 rounded-full shrink-0 animate-pulse bg-current" />
-                    <span>{prefFeedbackMessage.text}</span>
-                  </div>
-                )}
-              </div>
-            </div>
-          </div>
-
-          {/* SECTION C: PARTY SWINGS SELECTIONS STRING */}
-          <div className="mt-4 pt-5 border-t border-white/10 flex flex-col gap-4">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-              <div className="flex flex-col gap-0.5">
-                <h4 className="serif text-white italic text-lg flex items-center gap-2">
-                  <SlidersHorizontal className="text-teal-400" size={18} />
-                  <span>Share & Restore Party Swings</span>
-                </h4>
-                <p className="text-xs text-slate-400 font-sans leading-relaxed">
-                  Export or restore your party swings selections (state-wide swings, regional swings, and seat-level adjustments across all parties).
-                </p>
-              </div>
-              <div className="text-[11px] font-mono text-teal-400/90 bg-teal-500/10 border border-teal-500/20 px-2.5 py-1 rounded self-start sm:self-auto shrink-0">
-                {partySwingsSummaryText}
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              {/* EXPORT PANEL */}
-              <div className="flex flex-col gap-3">
-                <span className="text-[10px] uppercase tracking-wider text-slate-400 font-bold">
-                  Active Party Swings Output String
-                </span>
-                <input
-                  type="text"
-                  readOnly
-                  value={currentPartySwingsString}
-                  aria-label="Exported party swings string"
-                  className="w-full bg-[#0A0C10] border border-white/10 rounded px-3 py-2.5 text-xs font-mono text-teal-400 focus:outline-none select-all"
-                />
-                <button
-                  id="btn-copy-party-swings-string"
-                  onClick={handleCopyPartySwingsString}
-                  className="w-full flex items-center justify-center gap-1.5 text-xs font-semibold bg-white/5 hover:bg-white/10 border border-white/10 hover:border-white/20 text-slate-300 hover:text-white px-4 py-2.5 rounded transition-all duration-150 cursor-pointer"
-                >
-                  {copiedPartySwingsFeedback ? (
-                    <>
-                      <Check size={14} className="text-green-400" />
-                      <span className="text-green-400">Party Swings String Copied!</span>
-                    </>
-                  ) : (
-                    <>
-                      <Copy size={14} />
-                      <span>Copy Party Swings String</span>
-                    </>
-                  )}
-                </button>
-              </div>
-
-              {/* IMPORT PANEL */}
-              <div className="flex flex-col gap-3">
-                <span className="text-[10px] uppercase tracking-wider text-slate-400 font-bold">
-                  Restore Party Swings
-                </span>
-                <input
-                  id="input-restore-party-swings"
-                  type="text"
-                  placeholder="Paste party swings string (e.g. SWING1:P[...] or ALP:+4, LIB:-2)"
-                  value={importPartySwingsInput}
-                  onChange={(e) => setImportPartySwingsInput(e.target.value)}
-                  className="w-full bg-[#0A0C10] border border-white/10 rounded px-3 py-2.5 text-xs font-mono text-white placeholder:text-slate-600 focus:outline-none focus:border-teal-500/50"
-                />
-                <button
-                  id="btn-apply-imported-party-swings-string"
-                  onClick={() => handleApplyImportedPartySwingsString(importPartySwingsInput)}
-                  className="w-full flex items-center justify-center gap-1.5 text-xs font-semibold bg-teal-500/20 hover:bg-teal-500/30 border border-teal-500/30 text-teal-300 px-4 py-2.5 rounded transition-all duration-150 cursor-pointer"
-                >
-                  <span>Apply Party Swings String</span>
-                </button>
-
-                {partySwingsFeedbackMessage && (
-                  <div
-                    className={`p-2.5 rounded text-xs flex items-center gap-2 border ${
-                      partySwingsFeedbackMessage.type === 'success'
-                        ? 'bg-green-500/10 border-green-500/20 text-green-400'
-                        : 'bg-red-500/10 border-red-500/20 text-red-400'
-                    }`}
-                  >
-                    <div className="w-1.5 h-1.5 rounded-full shrink-0 animate-pulse bg-current" />
-                    <span>{partySwingsFeedbackMessage.text}</span>
-                  </div>
-                )}
-              </div>
-            </div>
-          </div>
-        </div>
-
+          }
+        />
       </main>
 
-      {/* FOOTER */}
-      <footer className="max-w-7xl mx-auto w-full mt-10 pt-6 border-t border-white/5 flex items-center justify-center text-xs text-slate-500 font-sans">
-        <p>© {new Date().getFullYear()} cluelessness.net</p>
-      </footer>
+      {/* SHARE & RESTORE MODAL */}
+      <ShareRestoreModal
+        isOpen={isShareModalOpen}
+        onClose={() => setIsShareModalOpen(false)}
+        initialTab={defaultShareTab}
+        onOpenGuide={handleOpenGuide}
+        currentPartySwingsString={currentPartySwingsString}
+        partySwingsSummaryText={partySwingsSummaryText}
+        importPartySwingsInput={importPartySwingsInput}
+        setImportPartySwingsInput={setImportPartySwingsInput}
+        onCopyPartySwingsString={handleCopyPartySwingsString}
+        copiedPartySwingsFeedback={copiedPartySwingsFeedback}
+        onApplyImportedPartySwingsString={handleApplyImportedPartySwingsString}
+        partySwingsFeedbackMessage={partySwingsFeedbackMessage}
+        currentPreferenceFlowString={currentPreferenceFlowString}
+        preferenceSummaryText={preferenceSummaryText}
+        importPrefStringInput={importPrefStringInput}
+        setImportPrefStringInput={setImportPrefStringInput}
+        onCopyPrefString={handleCopyPrefString}
+        copiedPrefFeedback={copiedPrefFeedback}
+        onApplyImportedPrefString={handleApplyImportedPrefString}
+        prefFeedbackMessage={prefFeedbackMessage}
+        currentOverridesString={currentOverridesString}
+        customOverridesCount={customOverridesCount}
+        importStringInput={importStringInput}
+        setImportStringInput={setImportStringInput}
+        onCopyOverridesString={handleCopyOverridesString}
+        copiedFeedback={copiedFeedback}
+        onDownloadOverridesFile={handleDownloadOverridesFile}
+        onCopyPresetSnippet={handleCopyPresetSnippet}
+        copiedSnippetFeedback={copiedSnippetFeedback}
+        onApplyImportedString={handleApplyImportedString}
+        onFileUpload={handleFileUpload}
+        feedbackMessage={feedbackMessage}
+        alphabeticalElectorates={alphabeticalElectorates}
+      />
+
+      {/* SNAPSHOT SETTINGS MODAL */}
+      <SettingsModal />
 
       {/* INTERACTIVE USER GUIDE MODAL */}
       <UserGuideModal
@@ -1863,34 +1513,6 @@ export default function App() {
         onOpenPartySwings={() => handleTabChange('party_swing')}
         onOpenSwingPad={() => handleTabChange('swing_pad')}
       />
-
-      {/* FLOATING SEAT DISTRIBUTION BAR (FIXED TO BOTTOM) */}
-      <div
-        id="floating-seat-distribution-bar"
-        className="fixed bottom-4 sm:bottom-6 left-1/2 -translate-x-1/2 z-40 w-[94%] sm:w-[86%] md:w-[75%] max-w-2xl bg-[#0D1117]/90 backdrop-blur-md border border-white/20 rounded-2xl p-2.5 sm:p-3 shadow-2xl shadow-black/80 ring-1 ring-white/10 pointer-events-auto"
-      >
-        <div className="h-8 sm:h-9 w-full bg-white/5 rounded-xl overflow-hidden flex shadow-inner border border-white/10">
-          {DISTRIBUTION_BAR_PARTIES.map((partyCode) => {
-            const count = partySeatCounts[partyCode];
-            if (count === 0) return null;
-            const party = PARTIES[partyCode];
-            const widthPct = (count / 88) * 100;
-            return (
-              <div
-                key={partyCode}
-                style={{
-                  width: `${widthPct}%`,
-                  backgroundColor: party.color,
-                }}
-                title={`${party.name}: ${count} seats`}
-                className="h-full flex items-center justify-center text-white font-bold text-xs sm:text-sm font-sans select-none transition-all duration-300 drop-shadow min-w-0 overflow-hidden"
-              >
-                <span className="truncate px-0.5">{count}</span>
-              </div>
-            );
-          })}
-        </div>
-      </div>
 
     </div>
   );

@@ -4,9 +4,10 @@
  */
 
 import React, { useState, useRef, useEffect, useMemo, useCallback } from 'react';
+import { createPortal } from 'react-dom';
 import { PARTIES, PartyCode, Electorate, REGIONS, getCoalitionPartyForSeat } from '../data';
 import { PREFERENCE_DATA } from '../preferenceData';
-import { RotateCcw, ArrowUp, ArrowDown, MoveVertical, Sparkles, Newspaper, Check, Copy, GitFork, ArrowRight } from 'lucide-react';
+import { RotateCcw, ArrowUp, ArrowDown, MoveVertical, Sparkles, Newspaper, GitFork, ArrowRight } from 'lucide-react';
 import { PARTY_WAVE_PRESETS, PartyWavePreset, getPresetSwings } from '../data/partyWavePresets';
 import { SerializedPartySwingsState } from '../utils/partySwingsString';
 
@@ -70,8 +71,13 @@ export const PartySwingBar: React.FC<PartySwingBarProps> = ({
   const [autoRebalance, setAutoRebalance] = useState<boolean>(true);
 
   // Published polling & scenario filter: 'all' | 'poll' | 'scenario'
-  const [presetFilter, setPresetFilter] = useState<'all' | 'poll' | 'scenario'>('all');
-  const [copiedSnippetId, setCopiedSnippetId] = useState<string | null>(null);
+  const [presetFilter, setPresetFilter] = useState<'all' | 'poll' | 'scenario'>('poll');
+  const [hoveredPresetTooltip, setHoveredPresetTooltip] = useState<{
+    preset: PartyWavePreset;
+    swings: PartySwings;
+    regionalCount: number;
+    rect: DOMRect;
+  } | null>(null);
 
   // Compute baseline primary shares for the active scope (Seat > Region > Statewide)
   const baselineShares = useMemo<Record<SliderPartyCode, number>>(() => {
@@ -174,8 +180,8 @@ export const PartySwingBar: React.FC<PartySwingBarProps> = ({
   // 1. Proportional rebalancing function keeping total at 100%
   const calculateRebalancedSwings = useCallback(
     (targetParty: SliderPartyCode, desiredSwing: number, baseSwings: PartySwings): PartySwings => {
-      // Clamp swing strictly between -30% and +30%
-      let clampedSwing = Math.max(-30, Math.min(30, desiredSwing));
+      // Clamp swing between -100% and +100%
+      let clampedSwing = Math.max(-100, Math.min(100, desiredSwing));
 
       // Also clamp so effective share doesn't go below 0% or above 100%
       const baseShare = baselineShares[targetParty];
@@ -205,9 +211,9 @@ export const PartySwingBar: React.FC<PartySwingBarProps> = ({
         const eligibleParties = otherParties.filter((p) => {
           const eff = baselineShares[p] + (updatedSwings[p] || 0);
           if (remainingDeltaToAbsorb < 0) {
-            return eff > 0.1 && (updatedSwings[p] || 0) > -30;
+            return eff > 0.1 && (updatedSwings[p] || 0) > -100;
           } else {
-            return eff < 95 && (updatedSwings[p] || 0) < 30;
+            return eff < 99.9 && (updatedSwings[p] || 0) < 100;
           }
         });
 
@@ -230,7 +236,7 @@ export const PartySwingBar: React.FC<PartySwingBarProps> = ({
           } else if (baselineShares[p] + newSwing > 100) {
             newSwing = 100 - baselineShares[p];
           }
-          newSwing = Math.max(-30, Math.min(30, newSwing));
+          newSwing = Math.max(-100, Math.min(100, newSwing));
 
           const actualAdjusted = newSwing - (updatedSwings[p] || 0);
           updatedSwings[p] = Number(newSwing.toFixed(1));
@@ -258,12 +264,12 @@ export const PartySwingBar: React.FC<PartySwingBarProps> = ({
       const maxEffectiveShare = Math.max(0, 100 - otherPartiesSum);
       const baseShare = baselineShares[targetParty];
 
-      // Upper limit: cannot exceed 100% total, and cannot exceed +30% swing
+      // Upper limit: cannot exceed 100% total vote or +100% swing
       let maxAllowedSwing = maxEffectiveShare - baseShare;
-      maxAllowedSwing = Math.min(30.0, maxAllowedSwing);
+      maxAllowedSwing = Math.min(100.0, maxAllowedSwing);
 
-      // Lower limit: effective share >= 0%, and cannot drop below -30% swing
-      const minAllowedSwing = Math.max(-30.0, -baseShare);
+      // Lower limit: effective share >= 0%, and cannot drop below -100% swing
+      const minAllowedSwing = Math.max(-100.0, -baseShare);
 
       let clamped = Math.max(minAllowedSwing, Math.min(maxAllowedSwing, desiredSwing));
       clamped = Number(clamped.toFixed(1));
@@ -483,15 +489,6 @@ export const PartySwingBar: React.FC<PartySwingBarProps> = ({
               <span>Load into Preference Flow</span>
             </button>
           )}
-
-          {onClearScope && (selectedSeatId || selectedRegionId) && (
-            <button
-              onClick={onClearScope}
-              className="text-xs text-blue-300 hover:text-white bg-blue-500/10 hover:bg-blue-500/20 border border-blue-500/20 px-3 py-1.5 rounded-lg transition-colors cursor-pointer"
-            >
-              Back to Statewide
-            </button>
-          )}
         </div>
       </div>
 
@@ -526,7 +523,7 @@ export const PartySwingBar: React.FC<PartySwingBarProps> = ({
             )}
 
             <span className="text-slate-500 font-sans hidden md:inline">
-              • Guaranteed min-width • Range ±30.0%
+              • Guaranteed min-width • Upper limit 100%
             </span>
           </div>
         </div>
@@ -758,8 +755,8 @@ export const PartySwingBar: React.FC<PartySwingBarProps> = ({
           </div>
         </div>
 
-        {/* Presets Grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2.5">
+        {/* Compact Name & Date Preset Buttons */}
+        <div className="flex flex-wrap gap-1.5">
           {PARTY_WAVE_PRESETS.filter(
             (p) => presetFilter === 'all' || p.category === presetFilter
           ).map((preset) => {
@@ -772,11 +769,20 @@ export const PartySwingBar: React.FC<PartySwingBarProps> = ({
             const isActive = SLIDER_PARTIES.every(
               (p) => Math.abs((currentSwings[p] || 0) - (comparisonSwings[p] || 0)) < 0.15
             );
-            const isCopied = copiedSnippetId === preset.id;
+
+            const updateTooltip = (el: HTMLButtonElement) => {
+              setHoveredPresetTooltip({
+                preset,
+                swings: comparisonSwings,
+                regionalCount,
+                rect: el.getBoundingClientRect(),
+              });
+            };
 
             return (
-              <div
+              <button
                 key={preset.id}
+                type="button"
                 id={`preset-party-wave-${preset.id}`}
                 onClick={() => {
                   if (onApplyPresetState) {
@@ -785,93 +791,105 @@ export const PartySwingBar: React.FC<PartySwingBarProps> = ({
                     onUpdateSwings(decoded.global);
                   }
                 }}
-                className={`p-3 rounded-lg border text-left text-xs font-sans transition-all duration-150 cursor-pointer flex flex-col justify-between gap-2 relative group ${
+                onMouseEnter={(e) => updateTooltip(e.currentTarget)}
+                onMouseLeave={() => setHoveredPresetTooltip(null)}
+                onFocus={(e) => updateTooltip(e.currentTarget)}
+                onBlur={() => setHoveredPresetTooltip(null)}
+                className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-md border text-[11px] font-sans transition-colors cursor-pointer whitespace-nowrap ${
                   isActive
-                    ? 'bg-white/10 border-amber-500/50 ring-1 ring-amber-500/30 shadow-md'
-                    : 'bg-white/5 border-white/5 hover:border-white/15 hover:bg-white/10'
+                    ? 'bg-amber-500/20 border-amber-500/45 text-amber-200'
+                    : 'bg-black/30 hover:bg-white/[0.08] border-white/10 hover:border-white/25 text-slate-200'
                 }`}
               >
-                <div>
-                  <div className="flex items-center justify-between gap-1.5 mb-1">
-                    <span className="font-semibold text-white text-xs truncate">
-                      {preset.name}
-                    </span>
-                    <span
-                      className={`text-[9px] font-mono px-1.5 py-0.5 rounded shrink-0 uppercase tracking-wider font-bold ${
-                        preset.category === 'poll'
-                          ? 'bg-blue-500/15 text-blue-300 border border-blue-500/20'
-                          : 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/20'
-                      }`}
-                    >
+                <span className={`font-semibold leading-none ${isActive ? 'text-amber-200' : 'text-white'}`}>
+                  {preset.name}
+                </span>
+                <span className="text-[10px] font-mono text-slate-400 leading-none">
+                  {preset.date || preset.category}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Hover Tooltip Portal with Swing Pills */}
+        {hoveredPresetTooltip &&
+          typeof document !== 'undefined' &&
+          createPortal(
+            (() => {
+              const { preset, swings, regionalCount, rect } = hoveredPresetTooltip;
+              const tooltipWidth = 280;
+              const showBelow = rect.top < 150;
+              const left = Math.max(
+                12,
+                Math.min(window.innerWidth - tooltipWidth - 12, rect.left + rect.width / 2 - tooltipWidth / 2)
+              );
+              const nonZeroSwings = SLIDER_PARTIES.filter((p) => Math.abs(swings[p] || 0) >= 0.1);
+
+              return (
+                <div
+                  role="tooltip"
+                  style={{
+                    position: 'fixed',
+                    left,
+                    top: showBelow ? rect.bottom + 8 : rect.top - 8,
+                    transform: showBelow ? 'translateY(0)' : 'translateY(-100%)',
+                    width: tooltipWidth,
+                  }}
+                  className="z-50 pointer-events-none bg-[#0D1117]/95 backdrop-blur-md border border-white/15 rounded-lg p-3 shadow-2xl shadow-black/80 text-left font-sans"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-bold text-white truncate">{preset.name}</span>
+                    <span className="text-[10px] font-mono text-slate-400 shrink-0">
                       {preset.date || preset.category}
                     </span>
                   </div>
 
-                  <p className="text-[11px] text-slate-400 leading-snug line-clamp-2">
-                    {preset.description}
-                  </p>
-                </div>
-
-                {/* Swings summary breakdown tags (colored buttons with no abbreviations or dots) */}
-                <div className="flex flex-wrap items-center gap-1.5 pt-1.5 border-t border-white/5">
                   {regionalCount > 0 && (
-                    <span
-                      className="text-[9px] font-mono font-bold px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30 leading-none"
-                      title={`Includes custom swings for ${regionalCount} regions`}
-                    >
-                      {regionalCount} REGIONS
-                    </span>
+                    <div className="text-[10px] font-mono text-amber-400/90 mt-0.5">
+                      Includes {regionalCount} regional overlays
+                    </div>
                   )}
-                  {SLIDER_PARTIES.filter((p) => Math.abs(comparisonSwings[p] || 0) >= 0.1).map(
-                    (p) => {
-                      const val = comparisonSwings[p] || 0;
-                      const party = PARTIES[p];
-                      return (
-                        <span
-                          key={p}
-                          style={{
-                            backgroundColor: party.color,
-                            textShadow: '0 1px 2px rgba(0,0,0,0.6)',
-                          }}
-                          className="text-[10px] font-mono font-bold px-1.5 py-0.5 rounded text-white shadow-xs inline-flex items-center justify-center min-w-[34px] leading-none"
-                          title={`${party.fullName} (${p}): ${val > 0 ? '+' : ''}${val.toFixed(1)}%`}
-                        >
-                          {val > 0 ? '+' : ''}
-                          {val.toFixed(1)}%
-                        </span>
-                      );
-                    }
-                  )}
-                </div>
 
-                {/* Footer status / Copy helper */}
-                <div className="flex items-center justify-between text-[10px] text-slate-500 pt-1">
-                  <span className={isActive ? 'text-amber-400 font-semibold' : 'group-hover:text-slate-300'}>
-                    {isActive ? '✓ Active on Simulator' : 'Click to apply'}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      const snippet = `createPartyWavePreset({\n  id: '${preset.id}_copy',\n  name: '${preset.name}',\n  category: '${preset.category}',\n  description: '${preset.description}',\n  exportString: '${preset.exportString}',\n})`;
-                      navigator.clipboard.writeText(snippet);
-                      setCopiedSnippetId(preset.id);
-                      setTimeout(() => setCopiedSnippetId(null), 2000);
-                    }}
-                    title="Copy preset template code for codebase"
-                    className="p-1 text-slate-500 hover:text-slate-300 rounded hover:bg-white/10 transition-colors"
-                  >
-                    {isCopied ? (
-                      <Check size={11} className="text-green-400" />
+                  <div className="flex flex-wrap gap-1 mt-2">
+                    {nonZeroSwings.length > 0 ? (
+                      nonZeroSwings.map((p) => {
+                        const val = swings[p] || 0;
+                        const party = PARTIES[p];
+                        return (
+                          <span
+                            key={p}
+                            style={{
+                              backgroundColor: party.color,
+                              textShadow: '0 1px 2px rgba(0,0,0,0.6)',
+                            }}
+                            className="text-[10px] font-mono tabular-nums font-bold px-1.5 py-0.5 rounded text-white inline-flex items-center gap-1 leading-none"
+                          >
+                            <span>{p}</span>
+                            <span>
+                              {val > 0 ? '+' : ''}
+                              {val.toFixed(1)}%
+                            </span>
+                          </span>
+                        );
+                      })
                     ) : (
-                      <Copy size={11} />
+                      <span className="text-[10px] font-mono text-slate-400">
+                        Baseline primary shares (0.0%)
+                      </span>
                     )}
-                  </button>
+                  </div>
+
+                  {preset.description && (
+                    <p className="text-[11px] text-slate-400 mt-2 leading-snug">
+                      {preset.description}
+                    </p>
+                  )}
                 </div>
-              </div>
-            );
-          })}
-        </div>
+              );
+            })(),
+            document.body
+          )}
       </div>
     </div>
   );

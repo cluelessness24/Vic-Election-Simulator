@@ -58,18 +58,18 @@ export const ElectorateList: React.FC<ElectorateListProps> = ({
   }, [electorates, searchTerm, selectedRegionFilter, selectedPartyFilter, sortBy]);
 
   return (
-    <div id="section-electorate-list" className="flex flex-col h-[1000px] bg-card rounded-lg border-subtle p-6 shadow-sm">
+    <div id="section-electorate-list" className="flex flex-col bg-card rounded-lg border-subtle p-5 shadow-sm">
       <div className="flex items-start justify-between gap-3 mb-4">
-        <div className="flex flex-col gap-1">
-          <h3 className="serif text-white italic text-xl">Electorates Directory</h3>
+        <div className="flex flex-col gap-0.5">
+          <h3 className="serif text-white italic text-xl">Electorate Directory</h3>
           <p className="text-xs text-slate-400 font-sans">
-            Search and filter through all 88 electorates.
+            Search, filter, and sort all 88 Victorian districts.
           </p>
         </div>
         {onOpenGuide && (
           <SectionHeaderActions
             elementId="section-electorate-list"
-            sectionTitle="Seat Margin Breakdown & Directory"
+            sectionTitle="Electorate Directory"
             guideTab="seats"
             onOpenGuide={onOpenGuide}
           />
@@ -151,7 +151,7 @@ export const ElectorateList: React.FC<ElectorateListProps> = ({
       </div>
 
       {/* RESULTS LIST */}
-      <div className="flex-1 overflow-y-auto border border-white/10 rounded divide-y divide-white/5 shadow-inner pr-0.5">
+      <div className="max-h-[420px] overflow-y-auto border border-white/10 rounded divide-y divide-white/5 shadow-inner pr-0.5">
         {filteredElectorates.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-12 text-slate-500">
             <span className="text-xs font-sans">No matching electorates found.</span>
@@ -170,7 +170,7 @@ export const ElectorateList: React.FC<ElectorateListProps> = ({
                 onClick={() => onSelect(elec.id)}
                 className={`flex items-center justify-between p-3 cursor-pointer transition-all duration-150 ${
                   isSelected
-                    ? 'bg-white/5 border-l-4 border-amber-500 font-medium'
+                    ? 'bg-amber-500/10 ring-1 ring-inset ring-amber-500/35 font-medium'
                     : isHovered
                     ? 'bg-white/5'
                     : 'hover:bg-white/10'

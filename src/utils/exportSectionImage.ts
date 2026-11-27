@@ -10,6 +10,7 @@ export interface ExportSectionOptions {
   sectionTitle: string;
   filenamePrefix?: string;
   targetWidth?: number; // default: 1280
+  authorName?: string;
 }
 
 /**
@@ -19,7 +20,8 @@ function drawHeaderAndExport(
   sectionDataUrl: string,
   sectionTitle: string,
   timestampText: string,
-  filename: string
+  filename: string,
+  authorName?: string
 ): Promise<void> {
   return new Promise((resolve, reject) => {
     const img = new Image();
@@ -64,6 +66,7 @@ function drawHeaderAndExport(
         const padX = Math.round(22 * scale);
 
         // 5. Badge text line: "VICTORIAN STATE ELECTION SIMULATOR • created by cluelessness.net"
+        ctx.textAlign = 'left';
         ctx.font = `bold ${Math.round(11 * scale)}px "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif`;
         ctx.fillStyle = '#F59E0B';
         const brandPrefix = 'VICTORIAN STATE ELECTION SIMULATOR';
@@ -78,7 +81,17 @@ function drawHeaderAndExport(
         ctx.fillStyle = '#FBBF24';
         ctx.fillText('created by cluelessness.net', padX + prefixWidth + bulletWidth, Math.round(27 * scale));
 
+        // 5b. Author attribution on top right if provided
+        const trimmedAuthor = authorName?.trim();
+        if (trimmedAuthor) {
+          ctx.font = `600 ${Math.round(11 * scale)}px "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif`;
+          ctx.fillStyle = '#E2E8F0';
+          ctx.textAlign = 'right';
+          ctx.fillText(`scenario set by ${trimmedAuthor}`, canvas.width - padX, Math.round(27 * scale));
+        }
+
         // 6. Section Title (Serif, white, italic)
+        ctx.textAlign = 'left';
         ctx.font = `italic bold ${Math.round(20 * scale)}px "Playfair Display", Georgia, "Times New Roman", serif`;
         ctx.fillStyle = '#FFFFFF';
         ctx.fillText(sectionTitle, padX, Math.round(55 * scale));
@@ -87,7 +100,7 @@ function drawHeaderAndExport(
         ctx.font = `${Math.round(10.5 * scale)}px "JetBrains Mono", ui-monospace, Menlo, monospace`;
         ctx.fillStyle = '#94A3B8';
         ctx.textAlign = 'right';
-        ctx.fillText(`Captured: ${timestampText}`, canvas.width - padX, Math.round(53 * scale));
+        ctx.fillText(`Captured: ${timestampText}`, canvas.width - padX, Math.round(55 * scale));
 
         // 8. Draw captured section image
         ctx.drawImage(img, 0, headerHeight);
@@ -232,7 +245,7 @@ async function captureViaDesktopIframe(
  * responsive media queries evaluate to desktop, and the live UI never jumps or flickers.
  */
 export async function exportSectionImage(options: ExportSectionOptions): Promise<void> {
-  const { elementId, sectionTitle, filenamePrefix = 'vic-simulator', targetWidth = 1280 } = options;
+  const { elementId, sectionTitle, filenamePrefix = 'vic-simulator', targetWidth = 1280, authorName } = options;
 
   const targetElement = document.getElementById(elementId);
   if (!targetElement) {
@@ -286,5 +299,5 @@ export async function exportSectionImage(options: ExportSectionOptions): Promise
   }
 
   // Draw branded header onto canvas and trigger PNG download
-  await drawHeaderAndExport(sectionDataUrl, sectionTitle, timestampText, filename);
+  await drawHeaderAndExport(sectionDataUrl, sectionTitle, timestampText, filename, authorName);
 }

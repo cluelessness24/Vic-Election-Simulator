@@ -6,7 +6,7 @@
 import React, { useState } from 'react';
 import { BookOpen, Camera, Check, Loader2 } from 'lucide-react';
 import { GuideTab } from './UserGuideModal';
-import { exportSectionImage } from '../utils/exportSectionImage';
+import { useSnapshotSettings } from '../context/SnapshotSettingsContext';
 
 export interface SectionHeaderActionsProps {
   /** The DOM ID of the section container to export */
@@ -33,6 +33,7 @@ export const SectionHeaderActions: React.FC<SectionHeaderActionsProps> = ({
 }) => {
   const [isExporting, setIsExporting] = useState<boolean>(false);
   const [exportSuccess, setExportSuccess] = useState<boolean>(false);
+  const { requestSnapshot } = useSnapshotSettings();
 
   const handleCaptureImage = async (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -40,14 +41,16 @@ export const SectionHeaderActions: React.FC<SectionHeaderActionsProps> = ({
 
     try {
       setIsExporting(true);
-      await exportSectionImage({
+      const exportedImmediately = await requestSnapshot({
         elementId,
         sectionTitle,
         filenamePrefix: 'vic-simulator',
         targetWidth: 1280,
       });
-      setExportSuccess(true);
-      setTimeout(() => setExportSuccess(false), 2200);
+      if (exportedImmediately) {
+        setExportSuccess(true);
+        setTimeout(() => setExportSuccess(false), 2200);
+      }
     } catch (err) {
       console.error('Failed to capture section snapshot:', err);
     } finally {
