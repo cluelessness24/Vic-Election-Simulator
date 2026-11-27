@@ -3,9 +3,10 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Electorate, REGIONS, PARTIES, PartyCode } from '../data';
 import { motion } from 'motion/react';
+import { Maximize2, ZoomIn } from 'lucide-react';
 
 import { SectionHeaderActions } from './SectionHeaderActions';
 import { GuideTab } from './UserGuideModal';
@@ -59,6 +60,7 @@ export const ElectorateMap: React.FC<ElectorateMapProps> = ({
   onOpenGuide,
 }) => {
   const [seatFillMode, setSeatFillMode] = useState<'winner' | 'primary'>('winner');
+  const [isZoomedOut, setIsZoomedOut] = useState(false);
 
   // Group electorates by region
   const electoratesByRegion = useMemo(() => {
@@ -68,6 +70,68 @@ export const ElectorateMap: React.FC<ElectorateMapProps> = ({
     });
     return groups;
   }, [electorates]);
+
+  const selectedSeatRegionId = useMemo(() => {
+    if (!selectedId) return null;
+    return electorates.find((e) => e.id === selectedId)?.region ?? null;
+  }, [electorates, selectedId]);
+
+  // If a district is selected, zoom its parent region front and center; otherwise zoom the selected region
+  const activeFocusRegionId = selectedSeatRegionId || selectedRegionId;
+
+  // Re-enable auto-zoom whenever the focused region changes
+  useEffect(() => {
+    setIsZoomedOut(false);
+  }, [activeFocusRegionId]);
+
+  const SEAT_SIZE = 30;
+  const SEAT_STEP = 33;
+
+  const cameraTransform = useMemo(() => {
+    if (!activeFocusRegionId || isZoomedOut) {
+      return { x: 0, y: 0, scale: 1 };
+    }
+    const reg = REGIONS[activeFocusRegionId];
+    if (!reg) {
+      return { x: 0, y: 0, scale: 1 };
+    }
+    const panelWidth = reg.cols * SEAT_STEP + 13;
+    const panelHeight = reg.rows * SEAT_STEP + 33;
+    const regionCenterX = reg.mapX + panelWidth / 2;
+    const regionCenterY = reg.mapY + panelHeight / 2;
+    const scale = 1.95;
+
+    return {
+      x: 400 - regionCenterX * scale,
+      y: 260 - regionCenterY * scale,
+      scale,
+    };
+  }, [activeFocusRegionId, isZoomedOut]);
+
+  const handleRegionClick = (regId: string) => {
+    if (selectedId && selectedSeatRegionId && selectedSeatRegionId !== regId) {
+      // Pan across from a selected district in one region to a neighbouring region
+      onSelect('');
+      onSelectRegion(regId);
+      setIsZoomedOut(false);
+      return;
+    }
+    if (selectedId && selectedSeatRegionId === regId && selectedRegionId === regId) {
+      // Clicking the active region while a seat inside it is selected clears the seat & region or toggles zoom
+      onSelectRegion(null);
+      return;
+    }
+    onSelectRegion(selectedRegionId === regId ? null : regId);
+    setIsZoomedOut(false);
+  };
+
+  const handleSeatClick = (seat: SimulatedSeat) => {
+    if (!paintBrushParty && selectedRegionId && selectedRegionId !== seat.region) {
+      onSelectRegion(seat.region);
+    }
+    onSelect(seat.id);
+    setIsZoomedOut(false);
+  };
 
   // Simplified SVG path for Victorian state outline converted from Wikipedia Commons SVG-Koort_Viktoria.svg
   const victoriaOutlinePath = "M 21.1 12.2 L 15 13.3 L 23.3 388.1 L 47.3 401.8 L 53.7 416 L 69.6 419.6 L 84.6 404.3 L 103.9 406.7 L 117.1 416.9 L 135.7 413 L 172 437.3 L 234.9 463.9 L 257.2 448.3 L 273.6 427.8 L 305.9 410.6 L 327 407.1 L 328.6 393.2 L 305.2 397.2 L 302.4 391.7 L 349.3 369.9 L 362.5 384.9 L 361.9 396.4 L 347.8 414.8 L 327.3 414.6 L 343.7 428.8 L 356.2 428.6 L 360.3 421.5 L 371.6 420.3 L 374.2 405.7 L 388.9 403.5 L 396 416.7 L 388.2 419.7 L 383.9 431.7 L 403.1 445.8 L 416.1 441.4 L 430.2 449.1 L 414.2 445.8 L 426.9 467.7 L 438.6 460.8 L 444.9 463.3 L 444.7 457.6 L 459.8 486.1 L 468.2 489.6 L 472.1 456.2 L 469.5 453.3 L 461.3 465.7 L 448.5 451.5 L 462 445.2 L 478 448.9 L 502.6 438.9 L 504.8 442.2 L 577 381.4 L 613.1 367.4 L 663.2 358.1 L 724 360.6 L 742.6 349.4 L 746.5 339.9 L 741.3 334.4 L 750.6 335 L 750.4 341.5 L 764.9 337.2 L 619.5 264.8 L 618.3 241.3 L 605.6 221.6 L 604.4 196.6 L 591.8 188.8 L 535.7 189.6 L 529 200.9 L 482.9 186.3 L 468.4 194.5 L 436.5 192.2 L 434.9 187.8 L 424.1 191.7 L 396.3 174.3 L 386.5 180.2 L 353 181.1 L 354 202.2 L 333.6 202.9 L 309.4 187.4 L 303.5 172.6 L 282.1 162.6 L 276 152.2 L 246.2 137.3 L 241.7 140.6 L 232.9 123.1 L 219.9 117.6 L 215.3 109.2 L 215.4 79.6 L 195.2 72.1 L 176.3 73.6 L 168.2 58 L 159.9 63.6 L 157.9 78.4 L 146.3 80 L 139.4 59.7 L 130.7 58.4 L 132.6 37.9 L 120.3 34.1 L 116.1 21.7 L 76.3 16 L 58 27.1 L 56.7 22.4 L 21.1 12.2 Z M 376.9 408.1 L 375.9 417.2 L 374.2 420.8 L 382.2 421.6 L 385.3 419.2 L 386.7 415.4 L 393.6 413.6 L 388.3 410 L 386.3 411.1 L 376.9 408.1 Z M 371.3 424 L 368.2 424.2 L 360.3 430.1 L 366.4 430.8 L 370.1 432.9 L 370.2 431.3 L 375.2 431.3 L 379.7 434.4 L 379.5 436.3 L 382.6 437 L 380.7 434.4 L 380.5 432.4 L 381.7 431.5 L 375.8 429.3 L 376.5 425.4 L 371.3 424 Z";
@@ -185,10 +249,29 @@ export const ElectorateMap: React.FC<ElectorateMapProps> = ({
 
       {/* Interactive SVG Cartogram canvas */}
       <div className="relative flex-1 bg-[#0D1117] rounded-lg border border-white/10 overflow-auto flex items-center min-h-[460px] p-2">
+        {activeFocusRegionId && (
+          <div className="absolute top-3 right-3 z-10 flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setIsZoomedOut((prev) => !prev)}
+              className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#161B22]/90 hover:bg-[#1F2937] text-slate-200 border border-white/15 shadow-lg text-[11px] font-sans font-semibold backdrop-blur-sm transition-colors cursor-pointer"
+              title={isZoomedOut ? `Zoom back into ${REGIONS[activeFocusRegionId]?.name}` : 'Zoom out to full Victoria map'}
+            >
+              {isZoomedOut ? <ZoomIn size={13} className="text-amber-400" /> : <Maximize2 size={13} className="text-amber-400" />}
+              <span>{isZoomedOut ? 'Zoom to Region' : 'Full Map'}</span>
+            </button>
+          </div>
+        )}
+
         <svg
           viewBox="0 0 800 520"
-          className="w-full min-w-[700px] h-auto drop-shadow-sm max-h-[500px] mx-auto"
+          className="w-full min-w-[700px] h-auto drop-shadow-sm max-h-[500px] mx-auto overflow-hidden"
         >
+          <motion.g
+            style={{ transformOrigin: '0px 0px' }}
+            animate={cameraTransform}
+            transition={{ type: 'spring', stiffness: 220, damping: 28, mass: 0.9 }}
+          >
           {/* 1. Abstract Victoria State Background Outline */}
           <path
             d={victoriaOutlinePath}
@@ -202,15 +285,20 @@ export const ElectorateMap: React.FC<ElectorateMapProps> = ({
           {/* 3. Render Region Boundaries & Electorate Cards */}
           {Object.entries(REGIONS).map(([regId, reg]) => {
             const seats = electoratesByRegion[regId] || [];
-            // Calculate panel size for 26x26 squares with 30px grid spacing
-            const seatSize = 26;
-            const seatStep = 30;
-            const panelWidth = reg.cols * seatStep + 14;
-            const panelHeight = reg.rows * seatStep + 34;
+            // Calculate panel size for 30x30 squares with 33px grid spacing
+            const seatSize = SEAT_SIZE;
+            const seatStep = SEAT_STEP;
+            const panelWidth = reg.cols * seatStep + 13;
+            const panelHeight = reg.rows * seatStep + 33;
             const isRegionSelected = selectedRegionId === regId;
+            const isRegionFocused = activeFocusRegionId === regId;
 
             return (
-              <g key={regId} className="group/region">
+              <g
+                key={regId}
+                className="group/region transition-opacity duration-200"
+                opacity={activeFocusRegionId && !isZoomedOut && !isRegionFocused ? 0.72 : 1}
+              >
                 {/* Region boundary panel card */}
                 <rect
                   x={reg.mapX}
@@ -219,21 +307,21 @@ export const ElectorateMap: React.FC<ElectorateMapProps> = ({
                   height={panelHeight}
                   rx="10"
                   fill={isRegionSelected ? "rgba(245, 158, 11, 0.08)" : "#161B22"}
-                  stroke={isRegionSelected ? "#F59E0B" : "rgba(255, 255, 255, 0.15)"}
-                  strokeWidth={isRegionSelected ? "2.5" : "1.5"}
-                  className="transition-all duration-200 cursor-pointer group-hover/region:stroke-white/30"
-                  onClick={() => onSelectRegion(isRegionSelected ? null : regId)}
+                  stroke={isRegionSelected || isRegionFocused ? "#F59E0B" : "rgba(255, 255, 255, 0.15)"}
+                  strokeWidth={isRegionSelected ? "2.5" : isRegionFocused ? "2" : "1.5"}
+                  className="transition-all duration-200 cursor-pointer group-hover/region:stroke-white/40"
+                  onClick={() => handleRegionClick(regId)}
                 />
 
                 {/* Sub-label for region inside panel */}
                 <text
                   x={reg.mapX + 10}
                   y={reg.mapY + 18}
-                  fill={isRegionSelected ? "#F59E0B" : "#E0E0E0"}
+                  fill={isRegionSelected || isRegionFocused ? "#F59E0B" : "#E0E0E0"}
                   fontSize="10"
                   fontWeight="bold"
                   className="font-sans tracking-wide cursor-pointer select-none"
-                  onClick={() => onSelectRegion(isRegionSelected ? null : regId)}
+                  onClick={() => handleRegionClick(regId)}
                 >
                   {reg.shortName}
                 </text>
@@ -245,19 +333,19 @@ export const ElectorateMap: React.FC<ElectorateMapProps> = ({
                   width="18"
                   height="12"
                   rx="3"
-                  fill={isRegionSelected ? "rgba(245, 158, 11, 0.2)" : "rgba(255, 255, 255, 0.05)"}
+                  fill={isRegionSelected || isRegionFocused ? "rgba(245, 158, 11, 0.2)" : "rgba(255, 255, 255, 0.05)"}
                   className="cursor-pointer"
-                  onClick={() => onSelectRegion(isRegionSelected ? null : regId)}
+                  onClick={() => handleRegionClick(regId)}
                 />
                 <text
                   x={reg.mapX + panelWidth - 19}
                   y={reg.mapY + 17}
-                  fill={isRegionSelected ? "#F59E0B" : "#A0A0A0"}
+                  fill={isRegionSelected || isRegionFocused ? "#F59E0B" : "#A0A0A0"}
                   fontSize="8"
                   fontWeight="bold"
                   textAnchor="middle"
                   className="font-mono cursor-pointer select-none"
-                  onClick={() => onSelectRegion(isRegionSelected ? null : regId)}
+                  onClick={() => handleRegionClick(regId)}
                 >
                   11
                 </text>
@@ -268,7 +356,7 @@ export const ElectorateMap: React.FC<ElectorateMapProps> = ({
                   const row = Math.floor(index / reg.cols);
 
                   // Coordinate of each seat square inside the region panel
-                  const seatX = reg.mapX + 9 + col * seatStep;
+                  const seatX = reg.mapX + 8 + col * seatStep;
                   const seatY = reg.mapY + 26 + row * seatStep;
 
                   const isSelected = selectedId === seat.id;
@@ -276,7 +364,9 @@ export const ElectorateMap: React.FC<ElectorateMapProps> = ({
                   const partyColor = PARTIES[seat.currentParty].color;
                   const incumbentColor = PARTIES[seat.originalParty].color;
                   const incumbentName = PARTIES[seat.originalParty].name;
-                  const bottomBarPath = `M ${seatX} ${seatY + 21} L ${seatX + seatSize} ${seatY + 21} A 5 5 0 0 1 ${seatX + seatSize - 5} ${seatY + seatSize} L ${seatX + 5} ${seatY + seatSize} A 5 5 0 0 1 ${seatX} ${seatY + 21} Z`;
+                  const barTopOffset = seatSize - 5;
+                  const barTopY = seatY + barTopOffset;
+                  const bottomBarPath = `M ${seatX} ${barTopY} L ${seatX + seatSize} ${barTopY} A 5 5 0 0 1 ${seatX + seatSize - 5} ${seatY + seatSize} L ${seatX + 5} ${seatY + seatSize} A 5 5 0 0 1 ${seatX} ${barTopY} Z`;
 
                   const shares = seat.primaryShares;
                   const totalShare = shares
@@ -284,31 +374,36 @@ export const ElectorateMap: React.FC<ElectorateMapProps> = ({
                     : 0;
 
                   const pieCenterX = seatX + seatSize / 2;
-                  const pieCenterY = seatY + 10.5;
-                  const pieRadius = 18;
+                  const pieCenterY = seatY + barTopOffset / 2;
+                  const pieRadius = 21;
+
+                  const sortedShareParties =
+                    shares && totalShare > 0
+                      ? [...PARTY_SPECTRUM]
+                          .filter((pCode) => (shares[pCode] || 0) > 0)
+                          .sort((a, b) => (shares[b] || 0) - (shares[a] || 0))
+                      : [];
 
                   const pieSlices: { party: PartyCode; d: string; isFull: boolean }[] = [];
                   if (seatFillMode === 'primary' && shares && totalShare > 0) {
                     let currentAngle = -Math.PI / 2;
-                    PARTY_SPECTRUM.forEach((pCode) => {
+                    sortedShareParties.forEach((pCode) => {
                       const pct = shares[pCode] || 0;
-                      if (pct > 0) {
-                        const ratio = pct / totalShare;
-                        const sliceAngle = ratio * Math.PI * 2;
-                        const nextAngle = currentAngle + sliceAngle;
-                        pieSlices.push({
-                          party: pCode,
-                          d: describePieSlice(pieCenterX, pieCenterY, pieRadius, currentAngle, nextAngle),
-                          isFull: ratio >= 0.999,
-                        });
-                        currentAngle = nextAngle;
-                      }
+                      const ratio = pct / totalShare;
+                      const sliceAngle = ratio * Math.PI * 2;
+                      const nextAngle = currentAngle + sliceAngle;
+                      pieSlices.push({
+                        party: pCode,
+                        d: describePieSlice(pieCenterX, pieCenterY, pieRadius, currentAngle, nextAngle),
+                        isFull: ratio >= 0.999,
+                      });
+                      currentAngle = nextAngle;
                     });
                   }
 
                   const primaryTooltipSummary =
-                    shares && totalShare > 0
-                      ? PARTY_SPECTRUM.filter((p) => (shares[p] || 0) > 0)
+                    sortedShareParties.length > 0 && shares
+                      ? sortedShareParties
                           .map((p) => `${p} ${shares[p].toFixed(1)}%`)
                           .join(' · ')
                       : `Incumbent: ${incumbentName}`;
@@ -318,8 +413,8 @@ export const ElectorateMap: React.FC<ElectorateMapProps> = ({
                     <g key={seat.id}>
                       {/* Interactive block overlay for hovering/clicking */}
                       <rect
-                        x={seatX - 2}
-                        y={seatY - 2}
+                        x={seatX - 1.5}
+                        y={seatY - 1.5}
                         width={seatStep}
                         height={seatStep}
                         rx="7"
@@ -327,7 +422,7 @@ export const ElectorateMap: React.FC<ElectorateMapProps> = ({
                         className="cursor-pointer"
                         onMouseEnter={() => onHover(seat.id)}
                         onMouseLeave={() => onHover(null)}
-                        onClick={() => onSelect(seat.id)}
+                        onClick={() => handleSeatClick(seat)}
                       >
                         <title>
                           {seatFillMode === 'primary'
@@ -405,16 +500,16 @@ export const ElectorateMap: React.FC<ElectorateMapProps> = ({
                         {seatFillMode === 'primary' ? (
                           <>
                             <path
-                              d={`M ${seatX} ${seatY + 21} L ${seatX + seatSize / 2} ${seatY + 21} L ${seatX + seatSize / 2} ${seatY + seatSize} L ${seatX + 5} ${seatY + seatSize} A 5 5 0 0 1 ${seatX} ${seatY + 21} Z`}
+                              d={`M ${seatX} ${barTopY} L ${seatX + seatSize / 2} ${barTopY} L ${seatX + seatSize / 2} ${seatY + seatSize} L ${seatX + 5} ${seatY + seatSize} A 5 5 0 0 1 ${seatX} ${barTopY} Z`}
                               fill={incumbentColor}
                             />
                             <path
-                              d={`M ${seatX + seatSize / 2} ${seatY + 21} L ${seatX + seatSize} ${seatY + 21} A 5 5 0 0 1 ${seatX + seatSize - 5} ${seatY + seatSize} L ${seatX + seatSize / 2} ${seatY + seatSize} Z`}
+                              d={`M ${seatX + seatSize / 2} ${barTopY} L ${seatX + seatSize} ${barTopY} A 5 5 0 0 1 ${seatX + seatSize - 5} ${seatY + seatSize} L ${seatX + seatSize / 2} ${seatY + seatSize} Z`}
                               fill={partyColor}
                             />
                             <line
                               x1={seatX + seatSize / 2}
-                              y1={seatY + 21}
+                              y1={barTopY}
                               x2={seatX + seatSize / 2}
                               y2={seatY + seatSize}
                               stroke="rgba(10, 12, 16, 0.75)"
@@ -426,9 +521,9 @@ export const ElectorateMap: React.FC<ElectorateMapProps> = ({
                         )}
                         <line
                           x1={seatX + 0.5}
-                          y1={seatY + 21}
+                          y1={barTopY}
                           x2={seatX + seatSize - 0.5}
-                          y2={seatY + 21}
+                          y2={barTopY}
                           stroke="rgba(10, 12, 16, 0.75)"
                           strokeWidth="1.2"
                         />
@@ -448,9 +543,9 @@ export const ElectorateMap: React.FC<ElectorateMapProps> = ({
                         {/* Small text acronym inside cell */}
                         <text
                           x={seatX + seatSize / 2}
-                          y={seatY + 13.5}
+                          y={seatY + barTopOffset / 2 + 3.5}
                           fill="#ffffff"
-                          fontSize="9.5"
+                          fontSize="10.5"
                           fontWeight="bold"
                           textAnchor="middle"
                           opacity={seatFillMode === 'primary' ? '0.96' : '0.88'}
@@ -472,9 +567,9 @@ export const ElectorateMap: React.FC<ElectorateMapProps> = ({
 
           {/* Guide connectors from regional outskirts to the metro bay area inserts */}
           <line
-            x1="129"
+            x1="132"
             y1="190"
-            x2="158"
+            x2="142"
             y2="215"
             stroke="rgba(255, 255, 255, 0.2)"
             strokeWidth="1"
@@ -482,18 +577,29 @@ export const ElectorateMap: React.FC<ElectorateMapProps> = ({
             opacity="0.5"
           />
           <line
-            x1="605"
+            x1="604"
             y1="190"
-            x2="576"
+            x2="593"
             y2="215"
             stroke="rgba(255, 255, 255, 0.2)"
             strokeWidth="1"
             strokeDasharray="2 2"
             opacity="0.5"
           />
+          </motion.g>
 
-          {/* Subtle map key for seat fill and thick bottom bar */}
+          {/* Subtle map key for seat fill and thick bottom bar (fixed outside zoomed layer) */}
           <g transform="translate(26, 496)">
+            <rect
+              x="-8"
+              y="-14"
+              width={seatFillMode === 'primary' ? 406 : 316}
+              height="22"
+              rx="6"
+              fill="rgba(13, 17, 23, 0.88)"
+              stroke="rgba(255, 255, 255, 0.08)"
+              strokeWidth="0.8"
+            />
             {seatFillMode === 'primary' ? (
               <>
                 <defs>
