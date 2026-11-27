@@ -3,9 +3,9 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Electorate, REGIONS, PARTIES, PartyCode } from '../data';
-import { motion } from 'motion/react';
+import { animate, motion, useMotionValue, useMotionValueEvent } from 'motion/react';
 import { Maximize2, ZoomIn } from 'lucide-react';
 
 import { SectionHeaderActions } from './SectionHeaderActions';
@@ -87,26 +87,50 @@ export const ElectorateMap: React.FC<ElectorateMapProps> = ({
   const SEAT_SIZE = 30;
   const SEAT_STEP = 33;
 
-  const cameraTransform = useMemo(() => {
+  const cameraTarget = useMemo(() => {
     if (!activeFocusRegionId || isZoomedOut) {
-      return { x: 0, y: 0, scale: 1 };
+      return { cx: 400, cy: 260, scale: 1 };
     }
     const reg = REGIONS[activeFocusRegionId];
     if (!reg) {
-      return { x: 0, y: 0, scale: 1 };
+      return { cx: 400, cy: 260, scale: 1 };
     }
     const panelWidth = reg.cols * SEAT_STEP + 13;
     const panelHeight = reg.rows * SEAT_STEP + 33;
-    const regionCenterX = reg.mapX + panelWidth / 2;
-    const regionCenterY = reg.mapY + panelHeight / 2;
-    const scale = 1.95;
-
     return {
-      x: 400 - regionCenterX * scale,
-      y: 260 - regionCenterY * scale,
-      scale,
+      cx: reg.mapX + panelWidth / 2,
+      cy: reg.mapY + panelHeight / 2,
+      scale: 1.95,
     };
   }, [activeFocusRegionId, isZoomedOut]);
+
+  const zoomGroupRef = useRef<SVGGElement>(null);
+  const focusX = useMotionValue(400);
+  const focusY = useMotionValue(260);
+  const focusScale = useMotionValue(1);
+
+  const syncZoomTransform = () => {
+    const el = zoomGroupRef.current;
+    if (!el) return;
+    const s = focusScale.get();
+    const tx = 400 - focusX.get() * s;
+    const ty = 260 - focusY.get() * s;
+    el.setAttribute('transform', `translate(${tx.toFixed(2)}, ${ty.toFixed(2)}) scale(${s.toFixed(4)})`);
+  };
+
+  useMotionValueEvent(focusX, 'change', syncZoomTransform);
+  useMotionValueEvent(focusY, 'change', syncZoomTransform);
+  useMotionValueEvent(focusScale, 'change', syncZoomTransform);
+
+  useEffect(() => {
+    const spring = { type: 'spring' as const, stiffness: 220, damping: 28, mass: 0.9 };
+    const controls = [
+      animate(focusX, cameraTarget.cx, spring),
+      animate(focusY, cameraTarget.cy, spring),
+      animate(focusScale, cameraTarget.scale, spring),
+    ];
+    return () => controls.forEach((c) => c.stop());
+  }, [cameraTarget, focusX, focusY, focusScale]);
 
   const handleRegionClick = (regId: string) => {
     if (selectedId && selectedSeatRegionId && selectedSeatRegionId !== regId) {
@@ -267,11 +291,7 @@ export const ElectorateMap: React.FC<ElectorateMapProps> = ({
           viewBox="0 0 800 520"
           className="w-full min-w-[700px] h-auto drop-shadow-sm max-h-[500px] mx-auto overflow-hidden"
         >
-          <motion.g
-            style={{ transformOrigin: '0px 0px' }}
-            animate={cameraTransform}
-            transition={{ type: 'spring', stiffness: 220, damping: 28, mass: 0.9 }}
-          >
+          <g ref={zoomGroupRef} transform="translate(0, 0) scale(1)">
           {/* 1. Abstract Victoria State Background Outline */}
           <path
             d={victoriaOutlinePath}
@@ -586,7 +606,7 @@ export const ElectorateMap: React.FC<ElectorateMapProps> = ({
             strokeDasharray="2 2"
             opacity="0.5"
           />
-          </motion.g>
+          </g>
 
           {/* Subtle map key for seat fill and thick bottom bar (fixed outside zoomed layer) */}
           <g transform="translate(26, 496)">
