@@ -183,15 +183,17 @@ export const ScenarioControls: React.FC<ScenarioControlsProps> = ({
         onResetAll={onResetAll}
       />
 
-      {/* 2. Unified 6-Party Primary Swing Bar */}
-      <PartySwingBar
-        currentSwings={partySwings}
-        onUpdateSwings={onUpdatePartySwings}
-        onResetSwings={onResetPartySwings}
-        selectedSeatId={selectedSeatId}
-        selectedRegionId={selectedRegionId}
-        electorates={electorates}
-      />
+      {/* 2. Unified 6-Party Primary Swing Bar (hidden when District Sankey is showing) */}
+      {!selectedSeatId && (
+        <PartySwingBar
+          currentSwings={partySwings}
+          onUpdateSwings={onUpdatePartySwings}
+          onResetSwings={onResetPartySwings}
+          selectedSeatId={selectedSeatId}
+          selectedRegionId={selectedRegionId}
+          electorates={electorates}
+        />
+      )}
 
       {/* 3. Scope-Exclusive Preference Flows:
           - Single District -> Sankey Diagram (Matrix hidden)

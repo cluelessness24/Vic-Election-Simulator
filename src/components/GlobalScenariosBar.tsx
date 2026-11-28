@@ -91,130 +91,140 @@ export const GlobalScenariosBar: React.FC<GlobalScenariosBarProps> = ({
   return (
     <div className="flex flex-col gap-3 pb-4 border-b border-white/10">
       {/* Scope & Global Scenario Overrides Row */}
-      <div className="flex flex-wrap items-center justify-between gap-2 bg-black/30 px-3 py-2.5 rounded-lg border border-white/10">
-        <div className="flex items-center gap-2 min-w-0 text-xs">
-          <span className="text-slate-400 shrink-0">Active Scope:</span>
-          <span
-            className={`font-semibold truncate ${
-              selectedSeatId
-                ? 'text-blue-300'
-                : selectedRegionId
-                ? 'text-amber-300'
-                : 'text-white'
-            }`}
-          >
-            {scopeInfo.label}
-          </span>
-          <span className="text-slate-500 font-mono tabular-nums shrink-0">
-            · {scopeInfo.meta}
-          </span>
-          {scopeInfo.isLocal && (
-            <button
-              type="button"
-              id="clear-active-scope-btn"
-              onClick={onClearScope}
-              className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-300 hover:text-white bg-white/5 hover:bg-white/10 border border-white/10 px-2 py-0.5 rounded transition-colors cursor-pointer whitespace-nowrap shrink-0"
-              title="Return to Victoria Statewide scope"
+      <div className="flex flex-col gap-2 bg-black/30 px-3 py-2.5 rounded-lg border border-white/10">
+        {/* Row 1: Active Scope & Override Status Note */}
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div className="flex items-center gap-2 min-w-0">
+            <span className="text-slate-400 shrink-0">Active Scope:</span>
+            <span
+              className={`font-semibold truncate ${
+                selectedSeatId
+                  ? 'text-blue-300'
+                  : selectedRegionId
+                  ? 'text-amber-300'
+                  : 'text-white'
+              }`}
             >
-              <X size={11} />
-              <span>Clear Scope</span>
-            </button>
+              {scopeInfo.label}
+            </span>
+            <span className="text-slate-500 font-mono tabular-nums shrink-0">
+              · {scopeInfo.meta}
+            </span>
+          </div>
+
+          {customOverridesCount > 0 && (
+            <div className="flex items-center gap-1.5 text-[11px] text-amber-200 font-mono tabular-nums">
+              <Paintbrush size={11} className="text-amber-400 shrink-0" />
+              <span>
+                {customOverridesCount} seat{customOverridesCount !== 1 ? 's' : ''} overridden
+              </span>
+            </div>
           )}
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 shrink-0">
-          {customOverridesCount > 0 && (
-            <div className="flex items-center gap-1.5 text-[11px] bg-amber-500/10 border border-amber-500/25 px-2 py-1 rounded">
-              <Paintbrush size={11} className="text-amber-400 shrink-0" />
-              <span className="text-amber-200 font-mono tabular-nums whitespace-nowrap">
-                {customOverridesCount} seat{customOverridesCount !== 1 ? 's' : ''} overridden
-              </span>
+        {/* Row 2: Scope & Reset Action Buttons (separate row from status text) */}
+        {(scopeInfo.isLocal || customOverridesCount > 0 || hasAnyModifications) && (
+          <div className="flex flex-wrap items-center gap-2 pt-1.5 border-t border-white/5">
+            {scopeInfo.isLocal && (
+              <button
+                type="button"
+                id="clear-active-scope-btn"
+                onClick={onClearScope}
+                className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-300 hover:text-white bg-white/5 hover:bg-white/10 border border-white/10 px-2.5 py-1 rounded transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                title="Return to Victoria Statewide scope"
+              >
+                <X size={11} />
+                <span>Clear Scope</span>
+              </button>
+            )}
+
+            {customOverridesCount > 0 && (
               <button
                 type="button"
                 id="btn-clear-global-overrides"
                 onClick={onClearOverrides}
-                className="ml-1 text-[10px] font-semibold text-amber-300 hover:text-white underline cursor-pointer whitespace-nowrap"
+                className="inline-flex items-center gap-1 text-[11px] font-medium text-amber-300 hover:text-white bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/25 px-2.5 py-1 rounded transition-colors cursor-pointer whitespace-nowrap shrink-0"
               >
-                Clear
+                <Paintbrush size={11} />
+                <span>Clear Overrides</span>
               </button>
-            </div>
-          )}
+            )}
 
-          {hasAnyModifications && (
-            <button
-              type="button"
-              id="btn-reset-all-global"
-              onClick={onResetAll}
-              className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-300 hover:text-white bg-white/5 hover:bg-white/10 border border-white/10 px-2.5 py-1 rounded transition-colors cursor-pointer whitespace-nowrap shrink-0"
-              title="Reset all primary swings, preference flows, and manual seat overrides"
-            >
-              <RotateCcw size={11} />
-              <span>Reset All</span>
-            </button>
-          )}
-        </div>
+            {hasAnyModifications && (
+              <button
+                type="button"
+                id="btn-reset-all-global"
+                onClick={onResetAll}
+                className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-300 hover:text-white bg-white/5 hover:bg-white/10 border border-white/10 px-2.5 py-1 rounded transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                title="Reset all primary swings, preference flows, and manual seat overrides"
+              >
+                <RotateCcw size={11} />
+                <span>Reset All</span>
+              </button>
+            )}
+          </div>
+        )}
       </div>
 
       {/* Global Polling & Scenario Presets */}
       <div className="flex flex-col gap-2.5 bg-white/[0.03] p-3.5 rounded-xl border border-white/10">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-          <div className="flex items-center gap-2 min-w-0">
-            <Newspaper size={13} className="text-amber-400 shrink-0" />
-            <span className="text-[11px] font-semibold text-slate-200 truncate">
-              Polling &amp; Scenario Presets
-            </span>
-            <span className="text-[11px] text-slate-500 hidden sm:inline whitespace-nowrap">
-              · Applies to {scopeInfo.label}
-            </span>
-          </div>
+        {/* Row 1: Title & Scope Note */}
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 min-w-0">
+          <Newspaper size={13} className="text-amber-400 shrink-0" />
+          <span className="text-[11px] font-semibold text-slate-200">
+            Polling &amp; Scenario Presets
+          </span>
+          <span className="text-[11px] text-slate-500">
+            · Applies to {scopeInfo.label}
+          </span>
+        </div>
 
-          {/* Filter Segmented Control */}
-          <div className="flex items-center gap-1 bg-black/40 p-0.5 rounded-lg border border-white/10 self-start sm:self-auto overflow-x-auto max-w-full">
-            <button
-              type="button"
-              onClick={() => setPresetFilter('poll')}
-              className={`px-2 py-0.5 rounded text-[10px] font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
-                presetFilter === 'poll'
-                  ? 'bg-blue-500/20 text-blue-300 font-bold border border-blue-500/30'
-                  : 'text-slate-400 hover:text-white border border-transparent'
-              }`}
-            >
-              Published Polls
-            </button>
-            <button
-              type="button"
-              onClick={() => setPresetFilter('scenario')}
-              className={`px-2 py-0.5 rounded text-[10px] font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
-                presetFilter === 'scenario'
-                  ? 'bg-emerald-500/20 text-emerald-300 font-bold border border-emerald-500/30'
-                  : 'text-slate-400 hover:text-white border border-transparent'
-              }`}
-            >
-              Scenarios
-            </button>
-            <button
-              type="button"
-              onClick={() => setPresetFilter('historical')}
-              className={`px-2 py-0.5 rounded text-[10px] font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
-                presetFilter === 'historical'
-                  ? 'bg-purple-500/20 text-purple-300 font-bold border border-purple-500/30'
-                  : 'text-slate-400 hover:text-white border border-transparent'
-              }`}
-            >
-              Historical
-            </button>
-            <button
-              type="button"
-              onClick={() => setPresetFilter('all')}
-              className={`px-2 py-0.5 rounded text-[10px] font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
-                presetFilter === 'all'
-                  ? 'bg-amber-500/20 text-amber-300 font-bold border border-amber-500/30'
-                  : 'text-slate-400 hover:text-white border border-transparent'
-              }`}
-            >
-              All ({PARTY_WAVE_PRESETS.length})
-            </button>
-          </div>
+        {/* Row 2: Filter Segmented Control Buttons (separate row from note) */}
+        <div className="flex items-center gap-1 bg-black/40 p-0.5 rounded-lg border border-white/10 self-start overflow-x-auto max-w-full">
+          <button
+            type="button"
+            onClick={() => setPresetFilter('poll')}
+            className={`px-2 py-0.5 rounded text-[10px] font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+              presetFilter === 'poll'
+                ? 'bg-blue-500/20 text-blue-300 font-bold border border-blue-500/30'
+                : 'text-slate-400 hover:text-white border border-transparent'
+            }`}
+          >
+            Published Polls
+          </button>
+          <button
+            type="button"
+            onClick={() => setPresetFilter('scenario')}
+            className={`px-2 py-0.5 rounded text-[10px] font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+              presetFilter === 'scenario'
+                ? 'bg-emerald-500/20 text-emerald-300 font-bold border border-emerald-500/30'
+                : 'text-slate-400 hover:text-white border border-transparent'
+            }`}
+          >
+            Scenarios
+          </button>
+          <button
+            type="button"
+            onClick={() => setPresetFilter('historical')}
+            className={`px-2 py-0.5 rounded text-[10px] font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+              presetFilter === 'historical'
+                ? 'bg-purple-500/20 text-purple-300 font-bold border border-purple-500/30'
+                : 'text-slate-400 hover:text-white border border-transparent'
+            }`}
+          >
+            Historical
+          </button>
+          <button
+            type="button"
+            onClick={() => setPresetFilter('all')}
+            className={`px-2 py-0.5 rounded text-[10px] font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+              presetFilter === 'all'
+                ? 'bg-amber-500/20 text-amber-300 font-bold border border-amber-500/30'
+                : 'text-slate-400 hover:text-white border border-transparent'
+            }`}
+          >
+            All ({PARTY_WAVE_PRESETS.length})
+          </button>
         </div>
 
         {/* Equal-Width Compact Preset Grid */}

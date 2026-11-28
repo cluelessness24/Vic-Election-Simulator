@@ -745,8 +745,8 @@ export const PreferenceSankey: React.FC<PreferenceSankeyProps> = ({
         )}
       </div>
 
-      {/* Scope and Info Banner */}
-      <div className="flex items-center justify-between p-3 rounded-lg bg-white/5 border border-white/10">
+      {/* Scope Banner & Reset Button (Separate Rows) */}
+      <div className="flex flex-col gap-2.5 p-3 rounded-lg bg-white/5 border border-white/10">
         <div className="flex flex-col">
           <span className="text-[10px] uppercase tracking-wider text-slate-400 font-bold">
             Active Elimination Flow Scope
@@ -759,14 +759,17 @@ export const PreferenceSankey: React.FC<PreferenceSankeyProps> = ({
           </span>
         </div>
 
-        <button
-          onClick={onResetDeltas}
-          className="flex items-center gap-1 px-2.5 py-1 text-[11px] font-medium text-slate-300 hover:text-white bg-white/5 hover:bg-white/10 border border-white/10 rounded transition-all cursor-pointer shrink-0"
-          title="Reset all custom preference adjustments to official baseline"
-        >
-          <RotateCcw size={11} />
-          <span>Reset Flows</span>
-        </button>
+        <div className="flex items-center pt-2 border-t border-white/5">
+          <button
+            type="button"
+            onClick={onResetDeltas}
+            className="flex items-center gap-1 px-2.5 py-1 text-[11px] font-medium text-slate-300 hover:text-white bg-white/5 hover:bg-white/10 border border-white/10 rounded transition-all cursor-pointer shrink-0"
+            title="Reset all custom preference adjustments to official baseline"
+          >
+            <RotateCcw size={11} />
+            <span>Reset Flows</span>
+          </button>
+        </div>
       </div>
 
       {/* Outcome Summary Card */}
@@ -811,7 +814,7 @@ export const PreferenceSankey: React.FC<PreferenceSankeyProps> = ({
       <div className="flex items-start gap-2 p-2.5 rounded bg-blue-500/10 border border-blue-500/20 text-blue-300 text-[11px] leading-relaxed">
         <Info size={14} className="shrink-0 mt-0.5 text-blue-400" />
         <span>
-          <strong>District Sankey Controls:</strong> Drag primary badges on Round 1 (synced directly with the Primary Vote Swings bar above), or drag transfer ribbon percentages to tune preference distributions for this electorate.
+          <strong>District Sankey Controls:</strong> Drag primary badges on Round 1 to shift first-preference votes for this electorate, or drag transfer ribbon percentages to tune preference distributions.
         </span>
       </div>
     </div>

@@ -341,20 +341,18 @@ export const PartySwingBar: React.FC<PartySwingBarProps> = ({
 
   return (
     <div className="flex flex-col gap-3">
-      {/* Scope Header & Controls (Stacked vertically) */}
-      <div className="flex flex-col gap-2.5">
-        <div className="flex items-center justify-between gap-2 flex-wrap">
-          <h4 className="text-xs font-semibold text-white tracking-wide">
-            Primary Vote Swings
-          </h4>
-          <span className="text-[11px] text-slate-400">
-            Click &amp; drag vertically (<span className="text-amber-400 font-bold">▲</span> add,{' '}
-            <span className="text-amber-400 font-bold">▼</span> subtract)
-            {autoRebalance
-              ? ' · Auto-rebalance ON'
-              : ' · Independent (capped at 100%)'}
-          </span>
-        </div>
+      {/* Scope Header, Instructions & Controls (Stacked vertically on separate rows) */}
+      <div className="flex flex-col gap-2">
+        <h4 className="text-xs font-semibold text-white tracking-wide">
+          Primary Vote Swings
+        </h4>
+        <p className="text-[11px] text-slate-400">
+          Click &amp; drag vertically (<span className="text-amber-400 font-bold">▲</span> add,{' '}
+          <span className="text-amber-400 font-bold">▼</span> subtract)
+          {autoRebalance
+            ? ' · Auto-rebalance ON'
+            : ' · Independent (capped at 100%)'}
+        </p>
 
         {/* Action Controls */}
         <div className="flex flex-wrap items-center justify-between gap-2">

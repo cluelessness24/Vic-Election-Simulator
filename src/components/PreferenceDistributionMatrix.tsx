@@ -388,99 +388,101 @@ export const PreferenceDistributionMatrix: React.FC<PreferenceDistributionMatrix
 
   return (
     <div className="flex flex-col gap-3 pt-4 border-t border-white/10 text-xs font-sans">
-      {/* Header Row with View Mode Toggle (Grid View | Bar View) */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-        <div className="flex flex-col min-w-0">
-          <div className="flex items-center gap-2 flex-wrap">
-            <h4 className="text-xs font-semibold text-white tracking-wide">
-              Preference Distribution Matrix
-            </h4>
-            <span className="text-[11px] text-slate-400 font-mono truncate">
-              · {scopeTitle}
-            </span>
-            {overrideCount > 0 && (
-              <span className="text-[11px] font-mono text-amber-300">
-                · {overrideCount} custom {overrideCount === 1 ? 'flow' : 'flows'}
-              </span>
-            )}
-          </div>
-          <p className="text-[11px] text-slate-400 mt-0.5">
-            Drag any cell or bar segment vertically (<span className="text-amber-400 font-bold">▲▼</span>) or use <span className="font-mono text-slate-300">+/-</span> buttons · Select a single district to open its elimination Sankey
-          </p>
-        </div>
+      {/* Row 1: Title */}
+      <div className="flex items-center gap-2 flex-wrap">
+        <h4 className="text-xs font-semibold text-white tracking-wide">
+          Preference Distribution Matrix
+        </h4>
+        <span className="text-[11px] text-slate-400 font-mono truncate">
+          · {scopeTitle}
+        </span>
+        {overrideCount > 0 && (
+          <span className="text-[11px] font-mono text-amber-300">
+            · {overrideCount} custom {overrideCount === 1 ? 'flow' : 'flows'}
+          </span>
+        )}
+      </div>
 
-        <div className="flex items-center gap-2 shrink-0 self-start sm:self-auto">
-          {overrideCount > 0 && onResetAllTransfers && (
-            <button
-              type="button"
-              id="btn-reset-matrix-flows"
-              onClick={onResetAllTransfers}
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-medium text-slate-300 hover:text-white bg-white/5 hover:bg-white/10 border border-white/10 rounded-lg transition-colors cursor-pointer whitespace-nowrap"
-              title="Reset all custom preference transfer rates for this scope"
-            >
-              <RotateCcw size={11} />
-              <span>Reset Flows</span>
-            </button>
-          )}
+      {/* Row 2: Notes & Instructions (separate row from buttons) */}
+      <div className="flex flex-col gap-2">
+        <p className="text-[11px] text-slate-400 leading-relaxed">
+          Drag any cell or bar segment vertically (<span className="text-amber-400 font-bold">▲▼</span>) or use <span className="font-mono text-slate-300">+/-</span> buttons (<span className="font-mono text-slate-300">Shift + +/-</span> for 0.1% step).
+        </p>
 
-          {/* Grid View | Bar View Toggle */}
-          <div
-            role="group"
-            aria-label="Preference matrix display mode"
-            className="flex items-center gap-1 p-0.5 bg-black/40 border border-white/10 rounded-lg"
-          >
-            <button
-              type="button"
-              id="btn-matrix-mode-grid"
-              onClick={() => setViewMode('grid')}
-              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-[11px] font-semibold transition-colors cursor-pointer whitespace-nowrap ${
-                viewMode === 'grid'
-                  ? 'bg-amber-500/20 text-amber-300 border border-amber-500/35'
-                  : 'text-slate-400 hover:text-white border border-transparent'
-              }`}
-            >
-              <Table size={12} />
-              <span>Grid View</span>
-            </button>
-            <button
-              type="button"
-              id="btn-matrix-mode-bar"
-              onClick={() => setViewMode('bar')}
-              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-[11px] font-semibold transition-colors cursor-pointer whitespace-nowrap ${
-                viewMode === 'bar'
-                  ? 'bg-amber-500/20 text-amber-300 border border-amber-500/35'
-                  : 'text-slate-400 hover:text-white border border-transparent'
-              }`}
-            >
-              <SlidersHorizontal size={12} />
-              <span>Bar View</span>
-            </button>
-          </div>
+        <div className="flex items-start gap-2 px-3 py-2 rounded-lg bg-blue-500/10 border border-blue-500/20 text-blue-200 text-[11px] leading-snug">
+          <Info size={13} className="shrink-0 mt-0.5 text-blue-400" />
+          <span>
+            Select a single district on the map or electorate list to show its interactive elimination Sankey diagram.
+          </span>
         </div>
       </div>
 
-      {/* Compact Data Source Legend */}
-      <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-lg bg-black/30 border border-white/10 text-[10.5px]">
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-slate-400">
-          <span className="inline-flex items-center gap-1.5 text-slate-300 font-medium">
-            <Database size={11} className="text-slate-400" />
-            Provenance:
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <span className="w-2 h-2 rounded-full bg-slate-400" />
-            <span>Model Avg ({modelCount})</span>
-          </span>
-          <span className="inline-flex items-center gap-1.5 text-purple-200">
-            <span className="w-2 h-2 rounded-full bg-purple-400" />
-            <span>AEC Benchmark ({aecCount})</span>
-          </span>
-          <span className="inline-flex items-center gap-1.5 text-amber-200">
-            <span className="w-2 h-2 rounded-full bg-amber-400" />
-            <span>User Override ({overrideCount})</span>
-          </span>
+      {/* Row 3: Action Buttons (Grid View | Bar View Toggle + Reset Flows) */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div
+          role="group"
+          aria-label="Preference matrix display mode"
+          className="flex items-center gap-1 p-0.5 bg-black/40 border border-white/10 rounded-lg"
+        >
+          <button
+            type="button"
+            id="btn-matrix-mode-grid"
+            onClick={() => setViewMode('grid')}
+            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-[11px] font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+              viewMode === 'grid'
+                ? 'bg-amber-500/20 text-amber-300 border border-amber-500/35'
+                : 'text-slate-400 hover:text-white border border-transparent'
+            }`}
+          >
+            <Table size={12} />
+            <span>Grid View</span>
+          </button>
+          <button
+            type="button"
+            id="btn-matrix-mode-bar"
+            onClick={() => setViewMode('bar')}
+            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-[11px] font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+              viewMode === 'bar'
+                ? 'bg-amber-500/20 text-amber-300 border border-amber-500/35'
+                : 'text-slate-400 hover:text-white border border-transparent'
+            }`}
+          >
+            <SlidersHorizontal size={12} />
+            <span>Bar View</span>
+          </button>
         </div>
-        <span className="text-[10px] font-mono text-slate-500 whitespace-nowrap">
-          Shift + +/- for 0.1% step
+
+        {overrideCount > 0 && onResetAllTransfers && (
+          <button
+            type="button"
+            id="btn-reset-matrix-flows"
+            onClick={onResetAllTransfers}
+            className="inline-flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-medium text-slate-300 hover:text-white bg-white/5 hover:bg-white/10 border border-white/10 rounded-lg transition-colors cursor-pointer whitespace-nowrap"
+            title="Reset all custom preference transfer rates for this scope"
+          >
+            <RotateCcw size={11} />
+            <span>Reset Flows</span>
+          </button>
+        )}
+      </div>
+
+      {/* Compact Data Source Legend */}
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 px-3 py-2 rounded-lg bg-black/30 border border-white/10 text-[10.5px] text-slate-400">
+        <span className="inline-flex items-center gap-1.5 text-slate-300 font-medium">
+          <Database size={11} className="text-slate-400" />
+          Provenance:
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <span className="w-2 h-2 rounded-full bg-slate-400" />
+          <span>Model Avg ({modelCount})</span>
+        </span>
+        <span className="inline-flex items-center gap-1.5 text-purple-200">
+          <span className="w-2 h-2 rounded-full bg-purple-400" />
+          <span>AEC Benchmark ({aecCount})</span>
+        </span>
+        <span className="inline-flex items-center gap-1.5 text-amber-200">
+          <span className="w-2 h-2 rounded-full bg-amber-400" />
+          <span>User Override ({overrideCount})</span>
         </span>
       </div>
 
@@ -710,7 +712,7 @@ export const PreferenceDistributionMatrix: React.FC<PreferenceDistributionMatrix
 
       {/* MODE 2: BAR VIEW (Segmented Party-Colored Row Bars) */}
       {viewMode === 'bar' && (
-        <div className="flex flex-col gap-3">
+        <div className="flex flex-col gap-2">
           {PARTIES_LIST.map((fromParty) => {
             const recipientParties = PARTIES_LIST.filter((p) => p !== fromParty);
             const rowValues = getRowValues(fromParty);
@@ -721,19 +723,19 @@ export const PreferenceDistributionMatrix: React.FC<PreferenceDistributionMatrix
             return (
               <div
                 key={fromParty}
-                className="flex flex-col gap-1.5 bg-[#0D1117] border border-white/10 rounded-xl p-2.5"
+                className="flex flex-col gap-1 bg-[#0D1117] border border-white/10 rounded-xl p-2"
               >
                 {/* Excluded Party Row Header */}
                 <div className="flex items-center justify-between gap-2 px-0.5">
                   <div className="flex items-center gap-2 min-w-0">
                     <span
-                      className="w-2.5 h-2.5 rounded-full shrink-0"
+                      className="w-2 h-2 rounded-full shrink-0"
                       style={{ backgroundColor: getPartyColor(fromParty) }}
                     />
-                    <span className="text-xs font-semibold text-white truncate">
+                    <span className="text-[11px] font-semibold text-white truncate">
                       From {getPartyLabel(fromParty)}
                     </span>
-                    <span className="text-[10.5px] font-mono text-slate-400">
+                    <span className="text-[10px] font-mono text-slate-400">
                       ({getPartyCode(fromParty)}) → 100%
                     </span>
                     {rowHasOverride && (
@@ -747,7 +749,7 @@ export const PreferenceDistributionMatrix: React.FC<PreferenceDistributionMatrix
                     <button
                       type="button"
                       onClick={() => onResetTransferRow(fromParty)}
-                      className="inline-flex items-center gap-1 text-[10.5px] font-medium text-amber-300 hover:text-white bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/25 px-2 py-0.5 rounded transition-colors cursor-pointer whitespace-nowrap"
+                      className="inline-flex items-center gap-1 text-[10px] font-medium text-amber-300 hover:text-white bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/25 px-1.5 py-0.5 rounded transition-colors cursor-pointer whitespace-nowrap"
                       title={`Reset ${getPartyLabel(fromParty)} preference row to baseline`}
                     >
                       <RotateCcw size={10} />
@@ -758,7 +760,7 @@ export const PreferenceDistributionMatrix: React.FC<PreferenceDistributionMatrix
 
                 {/* Segmented Row Flow Bar */}
                 <div className="w-full overflow-x-auto pb-0.5 scrollbar-thin">
-                  <div className="h-18 min-w-[420px] w-full bg-white/5 rounded-lg overflow-hidden flex border border-white/10 select-none touch-pan-x">
+                  <div className="h-10 min-w-[420px] w-full bg-white/5 rounded-lg overflow-hidden flex border border-white/10 select-none touch-pan-x">
                     {recipientParties.map((toParty) => {
                       const pct = rowValues[toParty] || 0;
                       const cellInfo = getCellProvenance(fromParty, toParty);
@@ -774,7 +776,7 @@ export const PreferenceDistributionMatrix: React.FC<PreferenceDistributionMatrix
                           onTouchStart={(e) => startTouchDrag(e, fromParty, toParty, true)}
                           style={{
                             flex: `${flexBasis} 1 0%`,
-                            minWidth: '72px',
+                            minWidth: '78px',
                             backgroundColor: getPartyColor(toParty),
                           }}
                           title={`${getPartyLabel(fromParty)} → ${getPartyLabel(
@@ -782,61 +784,26 @@ export const PreferenceDistributionMatrix: React.FC<PreferenceDistributionMatrix
                           )}: ${pct.toFixed(1)}% (Base: ${cellInfo.baselineVal.toFixed(
                             1
                           )}%). Drag vertically or use +/- buttons.`}
-                          className={`h-full relative flex flex-col items-center justify-between py-1 px-1.5 text-white font-sans cursor-ns-resize group overflow-hidden border-r border-black/25 last:border-r-0 transition-all duration-75 ${
+                          className={`h-full relative flex flex-col items-center justify-between py-1 px-1 text-white font-sans cursor-ns-resize group overflow-hidden border-r border-black/25 last:border-r-0 transition-all duration-75 ${
                             isDraggingThis
                               ? 'ring-2 ring-white z-10 brightness-110'
                               : 'hover:brightness-105'
                           }`}
                         >
-                          {/* Top Row: Recipient Code + Step Up (+) */}
-                          <div className="w-full flex items-center justify-between gap-1 opacity-85 group-hover:opacity-100">
-                            <span className="text-[10px] font-bold font-mono tracking-tight truncate">
+                          {/* Top Line: Recipient Code & Optional Override Baseline */}
+                          <div className="w-full flex items-center justify-between gap-1 px-0.5 leading-none pointer-events-none">
+                            <span className="text-[9px] font-bold font-mono tracking-tight truncate opacity-90">
                               {getPartyCode(toParty)}
                             </span>
-                            <button
-                              type="button"
-                              onMouseDown={(e) => e.stopPropagation()}
-                              onTouchStart={(e) => e.stopPropagation()}
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                handleStepCell(
-                                  fromParty,
-                                  toParty,
-                                  e.shiftKey ? 0.1 : 0.5
-                                );
-                              }}
-                              className="p-0.5 rounded bg-black/25 hover:bg-black/45 text-white transition-colors cursor-pointer"
-                              title={`Increase ${getPartyLabel(fromParty)} → ${getPartyLabel(
-                                toParty
-                              )} (+0.5%, Shift +0.1%)`}
-                              aria-label={`Increase ${getPartyLabel(fromParty)} to ${getPartyLabel(
-                                toParty
-                              )}`}
-                            >
-                              <Plus size={10} />
-                            </button>
+                            {cellInfo.isOverridden && (
+                              <span className="text-[8px] font-mono tabular-nums text-amber-200/90 shrink-0">
+                                B:{cellInfo.baselineVal.toFixed(0)}%
+                              </span>
+                            )}
                           </div>
 
-                          {/* Center: Transfer Percentage */}
-                          <div className="flex flex-col items-center justify-center my-auto pointer-events-none">
-                            <span
-                              className={`px-1.5 py-0.5 rounded text-[11px] font-mono tabular-nums font-bold leading-none ${
-                                cellInfo.isOverridden
-                                  ? 'bg-black/55 text-amber-300 ring-1 ring-amber-400/70'
-                                  : 'bg-black/35 text-white'
-                              }`}
-                            >
-                              {pct.toFixed(1)}%
-                            </span>
-                          </div>
-
-                          {/* Bottom Row: Base or Recipient Label + Step Down (-) */}
-                          <div className="w-full flex items-center justify-between gap-1 opacity-85 group-hover:opacity-100">
-                            <span className="text-[8.5px] font-mono tabular-nums text-white/80 truncate">
-                              {cellInfo.isOverridden
-                                ? `B:${cellInfo.baselineVal.toFixed(0)}%`
-                                : getPartyLabel(toParty)}
-                            </span>
+                          {/* Bottom Line: [-] Percentage [+] */}
+                          <div className="w-full flex items-center justify-between gap-0.5">
                             <button
                               type="button"
                               onMouseDown={(e) => e.stopPropagation()}
@@ -849,7 +816,7 @@ export const PreferenceDistributionMatrix: React.FC<PreferenceDistributionMatrix
                                   e.shiftKey ? -0.1 : -0.5
                                 );
                               }}
-                              className="p-0.5 rounded bg-black/25 hover:bg-black/45 text-white transition-colors cursor-pointer"
+                              className="w-4 h-4 rounded bg-black/25 hover:bg-black/50 text-white flex items-center justify-center transition-colors cursor-pointer shrink-0"
                               title={`Decrease ${getPartyLabel(fromParty)} → ${getPartyLabel(
                                 toParty
                               )} (-0.5%, Shift -0.1%)`}
@@ -857,13 +824,46 @@ export const PreferenceDistributionMatrix: React.FC<PreferenceDistributionMatrix
                                 toParty
                               )}`}
                             >
-                              <Minus size={10} />
+                              <Minus size={9} />
+                            </button>
+
+                            <span
+                              className={`px-1 py-0.5 rounded text-[10.5px] font-mono tabular-nums font-bold leading-none pointer-events-none ${
+                                cellInfo.isOverridden
+                                  ? 'bg-black/55 text-amber-300 ring-1 ring-amber-400/70'
+                                  : 'bg-black/35 text-white'
+                              }`}
+                            >
+                              {pct.toFixed(1)}%
+                            </span>
+
+                            <button
+                              type="button"
+                              onMouseDown={(e) => e.stopPropagation()}
+                              onTouchStart={(e) => e.stopPropagation()}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleStepCell(
+                                  fromParty,
+                                  toParty,
+                                  e.shiftKey ? 0.1 : 0.5
+                                );
+                              }}
+                              className="w-4 h-4 rounded bg-black/25 hover:bg-black/50 text-white flex items-center justify-center transition-colors cursor-pointer shrink-0"
+                              title={`Increase ${getPartyLabel(fromParty)} → ${getPartyLabel(
+                                toParty
+                              )} (+0.5%, Shift +0.1%)`}
+                              aria-label={`Increase ${getPartyLabel(fromParty)} to ${getPartyLabel(
+                                toParty
+                              )}`}
+                            >
+                              <Plus size={9} />
                             </button>
                           </div>
 
                           {isDraggingThis && (
                             <div className="absolute inset-0 bg-white/10 pointer-events-none flex items-center justify-center">
-                              <MoveVertical size={18} className="text-white animate-bounce" />
+                              <MoveVertical size={15} className="text-white animate-bounce" />
                             </div>
                           )}
                         </div>
