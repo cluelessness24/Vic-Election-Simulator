@@ -439,6 +439,773 @@ export function parseVecDistrictHtml(
   };
 }
 
+export interface LiveVecVotingCentreCandidate {
+  label: string;
+  partyName: string;
+  partyCode: PartyCode;
+  votes: number;
+  pct: number;
+}
+
+export type VotingCentreCategory = 'ordinary' | 'early' | 'declaration';
+
+export interface LiveVecVotingCentreRow {
+  name: string;
+  category: VotingCentreCategory;
+  formalVotes: number;
+  informalVotes: number;
+  totalVotes: number;
+  candidates: LiveVecVotingCentreCandidate[];
+  twoCandidatePreferred: LiveVecVotingCentreCandidate[];
+  leadingParty: PartyCode | null;
+}
+
+export interface LiveVecDistrictVotingCentresData {
+  seatId: string;
+  districtName: string;
+  sourceUrl: string;
+  fetchedAt: string;
+  vecLastUpdated: string;
+  usedProxy: boolean;
+  centres: LiveVecVotingCentreRow[];
+}
+
+const votingCentreMemoryCache = new Map<string, LiveVecDistrictVotingCentresData>();
+
+function normalizeVotingCentreKey(name: string): string {
+  return name
+    .trim()
+    .toLowerCase()
+    .replace(/\s+/g, ' ');
+}
+
+function resolveCandidatePartyFromKnownList(
+  headerLabel: string,
+  knownCandidates: LiveVecCandidateRow[]
+): { partyName: string; partyCode: PartyCode } {
+  const cleanHeader = headerLabel.replace(/\s+/g, ' ').trim();
+  const parenMatch = cleanHeader.match(/\(([^)]+)\)\s*$/);
+  if (parenMatch) {
+    const pName = parenMatch[1].trim();
+    return {
+      partyName: pName,
+      partyCode: mapVecPartyToPartyCode(pName),
+    };
+  }
+
+  const lower = cleanHeader.toLowerCase();
+  const matched = knownCandidates.find((c) => {
+    const cLower = c.candidate.toLowerCase();
+    return (
+      cLower === lower ||
+      lower.includes(cLower) ||
+      cLower.includes(lower) ||
+      (c.partyName && lower.includes(c.partyName.toLowerCase()))
+    );
+  });
+  if (matched) {
+    return {
+      partyName: matched.partyName,
+      partyCode: matched.partyCode,
+    };
+  }
+
+  const fallbackCode = mapVecPartyToPartyCode(cleanHeader);
+  return {
+    partyName: fallbackCode === 'IND' ? 'Independent / Other' : cleanHeader,
+    partyCode: fallbackCode,
+  };
+}
+
+export function findVotingCentreLinksInDistrictHtml(
+  html: string,
+  baseUrl: string
+): { fpUrl: string | null; tcpUrl: string | null } {
+  const doc = parseHtmlDocument(html);
+  let fpUrl: string | null = null;
+  let tcpUrl: string | null = null;
+
+  const fpEl = doc.querySelector<HTMLAnchorElement>('a#FPVResultsLink[href]');
+  if (fpEl) {
+    try {
+      const resolved = new URL(fpEl.getAttribute('href') || '', baseUrl).toString();
+      if (resolved.startsWith(ALLOWED_VEC_PREFIX)) {
+        fpUrl = resolved;
+      }
+    } catch {
+      // Ignore malformed href
+    }
+  }
+
+  const anchors = Array.from(doc.querySelectorAll<HTMLAnchorElement>('a[href]'));
+  for (const anchor of anchors) {
+    const href = (anchor.getAttribute('href') || '').trim();
+    if (!href) continue;
+    const text = (anchor.textContent || '').trim().toLowerCase();
+    const hrefLower = href.toLowerCase();
+
+    const looksLikeVotingCentre =
+      hrefLower.includes('voting-centre') ||
+      hrefLower.includes('voting_centre') ||
+      hrefLower.includes('votingcentre') ||
+      hrefLower.includes('results-by-voting') ||
+      text.includes('voting centre') ||
+      text.includes('by booth');
+
+    if (!looksLikeVotingCentre) continue;
+
+    let resolved: string;
+    try {
+      resolved = new URL(href, baseUrl).toString();
+    } catch {
+      continue;
+    }
+    if (!resolved.startsWith(ALLOWED_VEC_PREFIX)) continue;
+
+    const is2cpLink =
+      hrefLower.includes('2cp') ||
+      text.includes('2cp') ||
+      text.includes('two candidate') ||
+      text.includes('two-candidate');
+
+    if (is2cpLink) {
+      if (!tcpUrl) tcpUrl = resolved;
+    } else if (!fpUrl) {
+      fpUrl = resolved;
+    }
+  }
+
+  return { fpUrl, tcpUrl };
+}
+
+export function findVotingCentreLinkInDistrictHtml(
+  html: string,
+  baseUrl: string
+): string | null {
+  const { fpUrl, tcpUrl } = findVotingCentreLinksInDistrictHtml(html, baseUrl);
+  return fpUrl || tcpUrl;
+}
+
+function getSectionContextForTable(table: HTMLTableElement): '2cp' | 'fp' | 'unknown' {
+  // Check nearest preceding headings or section attributes
+  const sectionAttrEl = table.closest('[data-results-section]');
+  if (sectionAttrEl) {
+    const attr = (sectionAttrEl.getAttribute('data-results-section') || '').toLowerCase();
+    if (attr.includes('two-candidate') || attr.includes('2cp')) return '2cp';
+    if (attr.includes('first-preference') || attr.includes('primary')) return 'fp';
+  }
+
+  const allHeadings = Array.from(table.ownerDocument.querySelectorAll('h1, h2, h3, h4, caption'));
+  let lastHeadingText = '';
+  for (const h of allHeadings) {
+    if (h.compareDocumentPosition(table) & Node.DOCUMENT_POSITION_FOLLOWING) {
+      const txt = (h.textContent || '').toLowerCase();
+      if (txt.trim()) lastHeadingText = txt;
+    } else {
+      break;
+    }
+  }
+
+  if (
+    lastHeadingText.includes('two-candidate') ||
+    lastHeadingText.includes('two candidate') ||
+    lastHeadingText.includes('2cp')
+  ) {
+    return '2cp';
+  }
+  if (
+    lastHeadingText.includes('first preference') ||
+    lastHeadingText.includes('first-preference') ||
+    lastHeadingText.includes('primary')
+  ) {
+    return 'fp';
+  }
+
+  const pageTitle = (table.ownerDocument.querySelector('h1, title')?.textContent || '').toLowerCase();
+  if (pageTitle.includes('2cp') || pageTitle.includes('two candidate')) {
+    return '2cp';
+  }
+
+  return 'unknown';
+}
+
+interface ExpandedHeaderCol {
+  label: string;
+  subLabel: string;
+  candidateName?: string;
+  partyNameFromHeader?: string;
+  isVotingCentreCol: boolean;
+}
+
+function extractSingleHeaderCellMeta(cell: Element): ExpandedHeaderCol {
+  const anchorEl = cell.querySelector('a');
+  const divEl = cell.querySelector('div');
+  const aText = (anchorEl?.textContent || '').replace(/\s+/g, ' ').trim();
+  const divText = (divEl?.textContent || '').replace(/\s+/g, ' ').trim();
+  const fullLabel = (cell.textContent || '').replace(/\s+/g, ' ').trim();
+  const labelLower = fullLabel.toLowerCase();
+
+  const hasVotingCentreAnchor = Boolean(cell.querySelector('a[name="votingCentre"]'));
+  const isVotingCentreCol =
+    hasVotingCentreAnchor ||
+    labelLower.includes('voting centre') ||
+    labelLower.includes('voting location') ||
+    labelLower.includes('polling') ||
+    labelLower.includes('booth') ||
+    labelLower === 'centre' ||
+    labelLower === 'location';
+
+  return {
+    label: fullLabel,
+    subLabel: '',
+    candidateName: aText || undefined,
+    partyNameFromHeader: divText || undefined,
+    isVotingCentreCol,
+  };
+}
+
+function extractExpandedHeaders(table: HTMLTableElement): ExpandedHeaderCol[] {
+  const headerRows = Array.from(table.querySelectorAll('thead tr'));
+  if (headerRows.length === 0) return [];
+
+  if (headerRows.length === 1) {
+    return Array.from(headerRows[0].querySelectorAll('th, td')).map(extractSingleHeaderCellMeta);
+  }
+
+  // Handle 2-row thead (e.g., Candidate header with colspan=2 over Votes / %)
+  const topCells = Array.from(headerRows[0].querySelectorAll('th, td'));
+  const subCells = Array.from(headerRows[1].querySelectorAll('th, td'));
+  const expanded: ExpandedHeaderCol[] = [];
+  let subIdx = 0;
+
+  topCells.forEach((cell) => {
+    const colspan = Math.max(1, Number.parseInt(cell.getAttribute('colspan') || '1', 10) || 1);
+    const rowspan = Math.max(1, Number.parseInt(cell.getAttribute('rowspan') || '1', 10) || 1);
+    const meta = extractSingleHeaderCellMeta(cell);
+
+    if (rowspan > 1) {
+      for (let i = 0; i < colspan; i++) {
+        expanded.push({ ...meta, subLabel: '' });
+      }
+    } else {
+      for (let i = 0; i < colspan; i++) {
+        const subText = (subCells[subIdx]?.textContent || '').replace(/\s+/g, ' ').trim();
+        subIdx++;
+        expanded.push({ ...meta, subLabel: subText });
+      }
+    }
+  });
+
+  return expanded;
+}
+
+function isSummaryOrTotalCentreName(name: string): boolean {
+  const lower = name.trim().toLowerCase();
+  return (
+    !lower ||
+    lower === 'total' ||
+    lower === 'totals' ||
+    lower === 'district total' ||
+    lower === 'grand total' ||
+    lower.startsWith('total ') ||
+    lower.endsWith(' total') ||
+    lower.endsWith(' totals') ||
+    lower.startsWith('percentage of ')
+  );
+}
+
+function tableHasVecVotingCentreRows(table: HTMLTableElement): boolean {
+  const rows = Array.from(table.querySelectorAll('tbody tr'));
+  return rows.some((tr) => {
+    const firstCellText = (tr.querySelector('th, td')?.textContent || '')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .toLowerCase();
+    return (
+      firstCellText === 'total first preference votes' ||
+      firstCellText === 'total two candidate preferred votes' ||
+      firstCellText === 'ordinary votes' ||
+      firstCellText === 'early voting centres' ||
+      firstCellText === 'declaration votes'
+    );
+  });
+}
+
+function resolveWideHeaderCandidateAndParty(
+  header: ExpandedHeaderCol,
+  knownCandidates: LiveVecCandidateRow[]
+): { candidateLabel: string; partyName: string; partyCode: PartyCode } {
+  const aText = (header.candidateName || '').trim();
+  const divText = (header.partyNameFromHeader || '').trim();
+
+  if (aText) {
+    // Handle edge case where VEC splits a multi-line candidate name across <a> and <div>
+    // (e.g., "ADIN" in <a> and "JAMES, Fiona" in <div>)
+    const combinedName = divText ? `${aText} ${divText}` : aText;
+    const combinedMatch = knownCandidates.find((c) => {
+      const cLower = c.candidate.toLowerCase();
+      return (
+        cLower === combinedName.toLowerCase() ||
+        (divText && cLower.includes(aText.toLowerCase()) && cLower.includes(divText.toLowerCase()))
+      );
+    });
+    if (combinedMatch && divText && divText.includes(',')) {
+      return {
+        candidateLabel: combinedMatch.candidate,
+        partyName: combinedMatch.partyName,
+        partyCode: combinedMatch.partyCode,
+      };
+    }
+
+    if (divText) {
+      return {
+        candidateLabel: aText,
+        partyName: divText,
+        partyCode: mapVecPartyToPartyCode(divText),
+      };
+    }
+
+    const byAnchor = resolveCandidatePartyFromKnownList(aText, knownCandidates);
+    return {
+      candidateLabel: aText,
+      partyName: byAnchor.partyName,
+      partyCode: byAnchor.partyCode,
+    };
+  }
+
+  const cleanLbl = header.label.replace(/\s*\([^)]+\)\s*$/, '').trim() || header.label;
+  const partyInfo = resolveCandidatePartyFromKnownList(header.label, knownCandidates);
+  return {
+    candidateLabel: cleanLbl,
+    partyName: partyInfo.partyName,
+    partyCode: partyInfo.partyCode,
+  };
+}
+
+export function parseVecVotingCentresHtml(
+  html: string,
+  electorate: Electorate,
+  sourceUrl: string,
+  districtSeatFallback?: LiveVecSeatData
+): LiveVecDistrictVotingCentresData {
+  const doc = parseHtmlDocument(html);
+  const knownCandidates = districtSeatFallback?.candidates || [];
+
+  let vecLastUpdated = '';
+  const paragraphs = Array.from(doc.querySelectorAll('p'));
+  for (const p of paragraphs) {
+    const text = (p.textContent || '').trim();
+    if (text.startsWith('Last updated:')) {
+      vecLastUpdated = text.replace(/^Last updated:\s*/i, '').trim();
+      break;
+    }
+  }
+
+  const inferCategoryFromName = (name: string): VotingCentreCategory => {
+    const lower = name.toLowerCase();
+    if (
+      lower.includes('evc') ||
+      lower.includes('mevc') ||
+      lower.includes('early')
+    ) {
+      return 'early';
+    }
+    if (
+      lower.includes('absent') ||
+      lower.includes('postal') ||
+      lower.includes('provisional') ||
+      lower.includes('marked as voted') ||
+      lower.includes('declaration')
+    ) {
+      return 'declaration';
+    }
+    return 'ordinary';
+  };
+
+  const centreMap = new Map<string, LiveVecVotingCentreRow>();
+  const ensureCentre = (
+    rawName: string,
+    explicitCategory?: VotingCentreCategory
+  ): LiveVecVotingCentreRow => {
+    const cleanName = rawName.replace(/\s+/g, ' ').trim();
+    const key = normalizeVotingCentreKey(cleanName);
+    const existing = centreMap.get(key);
+    if (existing) {
+      if (explicitCategory) existing.category = explicitCategory;
+      return existing;
+    }
+    const created: LiveVecVotingCentreRow = {
+      name: cleanName,
+      category: explicitCategory || inferCategoryFromName(cleanName),
+      formalVotes: 0,
+      informalVotes: 0,
+      totalVotes: 0,
+      candidates: [],
+      twoCandidatePreferred: [],
+      leadingParty: null,
+    };
+    centreMap.set(key, created);
+    return created;
+  };
+
+  const tables = Array.from(doc.querySelectorAll<HTMLTableElement>('table'));
+
+  for (const table of tables) {
+    const headers = extractExpandedHeaders(table);
+    if (headers.length < 2) continue;
+
+    const sectionKind = getSectionContextForTable(table);
+
+    // Format A: Wide Voting Centre matrix table (first column is voting centre / location / booth
+    // or VEC's js-responsive-table with empty first th / a[name="votingCentre"])
+    const isWideCentreTable =
+      headers[0].isVotingCentreCol ||
+      (headers[0].label === '' &&
+        (table.classList.contains('js-responsive-table') || tableHasVecVotingCentreRows(table))) ||
+      tableHasVecVotingCentreRows(table);
+
+    if (isWideCentreTable) {
+      let formalColIdx = -1;
+      let informalColIdx = -1;
+      let totalColIdx = -1;
+
+      interface CandColGroup {
+        header: ExpandedHeaderCol;
+        votesIdx: number;
+        pctIdx: number;
+      }
+      const candGroups: CandColGroup[] = [];
+
+      for (let i = 1; i < headers.length; i++) {
+        const hdr = headers[i];
+        const lbl = hdr.candidateName || hdr.label;
+        const lblLower = lbl.toLowerCase();
+        const fullLower = hdr.label.toLowerCase();
+        const subLower = hdr.subLabel.toLowerCase();
+
+        if (!fullLower) continue;
+
+        if (
+          lblLower.includes('miss-sort') ||
+          lblLower.includes('miss sort') ||
+          lblLower.includes('mis-sort') ||
+          lblLower.includes('missort')
+        ) {
+          continue;
+        }
+        if (lblLower.includes('informal') && !subLower.includes('%') && !lblLower.includes('%')) {
+          informalColIdx = i;
+          continue;
+        }
+        if (
+          lblLower.includes('formal') &&
+          !lblLower.includes('informal') &&
+          !subLower.includes('%') &&
+          !lblLower.includes('%')
+        ) {
+          formalColIdx = i;
+          continue;
+        }
+        if (
+          (lblLower === 'total' ||
+            lblLower.includes('total votes') ||
+            lblLower.includes('votes polled')) &&
+          !subLower.includes('%') &&
+          !lblLower.includes('%')
+        ) {
+          totalColIdx = i;
+          continue;
+        }
+        if (lblLower === '%' || lblLower === 'pct' || lblLower === 'percentage') {
+          if (candGroups.length > 0 && candGroups[candGroups.length - 1].pctIdx === -1) {
+            candGroups[candGroups.length - 1].pctIdx = i;
+          }
+          continue;
+        }
+
+        if (subLower.includes('%')) {
+          const existing = candGroups.find(
+            (g) => g.header.label === hdr.label && g.pctIdx === -1
+          );
+          if (existing) {
+            existing.pctIdx = i;
+          }
+          continue;
+        }
+
+        const existing = candGroups.find(
+          (g) => g.header.label === hdr.label && g.votesIdx === -1
+        );
+        if (existing) {
+          existing.votesIdx = i;
+        } else {
+          candGroups.push({ header: hdr, votesIdx: i, pctIdx: -1 });
+        }
+      }
+
+      if (candGroups.length === 0) continue;
+
+      const treatAs2cp =
+        sectionKind === '2cp' || (sectionKind === 'unknown' && candGroups.length === 2);
+
+      let currentCategory: VotingCentreCategory | undefined;
+
+      table.querySelectorAll('tbody tr').forEach((tr) => {
+        const cells = Array.from(tr.querySelectorAll('th, td'));
+        if (cells.length < 2) return;
+
+        const firstText = (cells[0]?.textContent || '').replace(/\s+/g, ' ').trim();
+        const firstTextLower = firstText.toLowerCase();
+
+        // Update active section category on divider rows (e.g. "Ordinary votes", "Early voting centres", "Declaration votes")
+        const hasAnyDataCell = cells
+          .slice(1)
+          .some((cell) => (cell.textContent || '').trim() !== '');
+        if (!hasAnyDataCell) {
+          if (firstTextLower.includes('ordinary')) currentCategory = 'ordinary';
+          else if (firstTextLower.includes('early')) currentCategory = 'early';
+          else if (firstTextLower.includes('declaration')) currentCategory = 'declaration';
+          return;
+        }
+
+        const centreName = firstText;
+        if (isSummaryOrTotalCentreName(centreName)) return;
+
+        const row = ensureCentre(centreName, currentCategory);
+
+        const items: LiveVecVotingCentreCandidate[] = candGroups.map((g) => {
+          const votes = g.votesIdx >= 0 ? parseIntSafe(cells[g.votesIdx]?.textContent || '0') : 0;
+          const pct = g.pctIdx >= 0 ? parsePctSafe(cells[g.pctIdx]?.textContent || '0%') : 0;
+          const resolved = resolveWideHeaderCandidateAndParty(g.header, knownCandidates);
+          return {
+            label: resolved.candidateLabel,
+            partyName: resolved.partyName,
+            partyCode: resolved.partyCode,
+            votes,
+            pct,
+          };
+        });
+
+        const sumVotes = items.reduce((s, item) => s + item.votes, 0);
+        const formalFromCol =
+          formalColIdx >= 0 ? parseIntSafe(cells[formalColIdx]?.textContent || '0') : 0;
+        const informalFromCol =
+          informalColIdx >= 0 ? parseIntSafe(cells[informalColIdx]?.textContent || '0') : 0;
+        const totalFromCol =
+          totalColIdx >= 0 ? parseIntSafe(cells[totalColIdx]?.textContent || '0') : 0;
+
+        const denom = formalFromCol > 0 ? formalFromCol : sumVotes;
+        const normalizedItems = items.map((item) => ({
+          ...item,
+          pct:
+            item.pct > 0
+              ? Number(item.pct.toFixed(2))
+              : denom > 0
+              ? Number(((item.votes / denom) * 100).toFixed(2))
+              : 0,
+        }));
+
+        if (treatAs2cp) {
+          row.twoCandidatePreferred = normalizedItems.sort((a, b) => b.votes - a.votes);
+          if (row.formalVotes === 0 && denom > 0) row.formalVotes = denom;
+          if (row.informalVotes === 0 && informalFromCol > 0) row.informalVotes = informalFromCol;
+          if (row.totalVotes === 0) {
+            row.totalVotes = totalFromCol > 0 ? totalFromCol : denom + informalFromCol;
+          }
+        } else {
+          row.candidates = normalizedItems.sort((a, b) => b.votes - a.votes);
+          row.formalVotes = formalFromCol > 0 ? formalFromCol : sumVotes;
+          row.informalVotes = informalFromCol;
+          row.totalVotes =
+            totalFromCol > 0 ? totalFromCol : row.formalVotes + row.informalVotes;
+        }
+      });
+      continue;
+    }
+
+    // Format B: Per-voting-centre candidate/party breakdown table under a centre subheading
+    const hasCandidateCol = headers.some((h) => h.label.toLowerCase().includes('candidate'));
+    const hasPartyCol = headers.some((h) => h.label.toLowerCase().includes('party'));
+    if (hasCandidateCol && hasPartyCol) {
+      const headings = Array.from(doc.querySelectorAll('h2, h3, h4, caption'));
+      let centreHeading = '';
+      for (const h of headings) {
+        if (h.compareDocumentPosition(table) & Node.DOCUMENT_POSITION_FOLLOWING) {
+          centreHeading = (h.textContent || '').replace(/\s+/g, ' ').trim();
+        } else {
+          break;
+        }
+      }
+      const lowerHeading = centreHeading.toLowerCase();
+      if (
+        centreHeading &&
+        !lowerHeading.includes('first preference') &&
+        !lowerHeading.includes('two-candidate') &&
+        !lowerHeading.includes('two candidate') &&
+        !lowerHeading.includes('summary') &&
+        !isSummaryOrTotalCentreName(centreHeading)
+      ) {
+        const parsedRows = extractTableRows(table);
+        if (parsedRows.length > 0) {
+          const row = ensureCentre(centreHeading);
+          const mapped: LiveVecVotingCentreCandidate[] = parsedRows.map((r) => ({
+            label: r.candidate || r.partyName,
+            partyName: r.partyName,
+            partyCode: r.partyCode,
+            votes: r.votes,
+            pct: r.pct,
+          }));
+          const sumVotes = mapped.reduce((s, c) => s + c.votes, 0);
+          if (sectionKind === '2cp' || mapped.length === 2) {
+            row.twoCandidatePreferred = mapped.sort((a, b) => b.votes - a.votes);
+          } else {
+            row.candidates = mapped.sort((a, b) => b.votes - a.votes);
+            row.formalVotes = Math.max(row.formalVotes, sumVotes);
+            row.totalVotes = Math.max(row.totalVotes, sumVotes);
+          }
+        }
+      }
+    }
+  }
+
+  const centres = Array.from(centreMap.values()).map((c) => {
+    let leadingParty: PartyCode | null = null;
+    if (c.twoCandidatePreferred.length > 0 && c.twoCandidatePreferred[0].votes > 0) {
+      leadingParty = c.twoCandidatePreferred[0].partyCode;
+    } else if (c.candidates.length > 0 && c.candidates[0].votes > 0) {
+      leadingParty = c.candidates[0].partyCode;
+    }
+    return { ...c, leadingParty };
+  });
+
+  return {
+    seatId: electorate.id,
+    districtName: electorate.name,
+    sourceUrl,
+    fetchedAt: new Date().toISOString(),
+    vecLastUpdated: vecLastUpdated || districtSeatFallback?.lastUpdated || '',
+    usedProxy: false,
+    centres,
+  };
+}
+
+export async function fetchLiveVecDistrictVotingCentres(
+  electorate: Electorate,
+  districtUrlOverride?: string,
+  forceRefresh: boolean = false
+): Promise<LiveVecDistrictVotingCentresData> {
+  if (!forceRefresh) {
+    const cached = votingCentreMemoryCache.get(electorate.id);
+    if (cached) return cached;
+  }
+
+  const districtUrl = assertAllowedVecUrl(
+    districtUrlOverride || getVec2026DistrictUrl(electorate.name)
+  );
+  const districtRes = await fetchVecHtml(districtUrl);
+  let usedProxy = districtRes.viaProxy;
+  const districtSeatFallback = parseVecDistrictHtml(
+    districtRes.html,
+    electorate,
+    districtUrl
+  );
+
+  // Discover both First Preference and optional 2CP voting-centre links from the district HTML
+  const { fpUrl, tcpUrl } = findVotingCentreLinksInDistrictHtml(
+    districtRes.html,
+    districtUrl
+  );
+
+  const slug = electorate.name.trim().replace(/\s+/g, '-');
+  const baseDistrictSlugUrl = districtUrl.replace(/\/+$/, '');
+  const candidateFpUrls: string[] = [];
+  if (fpUrl) candidateFpUrls.push(fpUrl);
+  candidateFpUrls.push(
+    `${baseDistrictSlugUrl}/${encodeURIComponent(slug)}-District-results-by-voting-centre`,
+    `https://www.vec.vic.gov.au/results/2026-results/district-election-page/results-by-voting-centre/${encodeURIComponent(slug)}-District-results-by-voting-centre`
+  );
+
+  let parsed: LiveVecDistrictVotingCentresData | null = null;
+  let emptyFallback: LiveVecDistrictVotingCentresData | null = null;
+
+  for (const targetUrl of Array.from(new Set(candidateFpUrls))) {
+    try {
+      const vcRes = await fetchVecHtml(targetUrl);
+      if (vcRes.viaProxy) usedProxy = true;
+      const attempt = parseVecVotingCentresHtml(
+        vcRes.html,
+        electorate,
+        targetUrl,
+        districtSeatFallback
+      );
+      if (attempt.centres.length > 0) {
+        parsed = { ...attempt, usedProxy };
+        break;
+      }
+      if (!emptyFallback) {
+        emptyFallback = { ...attempt, usedProxy };
+      }
+    } catch {
+      // Try next candidate URL
+    }
+  }
+
+  // Fallback: check if the district page HTML itself embeds voting centre tables
+  if (!parsed) {
+    const inlineAttempt = parseVecVotingCentresHtml(
+      districtRes.html,
+      electorate,
+      districtUrl,
+      districtSeatFallback
+    );
+    if (inlineAttempt.centres.length > 0) {
+      parsed = { ...inlineAttempt, usedProxy };
+    } else {
+      parsed = emptyFallback || { ...inlineAttempt, usedProxy };
+    }
+  }
+
+  // Optionally enrich centres with 2CP-by-voting-centre if the VEC page is live (404s ignored cleanly)
+  if (parsed && parsed.centres.length > 0 && tcpUrl) {
+    try {
+      const tcpRes = await fetchVecHtml(tcpUrl);
+      if (tcpRes.viaProxy) usedProxy = true;
+      const tcpAttempt = parseVecVotingCentresHtml(
+        tcpRes.html,
+        electorate,
+        tcpUrl,
+        districtSeatFallback
+      );
+      if (tcpAttempt.centres.length > 0) {
+        const tcpMap = new Map<string, LiveVecVotingCentreRow>();
+        tcpAttempt.centres.forEach((c) => {
+          tcpMap.set(normalizeVotingCentreKey(c.name), c);
+        });
+        parsed = {
+          ...parsed,
+          usedProxy,
+          centres: parsed.centres.map((centre) => {
+            const match = tcpMap.get(normalizeVotingCentreKey(centre.name));
+            if (!match || match.twoCandidatePreferred.length === 0) return centre;
+            return {
+              ...centre,
+              twoCandidatePreferred: match.twoCandidatePreferred,
+              leadingParty: match.leadingParty || centre.leadingParty,
+            };
+          }),
+        };
+      }
+    } catch {
+      // Some districts currently return 404 for 2CP by voting centre; keep First Preference results
+    }
+  }
+
+  if (parsed.centres.length > 0) {
+    votingCentreMemoryCache.set(electorate.id, parsed);
+  }
+  return parsed;
+}
+
 export async function scrapeLive2026VecResults(
   onProgress?: (done: number, total: number) => void
 ): Promise<LiveVecSnapshot> {

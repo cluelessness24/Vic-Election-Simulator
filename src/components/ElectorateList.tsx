@@ -24,15 +24,38 @@ interface ElectorateListProps {
   onOpenGuide?: (tab: GuideTab) => void;
 }
 
-type ButtonColorMode = 'winner' | 'primary';
-type ColumnKey = 'labor' | 'other' | 'coalition';
+type ButtonColorMode = 'winner' | 'primary_lead' | 'primary';
+type ColumnMode = 'baseline' | 'primary_lead' | 'winner';
+type ColumnKey = 'greens' | 'labor' | 'other' | 'coalition' | 'one_nation';
 
 const PARTY_ORDER: PartyCode[] = ['ALP', 'LIB', 'NAT', 'GRN', 'ON', 'IND'];
 
-function getBaselineColumn(party: PartyCode): ColumnKey {
+function getPartyColumn(party: PartyCode): ColumnKey {
+  if (party === 'GRN') return 'greens';
   if (party === 'ALP') return 'labor';
   if (party === 'LIB' || party === 'NAT') return 'coalition';
+  if (party === 'ON') return 'one_nation';
   return 'other';
+}
+
+function getPrimaryLeadInfo(seat: DirectorySeat): { party: PartyCode; pct: number } {
+  const shares = seat.primaryShares;
+  if (!shares) return { party: seat.originalParty, pct: 0 };
+
+  let bestParty: PartyCode = seat.originalParty;
+  let bestPct = -1;
+  PARTY_ORDER.forEach((party) => {
+    const pct = Number(shares[party] || 0);
+    if (pct > bestPct) {
+      bestPct = pct;
+      bestParty = party;
+    }
+  });
+  return bestPct > 0 ? { party: bestParty, pct: bestPct } : { party: seat.originalParty, pct: 0 };
+}
+
+function getPrimaryLeadParty(seat: DirectorySeat): PartyCode {
+  return getPrimaryLeadInfo(seat).party;
 }
 
 function getSortedPrimarySlices(seat: DirectorySeat): { party: PartyCode; pct: number; widthPct: number }[] {
@@ -69,6 +92,7 @@ export const ElectorateList: React.FC<ElectorateListProps> = ({
 }) => {
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedRegionFilter, setSelectedRegionFilter] = useState<string>('all');
+  const [columnMode, setColumnMode] = useState<ColumnMode>('baseline');
   const [colorMode, setColorMode] = useState<ButtonColorMode>('winner');
 
   // Filter seats by search/region and group into Labor, Other, and Coalition columns sorted by baseline margin (smallest on top)
@@ -85,27 +109,37 @@ export const ElectorateList: React.FC<ElectorateListProps> = ({
     });
 
     const grouped: Record<ColumnKey, DirectorySeat[]> = {
+      greens: [],
       labor: [],
       other: [],
       coalition: [],
+      one_nation: [],
     };
 
     filtered.forEach((elec) => {
-      grouped[getBaselineColumn(elec.originalParty)].push(elec);
+      const groupingParty =
+        columnMode === 'baseline'
+          ? elec.originalParty
+          : columnMode === 'primary_lead'
+          ? getPrimaryLeadParty(elec)
+          : elec.currentParty;
+      grouped[getPartyColumn(groupingParty)].push(elec);
     });
 
     const byBaselineMarginAsc = (a: DirectorySeat, b: DirectorySeat) =>
       a.originalMargin - b.originalMargin || a.name.localeCompare(b.name);
 
+    grouped.greens.sort(byBaselineMarginAsc);
     grouped.labor.sort(byBaselineMarginAsc);
     grouped.other.sort(byBaselineMarginAsc);
     grouped.coalition.sort(byBaselineMarginAsc);
+    grouped.one_nation.sort(byBaselineMarginAsc);
 
     return {
       columns: grouped,
       filteredCount: filtered.length,
     };
-  }, [electorates, searchTerm, selectedRegionFilter]);
+  }, [electorates, searchTerm, selectedRegionFilter, columnMode]);
 
   const columnDefs: {
     key: ColumnKey;
@@ -113,6 +147,12 @@ export const ElectorateList: React.FC<ElectorateListProps> = ({
     accentColor: string;
     seats: DirectorySeat[];
   }[] = [
+    {
+      key: 'greens',
+      label: 'Greens',
+      accentColor: PARTIES.GRN.color,
+      seats: columns.greens,
+    },
     {
       key: 'labor',
       label: 'Labor',
@@ -122,7 +162,7 @@ export const ElectorateList: React.FC<ElectorateListProps> = ({
     {
       key: 'other',
       label: 'Other',
-      accentColor: PARTIES.GRN.color,
+      accentColor: PARTIES.IND.color,
       seats: columns.other,
     },
     {
@@ -130,6 +170,12 @@ export const ElectorateList: React.FC<ElectorateListProps> = ({
       label: 'Coalition',
       accentColor: PARTIES.LIB.color,
       seats: columns.coalition,
+    },
+    {
+      key: 'one_nation',
+      label: 'One Nation',
+      accentColor: PARTIES.ON.color,
+      seats: columns.one_nation,
     },
   ];
 
@@ -144,7 +190,7 @@ export const ElectorateList: React.FC<ElectorateListProps> = ({
       aria-label="Electorate Directory"
       className="flex flex-col bg-card rounded-lg border-subtle p-5 shadow-sm"
     >
-      <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 mb-4">
+      <div className="flex flex-col gap-3 mb-3.5">
         <div className="flex flex-col gap-0.5 min-w-0">
           <div className="flex items-center gap-3">
             <h3 className="serif text-white italic text-xl">Electorate Directory</h3>
@@ -158,44 +204,114 @@ export const ElectorateList: React.FC<ElectorateListProps> = ({
             )}
           </div>
           <p className="text-xs text-slate-400 font-sans">
-            Baseline Labor, Other, and Coalition seats sorted by baseline margin (most marginal on top).
+            Greens, Labor, Other, Coalition, and One Nation columns grouped by{' '}
+            {columnMode === 'baseline'
+              ? 'baseline party'
+              : columnMode === 'primary_lead'
+              ? 'primary vote lead'
+              : 'projected winner'}{' '}
+            and sorted by baseline margin (most marginal on top).
           </p>
         </div>
 
-        {/* Colour Mode Segmented Control */}
-        <div className="flex items-center gap-2 text-[11px] font-sans shrink-0">
-          <span className="text-slate-400 font-medium whitespace-nowrap">Colour:</span>
-          <div
-            role="group"
-            aria-label="District button colour mode"
-            className="inline-flex rounded border border-white/10 bg-white/5 p-0.5"
-          >
-            <button
-              type="button"
-              id="btn-directory-color-winner"
-              onClick={() => setColorMode('winner')}
-              aria-pressed={colorMode === 'winner'}
-              className={`px-2.5 py-1 rounded-sm font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
-                colorMode === 'winner'
-                  ? 'bg-white/15 text-white'
-                  : 'text-slate-400 hover:text-slate-200'
-              }`}
+        {/* Column Grouping & Button Colour Controls */}
+        <div className="flex flex-wrap items-center justify-between gap-2.5 text-[11px] font-sans">
+          <div className="flex items-center gap-2">
+            <span className="text-slate-400 font-medium whitespace-nowrap">Columns:</span>
+            <div
+              role="group"
+              aria-label="District column grouping"
+              className="inline-flex rounded border border-white/10 bg-white/5 p-0.5"
             >
-              Projected Winner
-            </button>
-            <button
-              type="button"
-              id="btn-directory-color-primary"
-              onClick={() => setColorMode('primary')}
-              aria-pressed={colorMode === 'primary'}
-              className={`px-2.5 py-1 rounded-sm font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
-                colorMode === 'primary'
-                  ? 'bg-white/15 text-white'
-                  : 'text-slate-400 hover:text-slate-200'
-              }`}
+              <button
+                type="button"
+                id="btn-directory-cols-baseline"
+                onClick={() => setColumnMode('baseline')}
+                aria-pressed={columnMode === 'baseline'}
+                className={`px-2 py-1 rounded-sm font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                  columnMode === 'baseline'
+                    ? 'bg-white/15 text-white'
+                    : 'text-slate-400 hover:text-slate-200'
+                }`}
+              >
+                Baseline Party
+              </button>
+              <button
+                type="button"
+                id="btn-directory-cols-primary-lead"
+                onClick={() => setColumnMode('primary_lead')}
+                aria-pressed={columnMode === 'primary_lead'}
+                className={`px-2 py-1 rounded-sm font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                  columnMode === 'primary_lead'
+                    ? 'bg-white/15 text-white'
+                    : 'text-slate-400 hover:text-slate-200'
+                }`}
+              >
+                Primary Vote Lead
+              </button>
+              <button
+                type="button"
+                id="btn-directory-cols-winner"
+                onClick={() => setColumnMode('winner')}
+                aria-pressed={columnMode === 'winner'}
+                className={`px-2 py-1 rounded-sm font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                  columnMode === 'winner'
+                    ? 'bg-white/15 text-white'
+                    : 'text-slate-400 hover:text-slate-200'
+                }`}
+              >
+                Projected Winner
+              </button>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <span className="text-slate-400 font-medium whitespace-nowrap">Colour:</span>
+            <div
+              role="group"
+              aria-label="District button colour mode"
+              className="inline-flex rounded border border-white/10 bg-white/5 p-0.5"
             >
-              Primary Share
-            </button>
+              <button
+                type="button"
+                id="btn-directory-color-winner"
+                onClick={() => setColorMode('winner')}
+                aria-pressed={colorMode === 'winner'}
+                className={`px-2 py-1 rounded-sm font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                  colorMode === 'winner'
+                    ? 'bg-white/15 text-white'
+                    : 'text-slate-400 hover:text-slate-200'
+                }`}
+              >
+                Projected Winner
+              </button>
+              <button
+                type="button"
+                id="btn-directory-color-primary-lead"
+                onClick={() => setColorMode('primary_lead')}
+                aria-pressed={colorMode === 'primary_lead'}
+                className={`px-2 py-1 rounded-sm font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                  colorMode === 'primary_lead'
+                    ? 'bg-white/15 text-white'
+                    : 'text-slate-400 hover:text-slate-200'
+                }`}
+              >
+                Primary Vote Leader
+              </button>
+              <button
+                type="button"
+                id="btn-directory-color-primary"
+                onClick={() => setColorMode('primary')}
+                aria-pressed={colorMode === 'primary'}
+                className={`px-2 py-1 rounded-sm font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                  colorMode === 'primary'
+                    ? 'bg-white/15 text-white'
+                    : 'text-slate-400 hover:text-slate-200'
+                }`}
+              >
+                Primary Share
+              </button>
+            </div>
           </div>
         </div>
       </div>
@@ -241,7 +357,7 @@ export const ElectorateList: React.FC<ElectorateListProps> = ({
         </div>
       </div>
 
-      {/* 3-COLUMN DISTRICT PENDULUM */}
+      {/* 5-COLUMN DISTRICT PENDULUM */}
       {filteredCount === 0 ? (
         <div className="flex flex-col items-center justify-center gap-2 py-12 border border-white/10 rounded bg-[#0D1117]/60 text-slate-400">
           <span className="text-xs font-sans">No matching electorates found.</span>
@@ -254,131 +370,166 @@ export const ElectorateList: React.FC<ElectorateListProps> = ({
           </button>
         </div>
       ) : (
-        <div className="max-h-[540px] overflow-y-auto border border-white/10 rounded bg-[#0D1117]/60 p-3 pr-2 shadow-inner">
-          <div className="grid grid-cols-3 gap-2 sm:gap-3 items-start">
-            {columnDefs.map((col) => {
-              const projectedInCol = col.seats.filter(
-                (s) => getBaselineColumn(s.currentParty) === col.key
-              ).length;
-              const flippedCount = col.seats.length - projectedInCol;
+        <div className="border border-white/10 rounded bg-[#0D1117]/60 overflow-x-auto shadow-inner">
+          <div className="min-w-[560px] flex flex-col">
+            {/* Dedicated List Header Row pinned completely above the scrollable buttons */}
+            <div className="grid grid-cols-5 gap-2 px-3 py-2.5 bg-[#12171F] border-b border-white/10 overflow-y-hidden [scrollbar-gutter:stable]">
+              {columnDefs.map((col) => {
+                const deltaCount =
+                  columnMode === 'baseline'
+                    ? col.seats.filter((s) => getPartyColumn(s.currentParty) !== col.key).length
+                    : columnMode === 'winner'
+                    ? col.seats.filter((s) => getPartyColumn(s.originalParty) !== col.key).length
+                    : 0;
+                const deltaLabel =
+                  columnMode === 'baseline' && deltaCount > 0
+                    ? ` (-${deltaCount})`
+                    : columnMode === 'winner' && deltaCount > 0
+                    ? ` (+${deltaCount})`
+                    : '';
+                const deltaTitle =
+                  columnMode === 'baseline' && deltaCount > 0
+                    ? `${col.seats.length} baseline seats (${deltaCount} flipped)`
+                    : columnMode === 'winner' && deltaCount > 0
+                    ? `${col.seats.length} projected seats (+${deltaCount} gained)`
+                    : `${col.seats.length} seats`;
 
-              return (
-                <div key={col.key} className="flex flex-col min-w-0">
-                  {/* Sticky Column Header */}
+                return (
                   <div
-                    className="sticky top-0 z-10 bg-[#12171F]/95 backdrop-blur-sm pb-2 mb-2 border-b flex items-baseline justify-between gap-1 px-0.5 pt-0.5"
-                    style={{ borderColor: `${col.accentColor}88` }}
+                    key={col.key}
+                    className="flex items-baseline justify-between gap-1 px-0.5 pb-1.5 border-b-2 min-w-0"
+                    style={{ borderColor: `${col.accentColor}99` }}
+                    title={deltaTitle}
                   >
-                    <span className="text-xs font-semibold text-white font-sans truncate">
+                    <span className="text-[11px] font-semibold text-white font-sans truncate">
                       {col.label}
                     </span>
                     <span className="text-[10px] text-slate-400 font-mono tabular-nums whitespace-nowrap shrink-0">
                       {col.seats.length}
-                      {flippedCount > 0 ? ` (${flippedCount} flipped)` : ''}
+                      {deltaLabel}
                     </span>
                   </div>
+                );
+              })}
+            </div>
 
-                  {/* District Buttons */}
-                  {col.seats.length === 0 ? (
-                    <div className="py-6 text-center text-[11px] text-slate-500 font-sans">
-                      No seats
-                    </div>
-                  ) : (
-                    <div className="flex flex-col gap-1.5">
-                      {col.seats.map((elec) => {
-                        const isSelected = selectedId === elec.id;
-                        const isHovered = hoveredId === elec.id;
-                        const winnerParty = PARTIES[elec.currentParty];
-                        const hasFlipped = elec.currentParty !== elec.originalParty;
-                        const primarySlices =
-                          colorMode === 'primary' ? getSortedPrimarySlices(elec) : [];
+            {/* Vertically Scrollable District Buttons Area */}
+            <div className="max-h-[500px] overflow-y-auto [scrollbar-gutter:stable] px-3 py-2.5">
+              <div className="grid grid-cols-5 gap-2 items-start">
+                {columnDefs.map((col) => (
+                  <div key={col.key} className="flex flex-col min-w-0">
+                    {col.seats.length === 0 ? (
+                      <div className="py-6 text-center text-[11px] text-slate-500 font-sans">
+                        No seats
+                      </div>
+                    ) : (
+                      <div className="flex flex-col gap-1.5">
+                        {col.seats.map((elec) => {
+                          const isSelected = selectedId === elec.id;
+                          const isHovered = hoveredId === elec.id;
+                          const winnerParty = PARTIES[elec.currentParty];
+                          const primaryLeadInfo = getPrimaryLeadInfo(elec);
+                          const primaryLeadParty = PARTIES[primaryLeadInfo.party];
+                          const hasFlipped = elec.currentParty !== elec.originalParty;
+                          const hasPrimaryLeadDiff = primaryLeadInfo.party !== elec.originalParty;
+                          const primarySlices = getSortedPrimarySlices(elec);
 
-                        const tooltipLines = [
-                          `${elec.name} (${REGIONS[elec.region]?.shortName || elec.region})`,
-                          `Baseline: ${PARTIES[elec.originalParty].name} ${elec.originalMargin.toFixed(1)}%`,
-                          `Projected: ${winnerParty.name} ${elec.margin.toFixed(1)}%`,
-                        ];
-                        if (primarySlices.length > 0) {
-                          tooltipLines.push(
-                            `Primary: ${primarySlices
-                              .map((s) => `${s.party} ${s.pct.toFixed(1)}%`)
-                              .join(' · ')}`
-                          );
-                        }
+                          const solidBgColor =
+                            colorMode === 'winner'
+                              ? winnerParty.color
+                              : colorMode === 'primary_lead'
+                              ? primaryLeadParty.color
+                              : undefined;
 
-                        return (
-                          <button
-                            key={elec.id}
-                            type="button"
-                            onClick={() => onSelect(elec.id)}
-                            onMouseEnter={() => onHover(elec.id)}
-                            onMouseLeave={() => onHover(null)}
-                            aria-pressed={isSelected}
-                            title={tooltipLines.join('\n')}
-                            style={
-                              colorMode === 'winner'
-                                ? { backgroundColor: winnerParty.color }
-                                : undefined
-                            }
-                            className={`relative w-full overflow-hidden rounded border px-2 py-1.5 min-h-[34px] flex items-center justify-between gap-1.5 text-left transition-all duration-150 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 ${
-                              colorMode === 'primary' ? 'bg-[#161B22]' : ''
-                            } ${
-                              isSelected
-                                ? 'border-amber-300 ring-2 ring-amber-400 shadow-md shadow-amber-500/20 z-[1]'
-                                : isHovered
-                                ? 'border-white/80 ring-1 ring-white/50 brightness-110'
-                                : 'border-white/15 hover:border-white/50'
-                            }`}
-                          >
-                            {/* Primary Share Stacked Bar Background (Largest Left -> Smallest Right) */}
-                            {colorMode === 'primary' && (
+                          const tooltipLines = [
+                            `${elec.name} (${REGIONS[elec.region]?.shortName || elec.region})`,
+                            `Baseline: ${PARTIES[elec.originalParty].name} ${elec.originalMargin.toFixed(1)}%`,
+                            primaryLeadInfo.pct > 0
+                              ? `Primary Lead: ${primaryLeadParty.name} ${primaryLeadInfo.pct.toFixed(1)}%`
+                              : `Primary Lead: ${primaryLeadParty.name}`,
+                            `Projected: ${winnerParty.name} ${elec.margin.toFixed(1)}%`,
+                          ];
+                          if (primarySlices.length > 0) {
+                            tooltipLines.push(
+                              `Primary: ${primarySlices
+                                .map((s) => `${s.party} ${s.pct.toFixed(1)}%`)
+                                .join(' · ')}`
+                            );
+                          }
+
+                          const rightLabel =
+                            colorMode === 'winner' && hasFlipped
+                              ? `${elec.currentParty} · ${elec.originalMargin.toFixed(1)}%`
+                              : colorMode === 'primary_lead' && hasPrimaryLeadDiff
+                              ? `${primaryLeadInfo.party} · ${elec.originalMargin.toFixed(1)}%`
+                              : `${elec.originalMargin.toFixed(1)}%`;
+
+                          return (
+                            <button
+                              key={elec.id}
+                              type="button"
+                              onClick={() => onSelect(elec.id)}
+                              onMouseEnter={() => onHover(elec.id)}
+                              onMouseLeave={() => onHover(null)}
+                              aria-pressed={isSelected}
+                              title={tooltipLines.join('\n')}
+                              style={solidBgColor ? { backgroundColor: solidBgColor } : undefined}
+                              className={`isolate relative w-full overflow-hidden rounded border px-2 py-1.5 min-h-[34px] flex items-center justify-between gap-1.5 text-left transition-all duration-150 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 ${
+                                colorMode === 'primary' ? 'bg-[#161B22]' : ''
+                              } ${
+                                isSelected
+                                  ? 'border-amber-300 ring-2 ring-amber-400 shadow-md shadow-amber-500/20'
+                                  : isHovered
+                                  ? 'border-white/80 ring-1 ring-white/50 brightness-110'
+                                  : 'border-white/15 hover:border-white/50'
+                              }`}
+                            >
+                              {/* Primary Share Stacked Bar Background (Largest Left -> Smallest Right) */}
+                              {colorMode === 'primary' && (
+                                <span
+                                  aria-hidden="true"
+                                  className="absolute inset-0 flex w-full h-full pointer-events-none"
+                                >
+                                  {primarySlices.map((slice) => (
+                                    <span
+                                      key={slice.party}
+                                      style={{
+                                        width: `${slice.widthPct}%`,
+                                        backgroundColor: PARTIES[slice.party].color,
+                                      }}
+                                      className="h-full shrink-0"
+                                    />
+                                  ))}
+                                </span>
+                              )}
+
+                              {/* Contrast Scrim for WCAG AA Legibility over Party Colors */}
                               <span
                                 aria-hidden="true"
-                                className="absolute inset-0 flex w-full h-full pointer-events-none"
-                              >
-                                {primarySlices.map((slice) => (
-                                  <span
-                                    key={slice.party}
-                                    style={{
-                                      width: `${slice.widthPct}%`,
-                                      backgroundColor: PARTIES[slice.party].color,
-                                    }}
-                                    className="h-full shrink-0"
-                                  />
-                                ))}
+                                className={`absolute inset-0 pointer-events-none ${
+                                  colorMode === 'primary'
+                                    ? 'bg-[#0D1117]/35'
+                                    : 'bg-gradient-to-b from-[#0D1117]/20 to-[#0D1117]/40'
+                                }`}
+                              />
+
+                              {/* Foreground District Name & Baseline Margin */}
+                              <span className="relative z-[1] text-[11px] sm:text-xs font-semibold text-white truncate min-w-0 drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]">
+                                {elec.name}
                               </span>
-                            )}
 
-                            {/* Contrast Scrim for WCAG AA Legibility over Party Colors */}
-                            <span
-                              aria-hidden="true"
-                              className={`absolute inset-0 pointer-events-none ${
-                                colorMode === 'winner'
-                                  ? 'bg-gradient-to-b from-[#0D1117]/20 to-[#0D1117]/40'
-                                  : 'bg-[#0D1117]/35'
-                              }`}
-                            />
-
-                            {/* Foreground District Name & Baseline Margin */}
-                            <span
-                              className="relative z-10 text-[11px] sm:text-xs font-semibold text-white truncate min-w-0 drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]"
-                            >
-                              {elec.name}
-                            </span>
-
-                            <span className="relative z-10 text-[10px] font-mono font-bold tabular-nums text-white/95 whitespace-nowrap shrink-0 drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]">
-                              {hasFlipped && colorMode === 'winner'
-                                ? `${elec.currentParty} · ${elec.originalMargin.toFixed(1)}%`
-                                : `${elec.originalMargin.toFixed(1)}%`}
-                            </span>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  )}
-                </div>
-              );
-            })}
+                              <span className="relative z-[1] text-[10px] font-mono font-bold tabular-nums text-white/95 whitespace-nowrap shrink-0 drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]">
+                                {rightLabel}
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
           </div>
         </div>
       )}

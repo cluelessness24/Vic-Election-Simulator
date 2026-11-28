@@ -1295,6 +1295,9 @@ function SimulatorWorkspace() {
                 electorates={simulatedElectorates}
                 onSelectSeat={handleSeatClick}
                 onOpenGuide={handleOpenGuide}
+                liveVecSnapshot={liveVecSnapshot}
+                liveVecFetching={liveVecFetching}
+                onFetchLiveVec={() => void handleFetchLiveVec()}
               />
             </div>
           }
