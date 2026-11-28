@@ -4,35 +4,43 @@
  */
 
 import { useState, useMemo, useEffect, useRef, ChangeEvent } from 'react';
-import { ELECTORATES_DATA, calculateSimulatedWinner, PartyCode, SCENARIO_PRESETS, getCoalitionPartyForSeat, getCoalitionSwingForSeat } from './data';
+import {
+  ELECTORATES_DATA,
+  PartyCode,
+  getCoalitionPartyForSeat,
+  getCoalitionSwingForSeat,
+} from './data';
 import { ElectorateMap } from './components/ElectorateMap';
 import { ParliamentBalanceBar } from './components/ParliamentBalanceBar';
 import { ParliamentHemicycle } from './components/ParliamentHemicycle';
-import { ScenarioControls, SimulatorTab } from './components/ScenarioControls';
+import { ScenarioControls } from './components/ScenarioControls';
 import { ElectorateDetail } from './components/ElectorateDetail';
 import { ElectorateList } from './components/ElectorateList';
 import { UserGuideModal, GuideTab } from './components/UserGuideModal';
 import { SplitPane } from './components/SplitPane';
-import { ShareRestoreModal, ShareTab } from './components/ShareRestoreModal';
+import { ShareRestoreModal, FeedbackState } from './components/ShareRestoreModal';
 import { SettingsModal } from './components/SettingsModal';
 import { SnapshotSettingsProvider, useSnapshotSettings } from './context/SnapshotSettingsContext';
 import { RefreshCw, BookOpen, Share2, Settings } from 'lucide-react';
-import { encodeOverrides, decodeOverrides, getAlphabeticalElectorates } from './utils/overridesString';
-import { encodePreferenceModel, decodePreferenceModel, getPreferenceSummary } from './utils/preferenceString';
-import { encodePartySwingsModel, decodePartySwingsModel, getPartySwingsSummary, SerializedPartySwingsState, convertPartySwingsToPrimaryDeltas } from './utils/partySwingsString';
+import {
+  encodeScenarioString,
+  decodeScenarioString,
+  getScenarioSummary,
+  UnifiedScenarioState,
+} from './utils/scenarioString';
 import { logSettledScenario, logImmediateMilestone } from './services/googleSheetLogger';
 import {
   PartyGroup,
+  PartyTransferFlow,
   PreferenceModelDeltas,
-  INITIAL_PREFERENCE_DELTAS,
   simulateElectorateWithPreferences,
-  computeAdjustedPrimaryShares,
 } from './utils/preferenceEngine';
 import {
   PartySwings,
   SLIDER_PARTIES,
   INITIAL_PARTY_SWINGS,
-} from './components/PartySwingBar';
+  TransferOverridesMap,
+} from './types/simulator';
 
 export default function App() {
   return (
@@ -42,51 +50,87 @@ export default function App() {
   );
 }
 
+function mergeTransferMaps(
+  ...maps: (TransferOverridesMap | undefined | null)[]
+): TransferOverridesMap {
+  const merged: TransferOverridesMap = {};
+  maps.forEach((m) => {
+    if (!m) return;
+    (Object.entries(m) as [PartyGroup, Partial<PartyTransferFlow>][]).forEach(([from, flows]) => {
+      if (flows && typeof flows === 'object') {
+        merged[from] = {
+          ...(merged[from] || {}),
+          ...flows,
+        };
+      }
+    });
+  });
+  return merged;
+}
+
+function mapSwingsToPrimaryDeltas(
+  swings: PartySwings,
+  coalitionMode: 'LIB' | 'NAT' | 'WEIGHTED'
+): Record<PartyGroup, number> {
+  const libSwing = swings.LIB || 0;
+  const natSwing = swings.NAT || 0;
+  let coalSwing = 0;
+
+  if (coalitionMode === 'LIB') {
+    coalSwing = libSwing;
+  } else if (coalitionMode === 'NAT') {
+    coalSwing = natSwing;
+  } else if (Math.abs(natSwing) < 0.05 && Math.abs(libSwing) >= 0.05) {
+    coalSwing = libSwing;
+  } else if (Math.abs(libSwing) < 0.05 && Math.abs(natSwing) >= 0.05) {
+    coalSwing = natSwing;
+  } else {
+    coalSwing = Number(((libSwing * 29.8 + natSwing * 4.7) / 34.5).toFixed(1));
+  }
+
+  return {
+    ALP: Number((swings.ALP || 0).toFixed(1)),
+    COALITION: Number(coalSwing.toFixed(1)),
+    GRN: Number((swings.GRN || 0).toFixed(1)),
+    ON: Number((swings.ON || 0).toFixed(1)),
+    OTH: Number((swings.IND || 0).toFixed(1)),
+  };
+}
+
 function SimulatorWorkspace() {
   const { userName, openSettings } = useSnapshotSettings();
-  // 0. SIMULATION MODE (TAB CONTROL) - Defaults to party swings simulator
-  const [activeSimulatorTab, setActiveSimulatorTab] = useState<SimulatorTab>('party_swing');
 
-  // 1. STATE MANAGEMENT - SWING PAD
-  const [coalitionSwing, setCoalitionSwing] = useState<number>(0);
-  const [greensSwing, setGreensSwing] = useState<number>(0);
-  const [oneNationSwing, setOneNationSwing] = useState<number>(0);
-  const [customOverrides, setCustomOverrides] = useState<Record<string, PartyCode>>({});
-  const [activePresetId, setActivePresetId] = useState<string>('current_parliament');
-  
-  // Region Selection states
-  const [selectedRegionId, setSelectedRegionId] = useState<string | null>(null);
-  const [regionalCoalitionSwings, setRegionalCoalitionSwings] = useState<Record<string, number>>({});
-  const [regionalGreensSwings, setRegionalGreensSwings] = useState<Record<string, number>>({});
-  const [regionalOneNationSwings, setRegionalOneNationSwings] = useState<Record<string, number>>({});
-
-  // 1b. STATE MANAGEMENT - PREFERENCE FLOW SIMULATOR
-  const [globalPreferenceDeltas, setGlobalPreferenceDeltas] = useState<PreferenceModelDeltas>(INITIAL_PREFERENCE_DELTAS);
-  const [regionalPreferenceDeltas, setRegionalPreferenceDeltas] = useState<Record<string, PreferenceModelDeltas>>({});
-  const [seatPreferenceDeltas, setSeatPreferenceDeltas] = useState<Record<string, PreferenceModelDeltas>>({});
-
-  // 1c. STATE MANAGEMENT - PARTY SWINGS SIMULATOR (Replaces Demographics)
+  // Unified Primary Swings State (Global > Region > Seat)
   const [globalPartySwings, setGlobalPartySwings] = useState<PartySwings>(INITIAL_PARTY_SWINGS);
   const [regionalPartySwings, setRegionalPartySwings] = useState<Record<string, PartySwings>>({});
   const [seatPartySwings, setSeatPartySwings] = useState<Record<string, PartySwings>>({});
 
-  // Refs for synchronous delta propagation across rapid batched drag/click updates
+  // Unified Preference Transfer Overrides State (Global > Region > Seat)
+  const [globalTransfers, setGlobalTransfers] = useState<TransferOverridesMap>({});
+  const [regionalTransfers, setRegionalTransfers] = useState<Record<string, TransferOverridesMap>>({});
+  const [seatTransfers, setSeatTransfers] = useState<Record<string, TransferOverridesMap>>({});
+
+  // Manual Seat Overrides & Active Preset
+  const [customOverrides, setCustomOverrides] = useState<Record<string, PartyCode>>({});
+  const [activePresetId, setActivePresetId] = useState<string | null>('current_parliament');
+
+  // Refs for synchronous batched updates during fast drags
   const globalPartySwingsRef = useRef<PartySwings>(globalPartySwings);
   globalPartySwingsRef.current = globalPartySwings;
-  const globalPreferenceDeltasRef = useRef<PreferenceModelDeltas>(globalPreferenceDeltas);
-  globalPreferenceDeltasRef.current = globalPreferenceDeltas;
+  const globalTransfersRef = useRef<TransferOverridesMap>(globalTransfers);
+  globalTransfersRef.current = globalTransfers;
 
-  // Selection & Hover syncing states
+  // Selection & Paint Brush State
+  const [selectedRegionId, setSelectedRegionId] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const [paintBrushParty, setPaintBrushParty] = useState<PartyCode | null>(null);
 
-  // Import/Export custom seat overrides states
-  const [importStringInput, setImportStringInput] = useState<string>('');
-  const [copiedFeedback, setCopiedFeedback] = useState<boolean>(false);
-  const [copiedSnippetFeedback, setCopiedSnippetFeedback] = useState<boolean>(false);
-  const [feedbackMessage, setFeedbackMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
+  // Modals & Unified Share/Restore State
   const [isShareModalOpen, setIsShareModalOpen] = useState<boolean>(false);
+  const [importScenarioInput, setImportScenarioInput] = useState<string>('');
+  const [copiedFeedback, setCopiedFeedback] = useState<boolean>(false);
+  const [feedbackMessage, setFeedbackMessage] = useState<FeedbackState | null>(null);
   const [showGuideModal, setShowGuideModal] = useState<boolean>(false);
   const [guideModalTab, setGuideModalTab] = useState<GuideTab>('quickstart');
 
@@ -95,112 +139,53 @@ function SimulatorWorkspace() {
     setShowGuideModal(true);
   };
 
-  // Preference Flow String import/export states
-  const [importPrefStringInput, setImportPrefStringInput] = useState<string>('');
-  const [copiedPrefFeedback, setCopiedPrefFeedback] = useState<boolean>(false);
-  const [prefFeedbackMessage, setPrefFeedbackMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
-
-  // Party Swings String import/export states
-  const [importPartySwingsInput, setImportPartySwingsInput] = useState<string>('');
-  const [copiedPartySwingsFeedback, setCopiedPartySwingsFeedback] = useState<boolean>(false);
-  const [partySwingsFeedbackMessage, setPartySwingsFeedbackMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
-
-  // 2. DYNAMIC COMPUTATION OF STATE
+  // Single Unified Instant-Runoff Evaluation Pipeline across all 88 seats
   const simulatedElectorates = useMemo(() => {
     return ELECTORATES_DATA.map((e) => {
-      if (activeSimulatorTab === 'preference_flow') {
-        const { party, margin, primaryShares } = simulateElectorateWithPreferences(
-          e,
-          globalPreferenceDeltas,
-          regionalPreferenceDeltas,
-          seatPreferenceDeltas,
-          customOverrides
-        );
-        return {
-          ...e,
-          currentParty: party,
-          margin,
-          primaryShares,
-        };
-      } else if (activeSimulatorTab === 'party_swing') {
-        // Active swings for this seat
-        const seatSwing = seatPartySwings[e.id];
-        const regSwing = regionalPartySwings[e.region];
-        const activeSwings = seatSwing || regSwing || globalPartySwings;
+      const activeSwings =
+        seatPartySwings[e.id] || regionalPartySwings[e.region] || globalPartySwings;
+      const coalSwing = getCoalitionSwingForSeat(e, activeSwings);
 
-        const coalSwing = getCoalitionSwingForSeat(e, activeSwings);
+      const mergedTransfers = mergeTransferMaps(
+        globalTransfers,
+        regionalTransfers[e.region],
+        seatTransfers[e.id]
+      );
 
-        const partyDeltas: PreferenceModelDeltas = {
-          primaryDeltas: {
-            ALP: activeSwings.ALP,
-            COALITION: coalSwing,
-            GRN: activeSwings.GRN,
-            ON: activeSwings.ON,
-            OTH: activeSwings.IND,
-          },
-          transferOverrides: {},
-        };
+      const unifiedDeltas: PreferenceModelDeltas = {
+        primaryDeltas: {
+          ALP: activeSwings.ALP || 0,
+          COALITION: coalSwing,
+          GRN: activeSwings.GRN || 0,
+          ON: activeSwings.ON || 0,
+          OTH: activeSwings.IND || 0,
+        },
+        transferOverrides: mergedTransfers,
+      };
 
-        const { party, margin, primaryShares } = simulateElectorateWithPreferences(
-          e,
-          partyDeltas,
-          {},
-          {},
-          customOverrides
-        );
+      const { party, margin, primaryShares } = simulateElectorateWithPreferences(
+        e,
+        unifiedDeltas,
+        {},
+        {},
+        customOverrides
+      );
 
-        return {
-          ...e,
-          currentParty: party,
-          margin,
-          primaryShares,
-        };
-      } else {
-        // Apply region-specific swing if present, otherwise fall back to global swing
-        const cSwing = regionalCoalitionSwings[e.region] !== undefined ? regionalCoalitionSwings[e.region] : coalitionSwing;
-        const gSwing = regionalGreensSwings[e.region] !== undefined ? regionalGreensSwings[e.region] : greensSwing;
-        const oSwing = regionalOneNationSwings[e.region] !== undefined ? regionalOneNationSwings[e.region] : oneNationSwing;
-
-        const { party, margin } = calculateSimulatedWinner(
-          e,
-          cSwing,
-          gSwing,
-          oSwing,
-          customOverrides
-        );
-        const primaryShares = computeAdjustedPrimaryShares(e, {
-          primaryDeltas: {
-            ALP: -cSwing,
-            COALITION: cSwing,
-            GRN: gSwing,
-            ON: oSwing,
-            OTH: 0,
-          },
-          transferOverrides: {},
-        });
-        return {
-          ...e,
-          currentParty: party,
-          margin,
-          primaryShares,
-        };
-      }
+      return {
+        ...e,
+        currentParty: party,
+        margin,
+        primaryShares,
+      };
     });
   }, [
-    activeSimulatorTab,
-    coalitionSwing,
-    greensSwing,
-    oneNationSwing,
-    customOverrides,
-    regionalCoalitionSwings,
-    regionalGreensSwings,
-    regionalOneNationSwings,
-    globalPreferenceDeltas,
-    regionalPreferenceDeltas,
-    seatPreferenceDeltas,
     globalPartySwings,
     regionalPartySwings,
     seatPartySwings,
+    globalTransfers,
+    regionalTransfers,
+    seatTransfers,
+    customOverrides,
   ]);
 
   const selectedElectorate = useMemo(() => {
@@ -208,131 +193,73 @@ function SimulatorWorkspace() {
     return simulatedElectorates.find((e) => e.id === selectedId) || null;
   }, [selectedId, simulatedElectorates]);
 
-  // 3. HANDLERS
+  // Active 6-party swings for current scope (Seat > Region > Global)
+  const currentActivePartySwings = useMemo<PartySwings>(() => {
+    if (selectedId) {
+      if (seatPartySwings[selectedId]) return seatPartySwings[selectedId];
+      const seatObj = ELECTORATES_DATA.find((e) => e.id === selectedId);
+      if (seatObj && regionalPartySwings[seatObj.region]) {
+        return regionalPartySwings[seatObj.region];
+      }
+    }
+    if (selectedRegionId && regionalPartySwings[selectedRegionId]) {
+      return regionalPartySwings[selectedRegionId];
+    }
+    return globalPartySwings;
+  }, [selectedId, selectedRegionId, seatPartySwings, regionalPartySwings, globalPartySwings]);
 
-  // Reset function
+  // Active merged PreferenceModelDeltas for UI widgets (Sankey or Matrix)
+  const currentActivePreferenceDeltas = useMemo<PreferenceModelDeltas>(() => {
+    const seatObj = selectedId ? ELECTORATES_DATA.find((e) => e.id === selectedId) : null;
+    const regionKey = seatObj?.region || selectedRegionId;
+
+    const mergedTransfers = mergeTransferMaps(
+      globalTransfers,
+      regionKey ? regionalTransfers[regionKey] : undefined,
+      selectedId ? seatTransfers[selectedId] : undefined
+    );
+
+    const primaryDeltas = seatObj
+      ? {
+          ALP: currentActivePartySwings.ALP || 0,
+          COALITION: getCoalitionSwingForSeat(seatObj, currentActivePartySwings),
+          GRN: currentActivePartySwings.GRN || 0,
+          ON: currentActivePartySwings.ON || 0,
+          OTH: currentActivePartySwings.IND || 0,
+        }
+      : mapSwingsToPrimaryDeltas(currentActivePartySwings, 'WEIGHTED');
+
+    return {
+      primaryDeltas,
+      transferOverrides: mergedTransfers,
+    };
+  }, [
+    selectedId,
+    selectedRegionId,
+    currentActivePartySwings,
+    globalTransfers,
+    regionalTransfers,
+    seatTransfers,
+  ]);
+
+  // Reset all state to 2022 baseline
   const handleResetAll = () => {
-    setCoalitionSwing(0);
-    setGreensSwing(0);
-    setOneNationSwing(0);
-    setCustomOverrides({});
-    setRegionalCoalitionSwings({});
-    setRegionalGreensSwings({});
-    setRegionalOneNationSwings({});
-    setSelectedRegionId(null);
-    setActivePresetId('current_parliament');
-    setSelectedId(null);
-    setPaintBrushParty(null);
-    globalPreferenceDeltasRef.current = INITIAL_PREFERENCE_DELTAS;
-    setGlobalPreferenceDeltas(INITIAL_PREFERENCE_DELTAS);
-    setRegionalPreferenceDeltas({});
-    setSeatPreferenceDeltas({});
     globalPartySwingsRef.current = INITIAL_PARTY_SWINGS;
     setGlobalPartySwings(INITIAL_PARTY_SWINGS);
     setRegionalPartySwings({});
     setSeatPartySwings({});
+    globalTransfersRef.current = {};
+    setGlobalTransfers({});
+    setRegionalTransfers({});
+    setSeatTransfers({});
+    setCustomOverrides({});
+    setActivePresetId('current_parliament');
+    setSelectedRegionId(null);
+    setSelectedId(null);
+    setPaintBrushParty(null);
   };
 
-  // Tab change handler - preserves user configurations across tabs without destructive reset
-  const handleTabChange = (newTab: SimulatorTab) => {
-    setActiveSimulatorTab(newTab);
-  };
-
-  // Dedicated handler to load current party swings directly into the preference flow model
-  const handleLoadPartySwingsIntoPreferenceFlow = () => {
-    // 1. Convert statewide/global party swings to global preference primary deltas
-    const globalPrimary = convertPartySwingsToPrimaryDeltas(globalPartySwings);
-    const nextGlobal: PreferenceModelDeltas = {
-      ...globalPreferenceDeltasRef.current,
-      primaryDeltas: {
-        ...globalPreferenceDeltasRef.current.primaryDeltas,
-        ...globalPrimary,
-      },
-    };
-    globalPreferenceDeltasRef.current = nextGlobal;
-    setGlobalPreferenceDeltas(nextGlobal);
-
-    // 2. Convert regional party swings if defined
-    if (Object.keys(regionalPartySwings).length > 0) {
-      setRegionalPreferenceDeltas((prev) => {
-        const next = { ...prev };
-        (Object.entries(regionalPartySwings) as [string, PartySwings][]).forEach(([regId, swings]) => {
-          const regPrimary = convertPartySwingsToPrimaryDeltas(swings);
-          next[regId] = {
-            ...(next[regId] || INITIAL_PREFERENCE_DELTAS),
-            primaryDeltas: {
-              ...(next[regId]?.primaryDeltas || INITIAL_PREFERENCE_DELTAS.primaryDeltas),
-              ...regPrimary,
-            },
-          };
-        });
-        return next;
-      });
-    }
-
-    // 3. Convert seat party swings if defined
-    if (Object.keys(seatPartySwings).length > 0) {
-      setSeatPreferenceDeltas((prev) => {
-        const next = { ...prev };
-        (Object.entries(seatPartySwings) as [string, PartySwings][]).forEach(([seatId, swings]) => {
-          const seat = ELECTORATES_DATA.find((e) => e.id === seatId);
-          const seatMode = seat ? (seat.coalitionContest === 'BOTH' ? 'BOTH' : getCoalitionPartyForSeat(seat)) : undefined;
-          const seatPrimary = convertPartySwingsToPrimaryDeltas(swings, seatMode);
-          next[seatId] = {
-            ...(next[seatId] || INITIAL_PREFERENCE_DELTAS),
-            primaryDeltas: {
-              ...(next[seatId]?.primaryDeltas || INITIAL_PREFERENCE_DELTAS.primaryDeltas),
-              ...seatPrimary,
-            },
-          };
-        });
-        return next;
-      });
-    }
-
-    // 4. Ensure currently selected seat or region gets explicit primary deltas applied
-    if (selectedId) {
-      const activeSeatSwings = seatPartySwings[selectedId] || globalPartySwings;
-      const seat = ELECTORATES_DATA.find((e) => e.id === selectedId);
-      const seatMode = seat ? (seat.coalitionContest === 'BOTH' ? 'BOTH' : getCoalitionPartyForSeat(seat)) : undefined;
-      const seatPrimary = convertPartySwingsToPrimaryDeltas(activeSeatSwings, seatMode);
-      setSeatPreferenceDeltas((prev) => ({
-        ...prev,
-        [selectedId]: {
-          ...(prev[selectedId] || INITIAL_PREFERENCE_DELTAS),
-          primaryDeltas: {
-            ...(prev[selectedId]?.primaryDeltas || INITIAL_PREFERENCE_DELTAS.primaryDeltas),
-            ...seatPrimary,
-          },
-        },
-      }));
-    } else if (selectedRegionId) {
-      const activeRegSwings = regionalPartySwings[selectedRegionId] || globalPartySwings;
-      const regPrimary = convertPartySwingsToPrimaryDeltas(activeRegSwings);
-      setRegionalPreferenceDeltas((prev) => ({
-        ...prev,
-        [selectedRegionId]: {
-          ...(prev[selectedRegionId] || INITIAL_PREFERENCE_DELTAS),
-          primaryDeltas: {
-            ...(prev[selectedRegionId]?.primaryDeltas || INITIAL_PREFERENCE_DELTAS.primaryDeltas),
-            ...regPrimary,
-          },
-        },
-      }));
-    }
-
-    // 5. Switch to Preference Flow tab
-    setActiveSimulatorTab('preference_flow');
-
-    // 6. Give user clear feedback notification
-    setPrefFeedbackMessage({
-      type: 'success',
-      text: 'Successfully transferred Party Swings to the Preference Flow Simulator!',
-    });
-    setTimeout(() => setPrefFeedbackMessage(null), 4000);
-  };
-
-
+  // Update 6-party swings for active scope with hierarchical shift propagation
   const handleUpdateCurrentPartySwings = (newSwings: PartySwings) => {
     const shiftSwingsByDelta = (base: PartySwings, delta: PartySwings): PartySwings => {
       const shifted: PartySwings = { ...base };
@@ -349,7 +276,8 @@ function SimulatorWorkspace() {
         [selectedId]: newSwings,
       }));
     } else if (selectedRegionId) {
-      const prevRegionSwings = regionalPartySwings[selectedRegionId] || globalPartySwingsRef.current;
+      const prevRegionSwings =
+        regionalPartySwings[selectedRegionId] || globalPartySwingsRef.current;
       const delta: PartySwings = { ...INITIAL_PARTY_SWINGS };
       SLIDER_PARTIES.forEach((p) => {
         delta[p] = (newSwings[p] || 0) - (prevRegionSwings[p] || 0);
@@ -404,6 +332,8 @@ function SimulatorWorkspace() {
         return next;
       });
     }
+
+    setActivePresetId(null);
   };
 
   const handleResetCurrentPartySwings = () => {
@@ -425,176 +355,340 @@ function SimulatorWorkspace() {
       setRegionalPartySwings({});
       setSeatPartySwings({});
     }
+    setActivePresetId(null);
   };
 
-  const handleApplyPartySwingsPresetState = (state: SerializedPartySwingsState) => {
+  // Apply unified preset to active scope (District > Region > Statewide)
+  const handleApplyPresetState = (state: UnifiedScenarioState, presetId: string) => {
     if (selectedId) {
       const seatObj = ELECTORATES_DATA.find((e) => e.id === selectedId);
       const regionKey = seatObj?.region || selectedRegionId;
       const resolvedSwings =
-        state.seats?.[selectedId] ||
-        (regionKey && state.regional?.[regionKey]) ||
-        state.global;
+        state.seatSwings?.[selectedId] ||
+        (regionKey && state.regionalSwings?.[regionKey]) ||
+        state.globalSwings;
+
       setSeatPartySwings((prev) => ({
         ...prev,
         [selectedId]: resolvedSwings,
       }));
-      const seatMode = seatObj ? (seatObj.coalitionContest === 'BOTH' ? 'BOTH' : getCoalitionPartyForSeat(seatObj)) : undefined;
-      const seatPrimary = convertPartySwingsToPrimaryDeltas(
-        resolvedSwings,
-        seatMode
+
+      const resolvedTransfers = mergeTransferMaps(
+        state.globalTransfers,
+        regionKey ? state.regionalTransfers?.[regionKey] : undefined,
+        state.seatTransfers?.[selectedId]
       );
-      setSeatPreferenceDeltas((prev) => ({
-        ...prev,
-        [selectedId]: {
-          ...(prev[selectedId] || INITIAL_PREFERENCE_DELTAS),
-          primaryDeltas: {
-            ...(prev[selectedId]?.primaryDeltas || INITIAL_PREFERENCE_DELTAS.primaryDeltas),
-            ...seatPrimary,
-          },
-        },
-      }));
+      setSeatTransfers((prev) => {
+        const next = { ...prev };
+        if (Object.keys(resolvedTransfers).length > 0) {
+          next[selectedId] = resolvedTransfers;
+        } else {
+          delete next[selectedId];
+        }
+        return next;
+      });
+
+      if (state.seatOverrides?.[selectedId]) {
+        setCustomOverrides((prev) => ({
+          ...prev,
+          [selectedId]: state.seatOverrides![selectedId],
+        }));
+      }
     } else if (selectedRegionId) {
-      const resolvedRegSwings = state.regional?.[selectedRegionId] || state.global;
+      const resolvedRegSwings =
+        state.regionalSwings?.[selectedRegionId] || state.globalSwings;
       setRegionalPartySwings((prev) => ({
         ...prev,
         [selectedRegionId]: resolvedRegSwings,
       }));
-      const regPrimary = convertPartySwingsToPrimaryDeltas(resolvedRegSwings);
-      setRegionalPreferenceDeltas((prev) => ({
-        ...prev,
-        [selectedRegionId]: {
-          ...(prev[selectedRegionId] || INITIAL_PREFERENCE_DELTAS),
-          primaryDeltas: {
-            ...(prev[selectedRegionId]?.primaryDeltas || INITIAL_PREFERENCE_DELTAS.primaryDeltas),
-            ...regPrimary,
-          },
-        },
-      }));
+
+      setSeatPartySwings((prev) => {
+        const next = { ...prev };
+        ELECTORATES_DATA.filter((e) => e.region === selectedRegionId).forEach((s) => {
+          if (state.seatSwings?.[s.id]) {
+            next[s.id] = state.seatSwings[s.id];
+          } else {
+            delete next[s.id];
+          }
+        });
+        return next;
+      });
+
+      const resolvedRegTransfers = mergeTransferMaps(
+        state.globalTransfers,
+        state.regionalTransfers?.[selectedRegionId]
+      );
+      setRegionalTransfers((prev) => {
+        const next = { ...prev };
+        if (Object.keys(resolvedRegTransfers).length > 0) {
+          next[selectedRegionId] = resolvedRegTransfers;
+        } else {
+          delete next[selectedRegionId];
+        }
+        return next;
+      });
+
+      if (state.seatOverrides) {
+        setCustomOverrides((prev) => {
+          const next = { ...prev };
+          ELECTORATES_DATA.filter((e) => e.region === selectedRegionId).forEach((s) => {
+            if (state.seatOverrides?.[s.id]) {
+              next[s.id] = state.seatOverrides[s.id];
+            } else {
+              delete next[s.id];
+            }
+          });
+          return next;
+        });
+      }
     } else {
-      globalPartySwingsRef.current = state.global;
-      setGlobalPartySwings(state.global);
-      setRegionalPartySwings(state.regional || {});
-      setSeatPartySwings(state.seats || {});
+      globalPartySwingsRef.current = state.globalSwings;
+      setGlobalPartySwings(state.globalSwings);
+      setRegionalPartySwings(state.regionalSwings || {});
+      setSeatPartySwings(state.seatSwings || {});
 
-      const globalPrimary = convertPartySwingsToPrimaryDeltas(state.global);
-      const nextGlobal: PreferenceModelDeltas = {
-        ...globalPreferenceDeltasRef.current,
-        primaryDeltas: {
-          ...globalPreferenceDeltasRef.current.primaryDeltas,
-          ...globalPrimary,
-        },
-      };
-      globalPreferenceDeltasRef.current = nextGlobal;
-      setGlobalPreferenceDeltas(nextGlobal);
+      const nextGlobalTransfers = state.globalTransfers || {};
+      globalTransfersRef.current = nextGlobalTransfers;
+      setGlobalTransfers(nextGlobalTransfers);
+      setRegionalTransfers(state.regionalTransfers || {});
+      setSeatTransfers(state.seatTransfers || {});
 
-      const nextRegionalPrefs: Record<string, PreferenceModelDeltas> = {};
-      if (state.regional) {
-        (Object.entries(state.regional) as [string, PartySwings][]).forEach(([regId, swings]) => {
-          nextRegionalPrefs[regId] = {
-            primaryDeltas: convertPartySwingsToPrimaryDeltas(swings),
-            transferOverrides: {},
-          };
-        });
-      }
-      setRegionalPreferenceDeltas(nextRegionalPrefs);
-
-      const nextSeatPrefs: Record<string, PreferenceModelDeltas> = {};
-      if (state.seats) {
-        (Object.entries(state.seats) as [string, PartySwings][]).forEach(([seatId, swings]) => {
-          const seat = ELECTORATES_DATA.find((e) => e.id === seatId);
-          const seatMode = seat ? (seat.coalitionContest === 'BOTH' ? 'BOTH' : getCoalitionPartyForSeat(seat)) : undefined;
-          nextSeatPrefs[seatId] = {
-            primaryDeltas: convertPartySwingsToPrimaryDeltas(
-              swings,
-              seatMode
-            ),
-            transferOverrides: {},
-          };
-        });
-      }
-      setSeatPreferenceDeltas(nextSeatPrefs);
+      setCustomOverrides(state.seatOverrides || {});
     }
-  };
-
-  const currentActivePartySwings = useMemo<PartySwings>(() => {
-    if (selectedId) {
-      if (seatPartySwings[selectedId]) {
-        return seatPartySwings[selectedId];
-      }
-      const seatObj = ELECTORATES_DATA.find((e) => e.id === selectedId);
-      if (seatObj && regionalPartySwings[seatObj.region]) {
-        return regionalPartySwings[seatObj.region];
-      }
-    }
-    if (selectedRegionId && regionalPartySwings[selectedRegionId]) {
-      return regionalPartySwings[selectedRegionId];
-    }
-    return globalPartySwings;
-  }, [selectedId, selectedRegionId, seatPartySwings, regionalPartySwings, globalPartySwings]);
-
-  const handleApplyPreset = (presetId: string) => {
-    const preset = SCENARIO_PRESETS.find((p) => p.id === presetId);
-    if (!preset) return;
-    const cSwing = preset.coalitionSwing ?? 0;
-    const gSwing = preset.greensSwing ?? 0;
-    const oSwing = preset.oneNationSwing ?? 0;
 
     setActivePresetId(presetId);
-    setCoalitionSwing(cSwing);
-    setGreensSwing(gSwing);
-    setOneNationSwing(oSwing);
-    setCustomOverrides(preset.overrideSeats || decodeOverrides(preset.codeString));
-    // Clear any active regional swings when applying a whole preset
-    setRegionalCoalitionSwings({});
-    setRegionalGreensSwings({});
-    setRegionalOneNationSwings({});
-
-    // Sync scenario swings into Party Swings controls
-    const libSwing = Number(((cSwing * 29.8) / 34.5).toFixed(1));
-    const natSwing = Number((cSwing - libSwing).toFixed(1));
-    const alpSwing = Number((-(cSwing + gSwing + oSwing)).toFixed(1));
-    const nextGlobalPartySwings: PartySwings = {
-      GRN: Number(gSwing.toFixed(1)),
-      ALP: alpSwing,
-      IND: 0,
-      LIB: libSwing,
-      NAT: natSwing,
-      ON: Number(oSwing.toFixed(1)),
-    };
-    globalPartySwingsRef.current = nextGlobalPartySwings;
-    setGlobalPartySwings(nextGlobalPartySwings);
-    setRegionalPartySwings({});
-    setSeatPartySwings({});
-
-    // Sync scenario swings into Preference Flow controls
-    const nextGlobalPrefDeltas: PreferenceModelDeltas = {
-      primaryDeltas: {
-        ALP: alpSwing,
-        COALITION: Number(cSwing.toFixed(1)),
-        GRN: Number(gSwing.toFixed(1)),
-        ON: Number(oSwing.toFixed(1)),
-        OTH: 0,
-      },
-      transferOverrides: {},
-    };
-    globalPreferenceDeltasRef.current = nextGlobalPrefDeltas;
-    setGlobalPreferenceDeltas(nextGlobalPrefDeltas);
-    setRegionalPreferenceDeltas({});
-    setSeatPreferenceDeltas({});
   };
 
+  // Bidirectional Sankey Primary Drag -> Updates Active 6-Party Swings
+  const mapPrimaryGroupDeltaToSwings = (
+    baseSwings: PartySwings,
+    deltas: Partial<Record<PartyGroup, number>>
+  ): PartySwings => {
+    const next: PartySwings = { ...baseSwings };
+    const seatObj = selectedId ? ELECTORATES_DATA.find((e) => e.id === selectedId) : null;
+
+    (Object.entries(deltas) as [PartyGroup, number][]).forEach(([group, val]) => {
+      const rounded = Math.max(-100, Math.min(100, Number(val.toFixed(1))));
+      if (group === 'ALP') next.ALP = rounded;
+      else if (group === 'GRN') next.GRN = rounded;
+      else if (group === 'ON') next.ON = rounded;
+      else if (group === 'OTH') next.IND = rounded;
+      else if (group === 'COALITION') {
+        if (seatObj) {
+          if (seatObj.coalitionContest === 'BOTH' && seatObj.originalParty !== 'LIB' && seatObj.originalParty !== 'NAT') {
+            next.LIB = rounded;
+            next.NAT = rounded;
+          } else if (getCoalitionPartyForSeat(seatObj) === 'NAT') {
+            next.NAT = rounded;
+          } else {
+            next.LIB = rounded;
+          }
+        } else {
+          next.LIB = Number(((rounded * 29.8) / 34.5).toFixed(1));
+          next.NAT = Number((rounded - next.LIB).toFixed(1));
+        }
+      }
+    });
+
+    return next;
+  };
+
+  const handleUpdatePrimaryDelta = (party: PartyGroup, deltaPct: number) => {
+    const nextSwings = mapPrimaryGroupDeltaToSwings(currentActivePartySwings, {
+      [party]: deltaPct,
+    });
+    handleUpdateCurrentPartySwings(nextSwings);
+  };
+
+  const handleBatchUpdatePrimaryDeltas = (deltas: Partial<Record<PartyGroup, number>>) => {
+    const nextSwings = mapPrimaryGroupDeltaToSwings(currentActivePartySwings, deltas);
+    handleUpdateCurrentPartySwings(nextSwings);
+  };
+
+  // Transfer Flow Row/Cell Handlers (Shared between Matrix and District Sankey)
+  const clearRowFromTransferMap = (
+    prevMap: Record<string, TransferOverridesMap>,
+    fromParty: PartyGroup,
+    regionFilter?: string
+  ): Record<string, TransferOverridesMap> => {
+    const keys = Object.keys(prevMap);
+    if (keys.length === 0) return prevMap;
+    let changed = false;
+    const next: Record<string, TransferOverridesMap> = { ...prevMap };
+    keys.forEach((key) => {
+      if (regionFilter) {
+        const seatObj = ELECTORATES_DATA.find((e) => e.id === key);
+        if (seatObj?.region !== regionFilter) return;
+      }
+      if (prevMap[key]?.[fromParty]) {
+        const updated = { ...prevMap[key] };
+        delete updated[fromParty];
+        if (Object.keys(updated).length > 0) {
+          next[key] = updated;
+        } else {
+          delete next[key];
+        }
+        changed = true;
+      }
+    });
+    return changed ? next : prevMap;
+  };
+
+  const handleUpdateTransferRow = (fromParty: PartyGroup, nextFlow: PartyTransferFlow) => {
+    const cleanRow: Partial<PartyTransferFlow> = { ...nextFlow };
+    if (fromParty === 'ALP') delete cleanRow.toALP;
+    if (fromParty === 'COALITION') delete cleanRow.toCoalition;
+    if (fromParty === 'GRN') delete cleanRow.toGreens;
+    if (fromParty === 'ON') delete cleanRow.toOneNation;
+    if (fromParty === 'OTH') delete cleanRow.toOther;
+
+    if (selectedId) {
+      setSeatTransfers((prev) => ({
+        ...prev,
+        [selectedId]: {
+          ...(prev[selectedId] || {}),
+          [fromParty]: cleanRow,
+        },
+      }));
+    } else if (selectedRegionId) {
+      setRegionalTransfers((prev) => ({
+        ...prev,
+        [selectedRegionId]: {
+          ...(prev[selectedRegionId] || {}),
+          [fromParty]: cleanRow,
+        },
+      }));
+      setSeatTransfers((prev) => clearRowFromTransferMap(prev, fromParty, selectedRegionId));
+    } else {
+      const nextGlobal: TransferOverridesMap = {
+        ...globalTransfersRef.current,
+        [fromParty]: cleanRow,
+      };
+      globalTransfersRef.current = nextGlobal;
+      setGlobalTransfers(nextGlobal);
+      setRegionalTransfers((prev) => clearRowFromTransferMap(prev, fromParty));
+      setSeatTransfers((prev) => clearRowFromTransferMap(prev, fromParty));
+    }
+    setActivePresetId(null);
+  };
+
+  const handleUpdateTransferFlow = (
+    fromParty: PartyGroup,
+    toParty: PartyGroup,
+    newPct: number
+  ) => {
+    const keyMap: Record<PartyGroup, keyof PartyTransferFlow> = {
+      ALP: 'toALP',
+      COALITION: 'toCoalition',
+      GRN: 'toGreens',
+      ON: 'toOneNation',
+      OTH: 'toOther',
+    };
+    const targetKey = keyMap[toParty];
+
+    const updater = (current: TransferOverridesMap): TransferOverridesMap => ({
+      ...current,
+      [fromParty]: {
+        ...(current[fromParty] || {}),
+        [targetKey]: newPct,
+      },
+    });
+
+    if (selectedId) {
+      setSeatTransfers((prev) => ({
+        ...prev,
+        [selectedId]: updater(prev[selectedId] || currentActivePreferenceDeltas.transferOverrides),
+      }));
+    } else if (selectedRegionId) {
+      setRegionalTransfers((prev) => ({
+        ...prev,
+        [selectedRegionId]: updater(
+          prev[selectedRegionId] || currentActivePreferenceDeltas.transferOverrides
+        ),
+      }));
+      setSeatTransfers((prev) => clearRowFromTransferMap(prev, fromParty, selectedRegionId));
+    } else {
+      const nextGlobal = updater(globalTransfersRef.current);
+      globalTransfersRef.current = nextGlobal;
+      setGlobalTransfers(nextGlobal);
+      setRegionalTransfers((prev) => clearRowFromTransferMap(prev, fromParty));
+      setSeatTransfers((prev) => clearRowFromTransferMap(prev, fromParty));
+    }
+    setActivePresetId(null);
+  };
+
+  const handleResetTransferRow = (fromParty: PartyGroup) => {
+    if (selectedId) {
+      setSeatTransfers((prev) => {
+        if (!prev[selectedId]?.[fromParty]) return prev;
+        const updated = { ...prev[selectedId] };
+        delete updated[fromParty];
+        const next = { ...prev };
+        if (Object.keys(updated).length > 0) next[selectedId] = updated;
+        else delete next[selectedId];
+        return next;
+      });
+    } else if (selectedRegionId) {
+      setRegionalTransfers((prev) => {
+        if (!prev[selectedRegionId]?.[fromParty]) return prev;
+        const updated = { ...prev[selectedRegionId] };
+        delete updated[fromParty];
+        const next = { ...prev };
+        if (Object.keys(updated).length > 0) next[selectedRegionId] = updated;
+        else delete next[selectedRegionId];
+        return next;
+      });
+      setSeatTransfers((prev) => clearRowFromTransferMap(prev, fromParty, selectedRegionId));
+    } else {
+      const nextGlobal = { ...globalTransfersRef.current };
+      delete nextGlobal[fromParty];
+      globalTransfersRef.current = nextGlobal;
+      setGlobalTransfers(nextGlobal);
+      setRegionalTransfers((prev) => clearRowFromTransferMap(prev, fromParty));
+      setSeatTransfers((prev) => clearRowFromTransferMap(prev, fromParty));
+    }
+    setActivePresetId(null);
+  };
+
+  const handleResetPreferenceFlows = () => {
+    if (selectedId) {
+      setSeatTransfers((prev) => {
+        const copy = { ...prev };
+        delete copy[selectedId];
+        return copy;
+      });
+    } else if (selectedRegionId) {
+      setRegionalTransfers((prev) => {
+        const copy = { ...prev };
+        delete copy[selectedRegionId];
+        return copy;
+      });
+      setSeatTransfers((prev) => {
+        const next = { ...prev };
+        Object.keys(next).forEach((seatId) => {
+          const seatObj = ELECTORATES_DATA.find((e) => e.id === seatId);
+          if (seatObj?.region === selectedRegionId) delete next[seatId];
+        });
+        return next;
+      });
+    } else {
+      globalTransfersRef.current = {};
+      setGlobalTransfers({});
+      setRegionalTransfers({});
+      setSeatTransfers({});
+    }
+    setActivePresetId(null);
+  };
+
+  // Manual Seat Overrides
   const handleOverrideSeat = (seatId: string, party: PartyCode | null) => {
     setCustomOverrides((prev) => {
       const copy = { ...prev };
-      if (party === null) {
-        delete copy[seatId];
-      } else {
-        copy[seatId] = party;
-      }
+      if (party === null) delete copy[seatId];
+      else copy[seatId] = party;
       return copy;
     });
-    setActivePresetId('custom');
+    setActivePresetId(null);
   };
 
   const handleSeatClick = (id: string) => {
@@ -611,438 +705,66 @@ function SimulatorWorkspace() {
 
   const handleClearOverrides = () => {
     setCustomOverrides({});
-    setActivePresetId('custom');
+    setActivePresetId(null);
   };
-
-  const handleSetCoalitionSwing = (val: number) => {
-    if (selectedRegionId) {
-      setRegionalCoalitionSwings((prev) => ({ ...prev, [selectedRegionId]: val }));
-    } else {
-      setCoalitionSwing(val);
-    }
-    setActivePresetId('custom');
-  };
-
-  const handleSetGreensSwing = (val: number) => {
-    if (selectedRegionId) {
-      setRegionalGreensSwings((prev) => ({ ...prev, [selectedRegionId]: val }));
-    } else {
-      setGreensSwing(val);
-    }
-    setActivePresetId('custom');
-  };
-
-  const handleSetOneNationSwing = (val: number) => {
-    if (selectedRegionId) {
-      setRegionalOneNationSwings((prev) => ({ ...prev, [selectedRegionId]: val }));
-    } else {
-      setOneNationSwing(val);
-    }
-    setActivePresetId('custom');
-  };
-
-  // Preference Simulator Handlers
-  const applyPrimaryShiftsToMap = (
-    prevMap: Record<string, PreferenceModelDeltas>,
-    shifts: Partial<Record<PartyGroup, number>>,
-    regionFilter?: string
-  ): Record<string, PreferenceModelDeltas> => {
-    const keys = Object.keys(prevMap);
-    if (keys.length === 0) return prevMap;
-    let changed = false;
-    const next: Record<string, PreferenceModelDeltas> = { ...prevMap };
-    keys.forEach((key) => {
-      if (regionFilter) {
-        const seatObj = ELECTORATES_DATA.find((e) => e.id === key);
-        if (seatObj?.region !== regionFilter) return;
-      }
-      const entry = prevMap[key];
-      const updatedPrimary = { ...entry.primaryDeltas };
-      (Object.entries(shifts) as [PartyGroup, number][]).forEach(([p, shift]) => {
-        updatedPrimary[p] = Number(((updatedPrimary[p] || 0) + shift).toFixed(1));
-      });
-      next[key] = {
-        ...entry,
-        primaryDeltas: updatedPrimary,
-      };
-      changed = true;
-    });
-    return changed ? next : prevMap;
-  };
-
-  const handleUpdatePrimaryDelta = (party: PartyGroup, deltaPct: number) => {
-    if (selectedId) {
-      // Seat level
-      setSeatPreferenceDeltas((prev) => {
-        const current = prev[selectedId] || currentActivePreferenceDeltas;
-        return {
-          ...prev,
-          [selectedId]: {
-            ...current,
-            primaryDeltas: {
-              ...current.primaryDeltas,
-              [party]: deltaPct,
-            },
-          },
-        };
-      });
-    } else if (selectedRegionId) {
-      // Region level
-      const prevRegVal =
-        regionalPreferenceDeltas[selectedRegionId]?.primaryDeltas[party] ??
-        globalPreferenceDeltasRef.current.primaryDeltas[party] ??
-        0;
-      const shift = deltaPct - prevRegVal;
-      setRegionalPreferenceDeltas((prev) => {
-        const current = prev[selectedRegionId] || currentActivePreferenceDeltas;
-        return {
-          ...prev,
-          [selectedRegionId]: {
-            ...current,
-            primaryDeltas: {
-              ...current.primaryDeltas,
-              [party]: deltaPct,
-            },
-          },
-        };
-      });
-      if (Math.abs(shift) > 0.001) {
-        setSeatPreferenceDeltas((prev) => applyPrimaryShiftsToMap(prev, { [party]: shift }, selectedRegionId));
-      }
-    } else {
-      // State level
-      const prevGlobal = globalPreferenceDeltasRef.current;
-      const shift = deltaPct - (prevGlobal.primaryDeltas[party] || 0);
-      const nextGlobal: PreferenceModelDeltas = {
-        ...prevGlobal,
-        primaryDeltas: {
-          ...prevGlobal.primaryDeltas,
-          [party]: deltaPct,
-        },
-      };
-      globalPreferenceDeltasRef.current = nextGlobal;
-      setGlobalPreferenceDeltas(nextGlobal);
-
-      if (Math.abs(shift) > 0.001) {
-        setRegionalPreferenceDeltas((prev) => applyPrimaryShiftsToMap(prev, { [party]: shift }));
-        setSeatPreferenceDeltas((prev) => applyPrimaryShiftsToMap(prev, { [party]: shift }));
-      }
-    }
-  };
-
-  const handleBatchUpdatePrimaryDeltas = (deltas: Partial<Record<PartyGroup, number>>) => {
-    if (selectedId) {
-      setSeatPreferenceDeltas((prev) => {
-        const current = prev[selectedId] || currentActivePreferenceDeltas;
-        return {
-          ...prev,
-          [selectedId]: {
-            ...current,
-            primaryDeltas: {
-              ...current.primaryDeltas,
-              ...deltas,
-            },
-          },
-        };
-      });
-    } else if (selectedRegionId) {
-      const shifts: Partial<Record<PartyGroup, number>> = {};
-      (Object.entries(deltas) as [PartyGroup, number][]).forEach(([party, val]) => {
-        const prevRegVal =
-          regionalPreferenceDeltas[selectedRegionId]?.primaryDeltas[party] ??
-          globalPreferenceDeltasRef.current.primaryDeltas[party] ??
-          0;
-        shifts[party] = val - prevRegVal;
-      });
-      setRegionalPreferenceDeltas((prev) => {
-        const current = prev[selectedRegionId] || currentActivePreferenceDeltas;
-        return {
-          ...prev,
-          [selectedRegionId]: {
-            ...current,
-            primaryDeltas: {
-              ...current.primaryDeltas,
-              ...deltas,
-            },
-          },
-        };
-      });
-      setSeatPreferenceDeltas((prev) => applyPrimaryShiftsToMap(prev, shifts, selectedRegionId));
-    } else {
-      const prevGlobal = globalPreferenceDeltasRef.current;
-      const shifts: Partial<Record<PartyGroup, number>> = {};
-      (Object.entries(deltas) as [PartyGroup, number][]).forEach(([party, val]) => {
-        shifts[party] = val - (prevGlobal.primaryDeltas[party] || 0);
-      });
-      const nextGlobal: PreferenceModelDeltas = {
-        ...prevGlobal,
-        primaryDeltas: {
-          ...prevGlobal.primaryDeltas,
-          ...deltas,
-        },
-      };
-      globalPreferenceDeltasRef.current = nextGlobal;
-      setGlobalPreferenceDeltas(nextGlobal);
-
-      setRegionalPreferenceDeltas((prev) => applyPrimaryShiftsToMap(prev, shifts));
-      setSeatPreferenceDeltas((prev) => applyPrimaryShiftsToMap(prev, shifts));
-    }
-  };
-
-  const handleUpdateTransferFlow = (fromParty: PartyGroup, toParty: PartyGroup, newPct: number) => {
-    const keyMap: Record<PartyGroup, string> = {
-      ALP: 'toALP',
-      COALITION: 'toCoalition',
-      GRN: 'toGreens',
-      ON: 'toOneNation',
-      OTH: 'toOther',
-    };
-    const targetKey = keyMap[toParty];
-
-    const updater = (current: PreferenceModelDeltas): PreferenceModelDeltas => {
-      const existingOverrides = current.transferOverrides[fromParty] || {};
-      return {
-        ...current,
-        transferOverrides: {
-          ...current.transferOverrides,
-          [fromParty]: {
-            ...existingOverrides,
-            [targetKey]: newPct,
-          },
-        },
-      };
-    };
-
-    const clearTransferKeyFromMap = (
-      prevMap: Record<string, PreferenceModelDeltas>,
-      regionFilter?: string
-    ): Record<string, PreferenceModelDeltas> => {
-      const keys = Object.keys(prevMap);
-      if (keys.length === 0) return prevMap;
-      let changed = false;
-      const next: Record<string, PreferenceModelDeltas> = { ...prevMap };
-      keys.forEach((key) => {
-        if (regionFilter) {
-          const seatObj = ELECTORATES_DATA.find((e) => e.id === key);
-          if (seatObj?.region !== regionFilter) return;
-        }
-        const entry = prevMap[key];
-        const existingFrom = entry.transferOverrides?.[fromParty];
-        if (existingFrom && (existingFrom as any)[targetKey] !== undefined) {
-          const updatedFrom = { ...existingFrom };
-          delete (updatedFrom as any)[targetKey];
-          const updatedOverrides = { ...entry.transferOverrides };
-          if (Object.keys(updatedFrom).length > 0) {
-            updatedOverrides[fromParty] = updatedFrom;
-          } else {
-            delete updatedOverrides[fromParty];
-          }
-          next[key] = { ...entry, transferOverrides: updatedOverrides };
-          changed = true;
-        }
-      });
-      return changed ? next : prevMap;
-    };
-
-    if (selectedId) {
-      setSeatPreferenceDeltas((prev) => ({
-        ...prev,
-        [selectedId]: updater(prev[selectedId] || currentActivePreferenceDeltas),
-      }));
-    } else if (selectedRegionId) {
-      setRegionalPreferenceDeltas((prev) => ({
-        ...prev,
-        [selectedRegionId]: updater(prev[selectedRegionId] || currentActivePreferenceDeltas),
-      }));
-      setSeatPreferenceDeltas((prev) => clearTransferKeyFromMap(prev, selectedRegionId));
-    } else {
-      const nextGlobal = updater(globalPreferenceDeltasRef.current);
-      globalPreferenceDeltasRef.current = nextGlobal;
-      setGlobalPreferenceDeltas(nextGlobal);
-      setRegionalPreferenceDeltas((prev) => clearTransferKeyFromMap(prev));
-      setSeatPreferenceDeltas((prev) => clearTransferKeyFromMap(prev));
-    }
-  };
-
-  const handleResetPreferenceDeltas = () => {
-    if (selectedId) {
-      setSeatPreferenceDeltas((prev) => {
-        const copy = { ...prev };
-        delete copy[selectedId];
-        return copy;
-      });
-    } else if (selectedRegionId) {
-      setRegionalPreferenceDeltas((prev) => {
-        const copy = { ...prev };
-        delete copy[selectedRegionId];
-        return copy;
-      });
-    } else {
-      globalPreferenceDeltasRef.current = INITIAL_PREFERENCE_DELTAS;
-      setGlobalPreferenceDeltas(INITIAL_PREFERENCE_DELTAS);
-      setRegionalPreferenceDeltas({});
-      setSeatPreferenceDeltas({});
-    }
-  };
-
-  const handleResetTransferFlow = (fromParty: PartyGroup, toParty: PartyGroup) => {
-    const keyMap: Record<PartyGroup, string> = {
-      ALP: 'toALP',
-      COALITION: 'toCoalition',
-      GRN: 'toGreens',
-      ON: 'toOneNation',
-      OTH: 'toOther',
-    };
-    const targetKey = keyMap[toParty];
-
-    const remover = (current: PreferenceModelDeltas): PreferenceModelDeltas => {
-      if (!current.transferOverrides || !current.transferOverrides[fromParty]) {
-        return current;
-      }
-      const fromPartyOverrides = { ...current.transferOverrides[fromParty] };
-      delete (fromPartyOverrides as any)[targetKey];
-
-      const newOverrides = { ...current.transferOverrides };
-      if (Object.keys(fromPartyOverrides).length > 0) {
-        newOverrides[fromParty] = fromPartyOverrides;
-      } else {
-        delete newOverrides[fromParty];
-      }
-
-      return {
-        ...current,
-        transferOverrides: newOverrides,
-      };
-    };
-
-    const clearFromMap = (
-      prevMap: Record<string, PreferenceModelDeltas>,
-      regionFilter?: string
-    ): Record<string, PreferenceModelDeltas> => {
-      const keys = Object.keys(prevMap);
-      if (keys.length === 0) return prevMap;
-      let changed = false;
-      const next: Record<string, PreferenceModelDeltas> = { ...prevMap };
-      keys.forEach((key) => {
-        if (regionFilter) {
-          const seatObj = ELECTORATES_DATA.find((e) => e.id === key);
-          if (seatObj?.region !== regionFilter) return;
-        }
-        const updated = remover(prevMap[key]);
-        if (updated !== prevMap[key]) {
-          next[key] = updated;
-          changed = true;
-        }
-      });
-      return changed ? next : prevMap;
-    };
-
-    if (selectedId) {
-      setSeatPreferenceDeltas((prev) => {
-        if (!prev[selectedId]) return prev;
-        return {
-          ...prev,
-          [selectedId]: remover(prev[selectedId]),
-        };
-      });
-    } else if (selectedRegionId) {
-      setRegionalPreferenceDeltas((prev) => {
-        if (!prev[selectedRegionId]) return prev;
-        return {
-          ...prev,
-          [selectedRegionId]: remover(prev[selectedRegionId]),
-        };
-      });
-      setSeatPreferenceDeltas((prev) => clearFromMap(prev, selectedRegionId));
-    } else {
-      const nextGlobal = remover(globalPreferenceDeltasRef.current);
-      globalPreferenceDeltasRef.current = nextGlobal;
-      setGlobalPreferenceDeltas(nextGlobal);
-      setRegionalPreferenceDeltas((prev) => clearFromMap(prev));
-      setSeatPreferenceDeltas((prev) => clearFromMap(prev));
-    }
-  };
-
-  // Active preference deltas for current scope with hierarchical inheritance
-  const currentActivePreferenceDeltas = useMemo(() => {
-    const seatObj = selectedId ? ELECTORATES_DATA.find((e) => e.id === selectedId) : null;
-    const regDeltas = seatObj && regionalPreferenceDeltas[seatObj.region]
-      ? regionalPreferenceDeltas[seatObj.region]
-      : selectedRegionId && regionalPreferenceDeltas[selectedRegionId]
-      ? regionalPreferenceDeltas[selectedRegionId]
-      : null;
-    const seatDeltas = selectedId ? seatPreferenceDeltas[selectedId] : null;
-
-    // Start with global deltas
-    let combinedPrimary = { ...globalPreferenceDeltas.primaryDeltas };
-    let combinedOverrides: PreferenceModelDeltas['transferOverrides'] = JSON.parse(
-      JSON.stringify(globalPreferenceDeltas.transferOverrides || {})
-    );
-
-    if (regDeltas) {
-      combinedPrimary = { ...combinedPrimary, ...regDeltas.primaryDeltas };
-      if (regDeltas.transferOverrides) {
-        Object.entries(regDeltas.transferOverrides).forEach(([p, flows]) => {
-          if (flows && typeof flows === 'object') {
-            combinedOverrides[p as PartyGroup] = {
-              ...(combinedOverrides[p as PartyGroup] || {}),
-              ...flows,
-            };
-          }
-        });
-      }
-    }
-
-    if (seatDeltas) {
-      combinedPrimary = { ...combinedPrimary, ...seatDeltas.primaryDeltas };
-      if (seatDeltas.transferOverrides) {
-        Object.entries(seatDeltas.transferOverrides).forEach(([p, flows]) => {
-          if (flows && typeof flows === 'object') {
-            combinedOverrides[p as PartyGroup] = {
-              ...(combinedOverrides[p as PartyGroup] || {}),
-              ...flows,
-            };
-          }
-        });
-      }
-    }
-
-    return {
-      primaryDeltas: combinedPrimary,
-      transferOverrides: combinedOverrides,
-    };
-  }, [selectedId, selectedRegionId, seatPreferenceDeltas, regionalPreferenceDeltas, globalPreferenceDeltas]);
-
-  const activeCoalitionSwing = selectedRegionId !== null ? (regionalCoalitionSwings[selectedRegionId] ?? coalitionSwing) : coalitionSwing;
-  const activeGreensSwing = selectedRegionId !== null ? (regionalGreensSwings[selectedRegionId] ?? greensSwing) : greensSwing;
-  const activeOneNationSwing = selectedRegionId !== null ? (regionalOneNationSwings[selectedRegionId] ?? oneNationSwing) : oneNationSwing;
 
   const customOverridesCount = Object.keys(customOverrides).length;
 
-  // Generate the current overrides string representation
-  const currentOverridesString = useMemo(() => {
-    return encodeOverrides(customOverrides);
-  }, [customOverrides]);
+  const hasAnyModifications = useMemo(() => {
+    const hasGlobalSwing = SLIDER_PARTIES.some(
+      (p) => Math.abs(globalPartySwings[p] || 0) >= 0.1
+    );
+    const hasLocalSwing =
+      Object.keys(regionalPartySwings).length > 0 ||
+      Object.keys(seatPartySwings).length > 0;
+    const hasTransfers =
+      Object.keys(globalTransfers).length > 0 ||
+      Object.keys(regionalTransfers).length > 0 ||
+      Object.keys(seatTransfers).length > 0;
+    return hasGlobalSwing || hasLocalSwing || hasTransfers || customOverridesCount > 0;
+  }, [
+    globalPartySwings,
+    regionalPartySwings,
+    seatPartySwings,
+    globalTransfers,
+    regionalTransfers,
+    seatTransfers,
+    customOverridesCount,
+  ]);
 
-  // Generate the current preference flow model string representation
-  const currentPreferenceFlowString = useMemo(() => {
-    return encodePreferenceModel(globalPreferenceDeltas, regionalPreferenceDeltas, seatPreferenceDeltas);
-  }, [globalPreferenceDeltas, regionalPreferenceDeltas, seatPreferenceDeltas]);
+  // Unified Scenario String & Summary
+  const unifiedScenarioState = useMemo<UnifiedScenarioState>(
+    () => ({
+      globalSwings: globalPartySwings,
+      regionalSwings: regionalPartySwings,
+      seatSwings: seatPartySwings,
+      globalTransfers,
+      regionalTransfers,
+      seatTransfers,
+      seatOverrides: customOverrides,
+    }),
+    [
+      globalPartySwings,
+      regionalPartySwings,
+      seatPartySwings,
+      globalTransfers,
+      regionalTransfers,
+      seatTransfers,
+      customOverrides,
+    ]
+  );
 
-  const preferenceSummaryText = useMemo(() => {
-    return getPreferenceSummary(globalPreferenceDeltas);
-  }, [globalPreferenceDeltas]);
+  const currentScenarioString = useMemo(
+    () => encodeScenarioString(unifiedScenarioState),
+    [unifiedScenarioState]
+  );
 
-  // Generate the current party swings model string representation
-  const currentPartySwingsString = useMemo(() => {
-    return encodePartySwingsModel(globalPartySwings, regionalPartySwings, seatPartySwings);
-  }, [globalPartySwings, regionalPartySwings, seatPartySwings]);
+  const scenarioSummaryText = useMemo(
+    () => getScenarioSummary(unifiedScenarioState),
+    [unifiedScenarioState]
+  );
 
-  const partySwingsSummaryText = useMemo(() => {
-    return getPartySwingsSummary(globalPartySwings);
-  }, [globalPartySwings]);
-
-  // Parliamentary seat counts across all 5 party groupings + Labor swing
+  // Parliamentary Seat Counts for Telemetry
   const parliamentaryCounts = useMemo(() => {
     let alp = 0;
     let coalition = 0;
@@ -1058,14 +780,12 @@ function SimulatorWorkspace() {
       else ind++;
     });
 
-    const projectedGov = alp >= 45 ? 'Labor Majority' : coalition >= 45 ? 'Coalition Majority' : 'Hung Parliament';
-
-    // Labor swing: In preference flow mode, use ALP primary delta. In party swing mode, use active ALP swing. In swing pad mode, use inverse of coalition swing.
-    const laborSwing = activeSimulatorTab === 'preference_flow'
-      ? (globalPreferenceDeltas.primaryDeltas.ALP || 0)
-      : activeSimulatorTab === 'party_swing'
-      ? (currentActivePartySwings.ALP || 0)
-      : -activeCoalitionSwing;
+    const projectedGov =
+      alp >= 45
+        ? 'Labor Majority'
+        : coalition >= 45
+        ? 'Coalition Majority'
+        : 'Hung Parliament';
 
     return {
       laborSeats: alp,
@@ -1074,18 +794,19 @@ function SimulatorWorkspace() {
       oneNationSeats: on,
       independentSeats: ind,
       projectedGovernment: projectedGov,
-      laborSwing: Number(laborSwing.toFixed(1)),
     };
-  }, [simulatedElectorates, activeSimulatorTab, globalPreferenceDeltas, currentActivePartySwings, activeCoalitionSwing]);
+  }, [simulatedElectorates]);
 
-  // Helper for immediate milestone logging
-  const logMilestone = (triggerType: 'COPY_OVERRIDE_STRING' | 'COPY_PREF_STRING' | 'DOWNLOAD_TXT' | 'APPLY_PRESET') => {
+  const logMilestone = (
+    triggerType: 'COPY_SCENARIO_STRING' | 'DOWNLOAD_TXT' | 'APPLY_PRESET'
+  ) => {
     logImmediateMilestone({
       triggerType,
-      simulatorMode: activeSimulatorTab,
-      coalitionSwing: activeCoalitionSwing,
-      laborSwing: parliamentaryCounts.laborSwing,
-      oneNationSwing: activeOneNationSwing,
+      simulatorMode: 'unified',
+      laborSwing: currentActivePartySwings.ALP || 0,
+      coalitionLibSwing: currentActivePartySwings.LIB || 0,
+      coalitionNatSwing: currentActivePartySwings.NAT || 0,
+      oneNationSwing: currentActivePartySwings.ON || 0,
       laborSeats: parliamentaryCounts.laborSeats,
       coalitionSeats: parliamentaryCounts.coalitionSeats,
       greensSeats: parliamentaryCounts.greensSeats,
@@ -1093,19 +814,18 @@ function SimulatorWorkspace() {
       independentSeats: parliamentaryCounts.independentSeats,
       projectedGovernment: parliamentaryCounts.projectedGovernment,
       overridesCount: customOverridesCount,
-      overridesString: currentOverridesString,
-      preferenceFlowString: currentPreferenceFlowString,
+      scenarioString: currentScenarioString,
     });
   };
 
-  // Debounced auto-logging to Google Sheets when user finishes adjusting scenario
   useEffect(() => {
     logSettledScenario({
       triggerType: 'SCENARIO_SETTLED',
-      simulatorMode: activeSimulatorTab,
-      coalitionSwing: activeCoalitionSwing,
-      laborSwing: parliamentaryCounts.laborSwing,
-      oneNationSwing: activeOneNationSwing,
+      simulatorMode: 'unified',
+      laborSwing: currentActivePartySwings.ALP || 0,
+      coalitionLibSwing: currentActivePartySwings.LIB || 0,
+      coalitionNatSwing: currentActivePartySwings.NAT || 0,
+      oneNationSwing: currentActivePartySwings.ON || 0,
       laborSeats: parliamentaryCounts.laborSeats,
       coalitionSeats: parliamentaryCounts.coalitionSeats,
       greensSeats: parliamentaryCounts.greensSeats,
@@ -1113,153 +833,71 @@ function SimulatorWorkspace() {
       independentSeats: parliamentaryCounts.independentSeats,
       projectedGovernment: parliamentaryCounts.projectedGovernment,
       overridesCount: customOverridesCount,
-      overridesString: currentOverridesString,
-      preferenceFlowString: currentPreferenceFlowString,
+      scenarioString: currentScenarioString,
     });
   }, [
-    simulatedElectorates,
-    activeSimulatorTab,
-    activeCoalitionSwing,
-    activeOneNationSwing,
-    currentOverridesString,
-    currentPreferenceFlowString,
+    currentScenarioString,
+    currentActivePartySwings,
     parliamentaryCounts,
     customOverridesCount,
   ]);
 
-  const handleCopyOverridesString = () => {
-    navigator.clipboard.writeText(currentOverridesString).then(() => {
+  const handleCopyScenarioString = () => {
+    navigator.clipboard.writeText(currentScenarioString).then(() => {
       setCopiedFeedback(true);
-      logMilestone('COPY_OVERRIDE_STRING');
+      logMilestone('COPY_SCENARIO_STRING');
       setTimeout(() => setCopiedFeedback(false), 2000);
     });
   };
 
-  const handleCopyPrefString = () => {
-    navigator.clipboard.writeText(currentPreferenceFlowString).then(() => {
-      setCopiedPrefFeedback(true);
-      logMilestone('COPY_PREF_STRING');
-      setTimeout(() => setCopiedPrefFeedback(false), 2000);
+  const handleDownloadScenarioFile = () => {
+    const blob = new Blob([currentScenarioString], {
+      type: 'text/plain;charset=utf-8;',
     });
-  };
-
-  const handleApplyImportedPrefString = (str: string) => {
-    const trimmed = str.trim();
-    if (!trimmed) {
-      setPrefFeedbackMessage({ type: 'error', text: 'Please enter or paste a preference flow string.' });
-      return;
-    }
-    try {
-      const decoded = decodePreferenceModel(trimmed);
-      globalPreferenceDeltasRef.current = decoded.global;
-      setGlobalPreferenceDeltas(decoded.global);
-      setRegionalPreferenceDeltas(decoded.regional || {});
-      setSeatPreferenceDeltas(decoded.seats || {});
-      setActiveSimulatorTab('preference_flow');
-      setImportPrefStringInput('');
-      setPrefFeedbackMessage({
-        type: 'success',
-        text: 'Successfully restored Preference Flow Simulator model state!',
-      });
-      setTimeout(() => setPrefFeedbackMessage(null), 4000);
-    } catch (err: any) {
-      setPrefFeedbackMessage({
-        type: 'error',
-        text: err?.message || 'Failed to parse preference model string format.',
-      });
-    }
-  };
-
-  const handleCopyPartySwingsString = () => {
-    navigator.clipboard.writeText(currentPartySwingsString).then(() => {
-      setCopiedPartySwingsFeedback(true);
-      setTimeout(() => setCopiedPartySwingsFeedback(false), 2000);
-    });
-  };
-
-  const handleApplyImportedPartySwingsString = (str: string) => {
-    const trimmed = str.trim();
-    if (!trimmed) {
-      setPartySwingsFeedbackMessage({ type: 'error', text: 'Please enter or paste a party swings string.' });
-      return;
-    }
-    try {
-      const decoded = decodePartySwingsModel(trimmed);
-      globalPartySwingsRef.current = decoded.global;
-      setGlobalPartySwings(decoded.global);
-      setRegionalPartySwings(decoded.regional || {});
-      setSeatPartySwings(decoded.seats || {});
-      setActiveSimulatorTab('party_swing');
-      setImportPartySwingsInput('');
-      setPartySwingsFeedbackMessage({
-        type: 'success',
-        text: 'Successfully restored Party Swings selections state!',
-      });
-      setTimeout(() => setPartySwingsFeedbackMessage(null), 4000);
-    } catch (err: any) {
-      setPartySwingsFeedbackMessage({
-        type: 'error',
-        text: err?.message || 'Failed to parse party swings string format.',
-      });
-    }
-  };
-
-  const handleDownloadOverridesFile = () => {
-    const filename = 'vic-election-overrides.txt';
-    const blob = new Blob([currentOverridesString], { type: 'text/plain;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.setAttribute('href', url);
-    link.setAttribute('download', filename);
+    link.setAttribute('download', 'vic-election-scenario.txt');
     link.style.visibility = 'hidden';
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
+    URL.revokeObjectURL(url);
 
     logMilestone('DOWNLOAD_TXT');
-    setFeedbackMessage({ type: 'success', text: `Downloaded override configuration string file!` });
+    setFeedbackMessage({
+      type: 'success',
+      text: 'Downloaded unified VIC1 scenario file!',
+    });
     setTimeout(() => setFeedbackMessage(null), 3500);
   };
 
-  const handleCopyPresetSnippet = () => {
-    const presetSnippet = `createPreset({
-  id: 'custom_scenario_${Math.floor(Math.random() * 1000)}',
-  name: 'Custom Scenario',
-  description: 'Scenario with swings: Coalition (${activeCoalitionSwing >= 0 ? '+' : ''}${activeCoalitionSwing}%), Greens (${activeGreensSwing >= 0 ? '+' : ''}${activeGreensSwing}%), One Nation (${activeOneNationSwing >= 0 ? '+' : ''}${activeOneNationSwing}%).',
-  coalitionSwing: ${activeCoalitionSwing},
-  greensSwing: ${activeGreensSwing},
-  oneNationSwing: ${activeOneNationSwing},
-  codeString: '${currentOverridesString}',
-}),`;
-
-    navigator.clipboard.writeText(presetSnippet).then(() => {
-      setCopiedSnippetFeedback(true);
-      setTimeout(() => setCopiedSnippetFeedback(false), 2000);
-    });
-  };
-
-  const handleApplyImportedString = (str: string) => {
-    const trimmed = str.trim();
-    if (!trimmed) {
-      setFeedbackMessage({ type: 'error', text: 'Please enter or paste an override string.' });
-      return;
-    }
-
+  const handleApplyImportedScenario = (str: string) => {
     try {
-      const decodedMap = decodeOverrides(trimmed);
-      setCustomOverrides(decodedMap);
-      setActivePresetId('custom');
-      setImportStringInput('');
-      const count = Object.keys(decodedMap).length;
+      const decoded = decodeScenarioString(str);
+      globalPartySwingsRef.current = decoded.globalSwings;
+      setGlobalPartySwings(decoded.globalSwings);
+      setRegionalPartySwings(decoded.regionalSwings || {});
+      setSeatPartySwings(decoded.seatSwings || {});
+
+      const nextGlobalTransfers = decoded.globalTransfers || {};
+      globalTransfersRef.current = nextGlobalTransfers;
+      setGlobalTransfers(nextGlobalTransfers);
+      setRegionalTransfers(decoded.regionalTransfers || {});
+      setSeatTransfers(decoded.seatTransfers || {});
+
+      setCustomOverrides(decoded.seatOverrides || {});
+      setActivePresetId(null);
+      setImportScenarioInput('');
       setFeedbackMessage({
         type: 'success',
-        text: `Successfully imported scenario with ${count} manual seat override${count !== 1 ? 's' : ''}!`,
+        text: 'Restored complete unified scenario state!',
       });
       setTimeout(() => setFeedbackMessage(null), 4000);
     } catch (err: any) {
       setFeedbackMessage({
         type: 'error',
-        text: err?.message || 'Failed to parse override string format.',
+        text: err?.message || 'Failed to parse VIC1 scenario string.',
       });
     }
   };
@@ -1267,13 +905,10 @@ function SimulatorWorkspace() {
   const handleFileUpload = (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-
     const reader = new FileReader();
     reader.onload = (event) => {
       const content = event.target?.result as string;
-      if (content) {
-        handleApplyImportedString(content);
-      }
+      if (content) handleApplyImportedScenario(content);
     };
     reader.onerror = () => {
       setFeedbackMessage({ type: 'error', text: 'Failed to read uploaded file.' });
@@ -1282,18 +917,8 @@ function SimulatorWorkspace() {
     e.target.value = '';
   };
 
-  const alphabeticalElectorates = useMemo(() => getAlphabeticalElectorates(), []);
-
-  const defaultShareTab: ShareTab =
-    activeSimulatorTab === 'preference_flow'
-      ? 'preference_flow'
-      : activeSimulatorTab === 'swing_pad'
-      ? 'overrides'
-      : 'party_swings';
-
   return (
     <div className="h-screen overflow-hidden bg-[#0A0C10] text-[#E0E0E0] font-sans selection:bg-white/10 selection:text-white flex flex-col">
-
       {/* COMPACT GLOBAL HEADER */}
       <header className="shrink-0 w-full px-3 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-3 border-b border-white/10 bg-[#0D1017]/95">
         <div className="flex items-center gap-3 min-w-0">
@@ -1326,7 +951,7 @@ function SimulatorWorkspace() {
         </div>
 
         {/* Global Control Buttons */}
-        <div className="flex items-center gap-2 overflow-x-auto scrollbar-none shrink-0">
+        <div className="flex items-center gap-2 overflow-x-auto max-w-full min-w-0 pb-0.5 sm:pb-0 touch-pan-x">
           <button
             type="button"
             id="btn-open-share-restore"
@@ -1341,10 +966,17 @@ function SimulatorWorkspace() {
             type="button"
             id="btn-open-settings"
             onClick={openSettings}
-            title={userName ? `Snapshot attribution: scenario set by ${userName}` : 'Configure your name for snapshot downloads'}
+            title={
+              userName
+                ? `Snapshot attribution: scenario set by ${userName}`
+                : 'Configure your name for snapshot downloads'
+            }
             className="flex items-center gap-1.5 text-xs font-semibold text-slate-200 hover:text-white bg-white/5 hover:bg-white/10 border border-white/10 hover:border-white/20 px-3 py-1.5 rounded transition-all duration-150 cursor-pointer whitespace-nowrap shrink-0"
           >
-            <Settings size={13} className={userName ? 'text-amber-400' : 'text-slate-400'} />
+            <Settings
+              size={13}
+              className={userName ? 'text-amber-400' : 'text-slate-400'}
+            />
             <span className="max-w-[130px] truncate">{userName ? userName : 'Settings'}</span>
           </button>
 
@@ -1417,35 +1049,28 @@ function SimulatorWorkspace() {
           secondaryPane={
             <div className="flex flex-col gap-4 pb-4">
               <ScenarioControls
-                activeSimulatorTab={activeSimulatorTab}
-                onChangeSimulatorTab={handleTabChange}
-                coalitionSwing={activeCoalitionSwing}
-                setCoalitionSwing={handleSetCoalitionSwing}
-                greensSwing={activeGreensSwing}
-                setGreensSwing={handleSetGreensSwing}
-                oneNationSwing={activeOneNationSwing}
-                setOneNationSwing={handleSetOneNationSwing}
-                activePresetId={activePresetId}
-                onApplyPreset={handleApplyPreset}
-                customOverridesCount={customOverridesCount}
-                onClearOverrides={handleClearOverrides}
+                onOpenGuide={handleOpenGuide}
                 electorates={simulatedElectorates}
                 selectedRegionId={selectedRegionId}
                 onSelectRegion={setSelectedRegionId}
+                selectedSeatId={selectedId}
+                onClearSeatSelection={() => setSelectedId(null)}
+                activePresetId={activePresetId}
+                customOverridesCount={customOverridesCount}
+                hasAnyModifications={hasAnyModifications}
+                onClearOverrides={handleClearOverrides}
+                onResetAll={handleResetAll}
+                onApplyPresetState={handleApplyPresetState}
+                partySwings={currentActivePartySwings}
+                onUpdatePartySwings={handleUpdateCurrentPartySwings}
+                onResetPartySwings={handleResetCurrentPartySwings}
                 preferenceDeltas={currentActivePreferenceDeltas}
                 onUpdatePrimaryDelta={handleUpdatePrimaryDelta}
                 onBatchUpdatePrimaryDeltas={handleBatchUpdatePrimaryDeltas}
                 onUpdateTransferFlow={handleUpdateTransferFlow}
-                onResetPreferenceDeltas={handleResetPreferenceDeltas}
-                onResetTransferFlow={handleResetTransferFlow}
-                selectedSeatId={selectedId}
-                onClearSeatSelection={() => setSelectedId(null)}
-                partySwings={currentActivePartySwings}
-                onUpdatePartySwings={handleUpdateCurrentPartySwings}
-                onResetPartySwings={handleResetCurrentPartySwings}
-                onApplyPartySwingsPresetState={handleApplyPartySwingsPresetState}
-                onLoadPartySwingsIntoPreferenceFlow={handleLoadPartySwingsIntoPreferenceFlow}
-                onOpenGuide={handleOpenGuide}
+                onUpdateTransferRow={handleUpdateTransferRow}
+                onResetTransferRow={handleResetTransferRow}
+                onResetPreferenceFlows={handleResetPreferenceFlows}
               />
 
               <ElectorateDetail
@@ -1464,41 +1089,21 @@ function SimulatorWorkspace() {
         />
       </main>
 
-      {/* SHARE & RESTORE MODAL */}
+      {/* UNIFIED SHARE & RESTORE MODAL */}
       <ShareRestoreModal
         isOpen={isShareModalOpen}
         onClose={() => setIsShareModalOpen(false)}
-        initialTab={defaultShareTab}
         onOpenGuide={handleOpenGuide}
-        currentPartySwingsString={currentPartySwingsString}
-        partySwingsSummaryText={partySwingsSummaryText}
-        importPartySwingsInput={importPartySwingsInput}
-        setImportPartySwingsInput={setImportPartySwingsInput}
-        onCopyPartySwingsString={handleCopyPartySwingsString}
-        copiedPartySwingsFeedback={copiedPartySwingsFeedback}
-        onApplyImportedPartySwingsString={handleApplyImportedPartySwingsString}
-        partySwingsFeedbackMessage={partySwingsFeedbackMessage}
-        currentPreferenceFlowString={currentPreferenceFlowString}
-        preferenceSummaryText={preferenceSummaryText}
-        importPrefStringInput={importPrefStringInput}
-        setImportPrefStringInput={setImportPrefStringInput}
-        onCopyPrefString={handleCopyPrefString}
-        copiedPrefFeedback={copiedPrefFeedback}
-        onApplyImportedPrefString={handleApplyImportedPrefString}
-        prefFeedbackMessage={prefFeedbackMessage}
-        currentOverridesString={currentOverridesString}
-        customOverridesCount={customOverridesCount}
-        importStringInput={importStringInput}
-        setImportStringInput={setImportStringInput}
-        onCopyOverridesString={handleCopyOverridesString}
+        currentScenarioString={currentScenarioString}
+        scenarioSummaryText={scenarioSummaryText}
+        importScenarioInput={importScenarioInput}
+        setImportScenarioInput={setImportScenarioInput}
+        onCopyScenarioString={handleCopyScenarioString}
         copiedFeedback={copiedFeedback}
-        onDownloadOverridesFile={handleDownloadOverridesFile}
-        onCopyPresetSnippet={handleCopyPresetSnippet}
-        copiedSnippetFeedback={copiedSnippetFeedback}
-        onApplyImportedString={handleApplyImportedString}
+        onDownloadScenarioFile={handleDownloadScenarioFile}
+        onApplyImportedScenario={handleApplyImportedScenario}
         onFileUpload={handleFileUpload}
         feedbackMessage={feedbackMessage}
-        alphabeticalElectorates={alphabeticalElectorates}
       />
 
       {/* SNAPSHOT SETTINGS MODAL */}
@@ -1509,11 +1114,7 @@ function SimulatorWorkspace() {
         isOpen={showGuideModal}
         onClose={() => setShowGuideModal(false)}
         initialTab={guideModalTab}
-        onOpenPreferenceSimulator={() => handleTabChange('preference_flow')}
-        onOpenPartySwings={() => handleTabChange('party_swing')}
-        onOpenSwingPad={() => handleTabChange('swing_pad')}
       />
-
     </div>
   );
 }

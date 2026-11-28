@@ -12,8 +12,7 @@ import {
   computeAdjustedTransferFlows,
 } from '../utils/preferenceEngine';
 import { PREFERENCE_DATA } from '../preferenceData';
-import { RotateCcw, Info, ArrowRight, Sliders, CheckCircle2, X } from 'lucide-react';
-import { PreferenceDistributionMatrix } from './PreferenceDistributionMatrix';
+import { RotateCcw, Info, ArrowRight } from 'lucide-react';
 
 interface SankeyNode {
   x: number;
@@ -31,7 +30,6 @@ interface PreferenceSankeyProps {
   onBatchUpdatePrimaryDeltas?: (deltas: Partial<Record<PartyGroup, number>>) => void;
   onUpdateTransferFlow: (fromParty: PartyGroup, toParty: PartyGroup, newPct: number) => void;
   onResetDeltas: () => void;
-  onResetTransferFlow?: (fromParty: PartyGroup, toParty: PartyGroup) => void;
   onClearScope?: () => void;
 }
 
@@ -43,8 +41,6 @@ export const PreferenceSankey: React.FC<PreferenceSankeyProps> = ({
   onBatchUpdatePrimaryDeltas,
   onUpdateTransferFlow,
   onResetDeltas,
-  onResetTransferFlow,
-  onClearScope,
 }) => {
   const svgRef = useRef<SVGSVGElement | null>(null);
 
@@ -165,17 +161,6 @@ export const PreferenceSankey: React.FC<PreferenceSankeyProps> = ({
     scopeId && PREFERENCE_DATA[scopeId] && (baseline.primaryVotes.ON || 0) > 0
   );
 
-  // Baseline transfer flows including AEC ON benchmarks when ON is active
-  const effectiveBaselineTransferFlows = useMemo(() => {
-    const isOnActive = (currentPrimaries.ON || 0) > 0;
-    return computeAdjustedTransferFlows(
-      baseline.transferFlows,
-      isOnActive,
-      {},
-      hasHistoricalOn
-    );
-  }, [baseline, currentPrimaries, hasHistoricalOn]);
-
   // Calculate current adjusted transfer flows
   const currentTransferFlows = useMemo(() => {
     const isOnActive = (currentPrimaries.ON || 0) > 0;
@@ -191,20 +176,6 @@ export const PreferenceSankey: React.FC<PreferenceSankeyProps> = ({
   const simulation = useMemo(() => {
     return runInstantRunoff(currentPrimaries, currentTransferFlows);
   }, [currentPrimaries, currentTransferFlows]);
-
-  // Active flows participating in the Sankey elimination rounds
-  const activeFlows = useMemo(() => {
-    const set = new Set<string>();
-    simulation.stages.forEach((stage, idx) => {
-      if (idx === 0) return;
-      stage.transfers.forEach(t => {
-        if (!t.isRetained && t.votes > 0) {
-          set.add(`${t.fromParty}->${t.toParty}`);
-        }
-      });
-    });
-    return set;
-  }, [simulation]);
 
   // Sankey Layout Geometry
   const width = 640;
@@ -840,21 +811,9 @@ export const PreferenceSankey: React.FC<PreferenceSankeyProps> = ({
       <div className="flex items-start gap-2 p-2.5 rounded bg-blue-500/10 border border-blue-500/20 text-blue-300 text-[11px] leading-relaxed">
         <Info size={14} className="shrink-0 mt-0.5 text-blue-400" />
         <span>
-          <strong>Interactive Controls:</strong> Drag the primary percentage badges on the 1st round to shift primary votes, or drag the percentage badges on the transfer ribbons to model changes in preference distributions. Any parties at 0% or dropped off can be reintroduced with 1% primary (distributed evenly from other parties) using the restoration buttons.
+          <strong>District Sankey Controls:</strong> Drag primary badges on Round 1 (synced directly with the Primary Vote Swings bar above), or drag transfer ribbon percentages to tune preference distributions for this electorate.
         </span>
       </div>
-
-      {/* Collapsible Color-Coded Preference Distribution Matrix */}
-      <PreferenceDistributionMatrix
-        scopeId={scopeId}
-        scopeTitle={scopeTitle}
-        currentTransferFlows={currentTransferFlows}
-        baselineTransferFlows={effectiveBaselineTransferFlows}
-        transferOverrides={preferenceDeltas.transferOverrides}
-        activeFlows={activeFlows}
-        isOneNationActive={Boolean((currentPrimaries.ON || 0) > 0)}
-        onResetTransferFlow={onResetTransferFlow}
-      />
     </div>
   );
 };

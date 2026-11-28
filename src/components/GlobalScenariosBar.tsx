@@ -1,0 +1,411 @@
+/**
+ * @license
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+import React, { useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { Electorate, PARTIES, REGIONS } from '../data';
+import {
+  PARTY_WAVE_PRESETS,
+  PartyWavePreset,
+  ScenarioPresetCategory,
+  getPresetScenarioState,
+} from '../data/partyWavePresets';
+import {
+  INITIAL_PARTY_SWINGS,
+  PartySwings,
+  SLIDER_PARTIES,
+  STATEWIDE_BASELINE,
+} from '../types/simulator';
+import { UnifiedScenarioState } from '../utils/scenarioString';
+import { Newspaper, RotateCcw, Paintbrush, X } from 'lucide-react';
+
+interface GlobalScenariosBarProps {
+  currentSwings: PartySwings;
+  selectedSeatId: string | null;
+  selectedRegionId: string | null;
+  electorates: Electorate[];
+  activePresetId: string | null;
+  customOverridesCount: number;
+  hasAnyModifications: boolean;
+  onApplyPresetState: (state: UnifiedScenarioState, presetId: string) => void;
+  onClearScope: () => void;
+  onClearOverrides: () => void;
+  onResetAll: () => void;
+}
+
+export const GlobalScenariosBar: React.FC<GlobalScenariosBarProps> = ({
+  currentSwings,
+  selectedSeatId,
+  selectedRegionId,
+  electorates,
+  activePresetId,
+  customOverridesCount,
+  hasAnyModifications,
+  onApplyPresetState,
+  onClearScope,
+  onClearOverrides,
+  onResetAll,
+}) => {
+  const [presetFilter, setPresetFilter] = useState<'all' | ScenarioPresetCategory>('poll');
+  const [hoveredPresetTooltip, setHoveredPresetTooltip] = useState<{
+    preset: PartyWavePreset;
+    swings: PartySwings;
+    regionalCount: number;
+    overrideCount: number;
+    rect: DOMRect;
+  } | null>(null);
+
+  const scopeInfo = useMemo(() => {
+    if (selectedSeatId) {
+      const seat = electorates.find((e) => e.id === selectedSeatId);
+      return {
+        label: `${seat?.name || selectedSeatId} District`,
+        meta: '1 Seat',
+        isLocal: true,
+      };
+    }
+    if (selectedRegionId) {
+      return {
+        label: `${REGIONS[selectedRegionId]?.name || selectedRegionId} Region`,
+        meta: '11 Seats',
+        isLocal: true,
+      };
+    }
+    return {
+      label: 'Victoria Statewide',
+      meta: '88 Seats',
+      isLocal: false,
+    };
+  }, [selectedSeatId, selectedRegionId, electorates]);
+
+  const filteredPresets = useMemo(
+    () =>
+      PARTY_WAVE_PRESETS.filter(
+        (p) => presetFilter === 'all' || p.category === presetFilter
+      ),
+    [presetFilter]
+  );
+
+  return (
+    <div className="flex flex-col gap-3 pb-4 border-b border-white/10">
+      {/* Scope & Global Scenario Overrides Row */}
+      <div className="flex flex-wrap items-center justify-between gap-2 bg-black/30 px-3 py-2.5 rounded-lg border border-white/10">
+        <div className="flex items-center gap-2 min-w-0 text-xs">
+          <span className="text-slate-400 shrink-0">Active Scope:</span>
+          <span
+            className={`font-semibold truncate ${
+              selectedSeatId
+                ? 'text-blue-300'
+                : selectedRegionId
+                ? 'text-amber-300'
+                : 'text-white'
+            }`}
+          >
+            {scopeInfo.label}
+          </span>
+          <span className="text-slate-500 font-mono tabular-nums shrink-0">
+            · {scopeInfo.meta}
+          </span>
+          {scopeInfo.isLocal && (
+            <button
+              type="button"
+              id="clear-active-scope-btn"
+              onClick={onClearScope}
+              className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-300 hover:text-white bg-white/5 hover:bg-white/10 border border-white/10 px-2 py-0.5 rounded transition-colors cursor-pointer whitespace-nowrap shrink-0"
+              title="Return to Victoria Statewide scope"
+            >
+              <X size={11} />
+              <span>Clear Scope</span>
+            </button>
+          )}
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          {customOverridesCount > 0 && (
+            <div className="flex items-center gap-1.5 text-[11px] bg-amber-500/10 border border-amber-500/25 px-2 py-1 rounded">
+              <Paintbrush size={11} className="text-amber-400 shrink-0" />
+              <span className="text-amber-200 font-mono tabular-nums whitespace-nowrap">
+                {customOverridesCount} seat{customOverridesCount !== 1 ? 's' : ''} overridden
+              </span>
+              <button
+                type="button"
+                id="btn-clear-global-overrides"
+                onClick={onClearOverrides}
+                className="ml-1 text-[10px] font-semibold text-amber-300 hover:text-white underline cursor-pointer whitespace-nowrap"
+              >
+                Clear
+              </button>
+            </div>
+          )}
+
+          {hasAnyModifications && (
+            <button
+              type="button"
+              id="btn-reset-all-global"
+              onClick={onResetAll}
+              className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-300 hover:text-white bg-white/5 hover:bg-white/10 border border-white/10 px-2.5 py-1 rounded transition-colors cursor-pointer whitespace-nowrap shrink-0"
+              title="Reset all primary swings, preference flows, and manual seat overrides"
+            >
+              <RotateCcw size={11} />
+              <span>Reset All</span>
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* Global Polling & Scenario Presets */}
+      <div className="flex flex-col gap-2.5 bg-white/[0.03] p-3.5 rounded-xl border border-white/10">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div className="flex items-center gap-2 min-w-0">
+            <Newspaper size={13} className="text-amber-400 shrink-0" />
+            <span className="text-[11px] font-semibold text-slate-200 truncate">
+              Polling &amp; Scenario Presets
+            </span>
+            <span className="text-[11px] text-slate-500 hidden sm:inline whitespace-nowrap">
+              · Applies to {scopeInfo.label}
+            </span>
+          </div>
+
+          {/* Filter Segmented Control */}
+          <div className="flex items-center gap-1 bg-black/40 p-0.5 rounded-lg border border-white/10 self-start sm:self-auto overflow-x-auto max-w-full">
+            <button
+              type="button"
+              onClick={() => setPresetFilter('poll')}
+              className={`px-2 py-0.5 rounded text-[10px] font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                presetFilter === 'poll'
+                  ? 'bg-blue-500/20 text-blue-300 font-bold border border-blue-500/30'
+                  : 'text-slate-400 hover:text-white border border-transparent'
+              }`}
+            >
+              Published Polls
+            </button>
+            <button
+              type="button"
+              onClick={() => setPresetFilter('scenario')}
+              className={`px-2 py-0.5 rounded text-[10px] font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                presetFilter === 'scenario'
+                  ? 'bg-emerald-500/20 text-emerald-300 font-bold border border-emerald-500/30'
+                  : 'text-slate-400 hover:text-white border border-transparent'
+              }`}
+            >
+              Scenarios
+            </button>
+            <button
+              type="button"
+              onClick={() => setPresetFilter('historical')}
+              className={`px-2 py-0.5 rounded text-[10px] font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                presetFilter === 'historical'
+                  ? 'bg-purple-500/20 text-purple-300 font-bold border border-purple-500/30'
+                  : 'text-slate-400 hover:text-white border border-transparent'
+              }`}
+            >
+              Historical
+            </button>
+            <button
+              type="button"
+              onClick={() => setPresetFilter('all')}
+              className={`px-2 py-0.5 rounded text-[10px] font-medium transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                presetFilter === 'all'
+                  ? 'bg-amber-500/20 text-amber-300 font-bold border border-amber-500/30'
+                  : 'text-slate-400 hover:text-white border border-transparent'
+              }`}
+            >
+              All ({PARTY_WAVE_PRESETS.length})
+            </button>
+          </div>
+        </div>
+
+        {/* Equal-Width Compact Preset Grid */}
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(180px,1fr))] gap-1.5">
+          {filteredPresets.map((preset) => {
+            const decoded = getPresetScenarioState(preset);
+            const regionalCount = decoded.regionalSwings
+              ? Object.keys(decoded.regionalSwings).length
+              : 0;
+            const overrideCount = decoded.seatOverrides
+              ? Object.keys(decoded.seatOverrides).length
+              : 0;
+
+            const comparisonSwings: PartySwings =
+              selectedRegionId && decoded.regionalSwings?.[selectedRegionId]
+                ? decoded.regionalSwings[selectedRegionId]
+                : decoded.globalSwings || INITIAL_PARTY_SWINGS;
+
+            const swingsMatch = SLIDER_PARTIES.every(
+              (p) => Math.abs((currentSwings[p] || 0) - (comparisonSwings[p] || 0)) < 0.15
+            );
+            const isActive =
+              activePresetId === preset.id ||
+              (overrideCount === 0 &&
+                customOverridesCount === 0 &&
+                swingsMatch &&
+                preset.id !== 'current_parliament');
+
+            const presetShares = SLIDER_PARTIES.map((p) => ({
+              partyCode: p,
+              color: PARTIES[p].color,
+              pct: Math.max(0, STATEWIDE_BASELINE[p] + (comparisonSwings[p] || 0)),
+            }));
+            const presetTotalPct =
+              presetShares.reduce((sum, item) => sum + item.pct, 0) || 100;
+
+            const updateTooltip = (el: HTMLButtonElement) => {
+              setHoveredPresetTooltip({
+                preset,
+                swings: comparisonSwings,
+                regionalCount,
+                overrideCount,
+                rect: el.getBoundingClientRect(),
+              });
+            };
+
+            return (
+              <button
+                key={preset.id}
+                type="button"
+                id={`preset-party-wave-${preset.id}`}
+                onClick={() => onApplyPresetState(decoded, preset.id)}
+                onMouseEnter={(e) => updateTooltip(e.currentTarget)}
+                onMouseLeave={() => setHoveredPresetTooltip(null)}
+                onFocus={(e) => updateTooltip(e.currentTarget)}
+                onBlur={() => setHoveredPresetTooltip(null)}
+                className={`relative overflow-hidden flex flex-col justify-between w-full rounded-md border text-[11px] font-sans transition-colors cursor-pointer ${
+                  isActive
+                    ? 'bg-amber-500/20 border-amber-500/45 text-amber-200'
+                    : 'bg-black/30 hover:bg-white/[0.08] border-white/10 hover:border-white/25 text-slate-200'
+                }`}
+              >
+                <div className="w-full flex items-center justify-between gap-1.5 px-2.5 py-1.5 min-w-0">
+                  <span
+                    className={`font-semibold leading-none truncate ${
+                      isActive ? 'text-amber-200' : 'text-white'
+                    }`}
+                  >
+                    {preset.name}
+                  </span>
+                  <span className="text-[10px] font-mono tabular-nums text-slate-400 leading-none shrink-0">
+                    {preset.date || preset.category}
+                  </span>
+                </div>
+
+                {/* Thin Party-Colored Primary Share Progress Bar Underline */}
+                <div className="w-full h-[3px] flex bg-black/50 overflow-hidden">
+                  {presetShares.map((item) =>
+                    item.pct > 0 ? (
+                      <div
+                        key={item.partyCode}
+                        style={{
+                          width: `${(item.pct / presetTotalPct) * 100}%`,
+                          backgroundColor: item.color,
+                        }}
+                        className="h-full"
+                      />
+                    ) : null
+                  )}
+                </div>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Hover Tooltip Portal */}
+        {hoveredPresetTooltip &&
+          typeof document !== 'undefined' &&
+          createPortal(
+            (() => {
+              const { preset, swings, regionalCount, overrideCount, rect } =
+                hoveredPresetTooltip;
+              const tooltipWidth = 290;
+              const showBelow = rect.top < 155;
+              const left = Math.max(
+                12,
+                Math.min(
+                  window.innerWidth - tooltipWidth - 12,
+                  rect.left + rect.width / 2 - tooltipWidth / 2
+                )
+              );
+              const nonZeroSwings = SLIDER_PARTIES.filter(
+                (p) => Math.abs(swings[p] || 0) >= 0.1
+              );
+
+              return (
+                <div
+                  role="tooltip"
+                  style={{
+                    position: 'fixed',
+                    left,
+                    top: showBelow ? rect.bottom + 8 : rect.top - 8,
+                    transform: showBelow ? 'translateY(0)' : 'translateY(-100%)',
+                    width: tooltipWidth,
+                  }}
+                  className="z-50 pointer-events-none bg-[#0D1117]/95 backdrop-blur-md border border-white/15 rounded-lg p-3 shadow-2xl shadow-black/80 text-left font-sans"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-bold text-white truncate">
+                      {preset.name}
+                    </span>
+                    <span className="text-[10px] font-mono text-slate-400 shrink-0">
+                      {preset.date || preset.category}
+                    </span>
+                  </div>
+
+                  {(regionalCount > 0 || overrideCount > 0) && (
+                    <div className="text-[10px] font-mono text-amber-400/90 mt-0.5 flex flex-wrap gap-2">
+                      {regionalCount > 0 && (
+                        <span>{regionalCount} regional overlays</span>
+                      )}
+                      {overrideCount > 0 && (
+                        <span>
+                          {overrideCount} seat override{overrideCount !== 1 ? 's' : ''}
+                        </span>
+                      )}
+                    </div>
+                  )}
+
+                  <div className="flex flex-wrap gap-1 mt-2">
+                    {nonZeroSwings.length > 0 ? (
+                      nonZeroSwings.map((p) => {
+                        const val = swings[p] || 0;
+                        const party = PARTIES[p];
+                        return (
+                          <span
+                            key={p}
+                            style={{
+                              backgroundColor: party.color,
+                              textShadow: '0 1px 2px rgba(0,0,0,0.6)',
+                            }}
+                            className="text-[10px] font-mono tabular-nums font-bold px-1.5 py-0.5 rounded text-white inline-flex items-center gap-1 leading-none"
+                          >
+                            <span>{p}</span>
+                            <span>
+                              {val > 0 ? '+' : ''}
+                              {val.toFixed(1)}%
+                            </span>
+                          </span>
+                        );
+                      })
+                    ) : (
+                      <span className="text-[10px] font-mono text-slate-400">
+                        {overrideCount > 0
+                          ? 'Baseline primary votes with historical seat map'
+                          : 'Baseline primary shares (0.0%)'}
+                      </span>
+                    )}
+                  </div>
+
+                  {preset.description && (
+                    <p className="text-[11px] text-slate-400 mt-2 leading-snug">
+                      {preset.description}
+                    </p>
+                  )}
+                </div>
+              );
+            })(),
+            document.body
+          )}
+      </div>
+    </div>
+  );
+};

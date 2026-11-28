@@ -285,7 +285,6 @@ export const ELECTORATES_DATA: Electorate[] = [
   { id: 'pakenham', name: 'Pakenham', region: 'eastern_vic', originalParty: 'ALP', originalMargin: 0.4, mp: 'Emma Vulin', voters: 53500, coalitionContest: 'LIB' },
 ];
 
-export { type ScenarioPreset, SCENARIO_PRESETS, createPreset } from './presets';
 
 export const REGIONAL_REGION_IDS = ['northern_vic', 'western_vic', 'eastern_vic'];
 
@@ -323,90 +322,4 @@ export function getCoalitionSwingForSeat(
   if (electorate.coalitionContest === 'LIB') return swings.LIB;
   const isRegional = REGIONAL_REGION_IDS.includes(electorate.region);
   return isRegional ? swings.NAT * 0.6 + swings.LIB * 0.4 : swings.LIB;
-}
-
-// Helper to determine active party of a seat based on uniform swing simulation
-export function calculateSimulatedWinner(
-  electorate: Electorate,
-  coalitionSwing: number, // positive means shift from ALP/others to LIB/NAT
-  greensSwing: number, // positive means shift from ALP/others to GRN
-  oneNationSwing: number = 0,
-  customOverrides: Record<string, PartyCode> = {}
-): { party: PartyCode; margin: number } {
-  // If there's an explicit manual toggle/override, respect that first!
-  if (customOverrides[electorate.id]) {
-    return {
-      party: customOverrides[electorate.id],
-      margin: electorate.originalMargin, // keep original margin for simplicity
-    };
-  }
-
-  const { originalParty, originalMargin } = electorate;
-
-  // We assign a virtual support score to each contender.
-  // The party with the highest score is the winner.
-  // The margin is the difference between the 1st and 2nd highest scores.
-  let alpSupport = 0;
-  let coalitionSupport = 0;
-  let greensSupport = 0;
-  let oneNationSupport = 0;
-  let indSupport = 0;
-
-  if (originalParty === 'ALP') {
-    alpSupport = originalMargin;
-    coalitionSupport = coalitionSwing;
-    greensSupport = greensSwing;
-    oneNationSupport = oneNationSwing;
-  } else if (originalParty === 'LIB' || originalParty === 'NAT') {
-    coalitionSupport = originalMargin + coalitionSwing;
-    alpSupport = 0;
-    greensSupport = greensSwing;
-    oneNationSupport = oneNationSwing;
-  } else if (originalParty === 'GRN') {
-    greensSupport = originalMargin + greensSwing;
-    alpSupport = 0;
-    coalitionSupport = coalitionSwing;
-    oneNationSupport = oneNationSwing;
-  } else if (originalParty === 'ON') {
-    oneNationSupport = originalMargin + oneNationSwing;
-    alpSupport = 0;
-    coalitionSupport = coalitionSwing;
-    greensSupport = greensSwing;
-  } else {
-    // IND or other
-    indSupport = originalMargin;
-    alpSupport = 0;
-    coalitionSupport = coalitionSwing;
-    greensSupport = greensSwing;
-    oneNationSupport = oneNationSwing;
-  }
-
-  // Create list of candidates with their calculated scores
-  const candidates = [
-    { party: 'ALP' as PartyCode, score: alpSupport },
-    { 
-      party: getCoalitionPartyForSeat(electorate) as PartyCode, 
-      score: coalitionSupport 
-    },
-    { party: 'GRN' as PartyCode, score: greensSupport },
-    { party: 'ON' as PartyCode, score: oneNationSupport },
-  ];
-
-  if (originalParty === 'IND') {
-    candidates.push({ party: 'IND' as PartyCode, score: indSupport });
-  }
-
-  // Sort by score descending
-  candidates.sort((a, b) => b.score - a.score);
-
-  const winner = candidates[0];
-  const runnerUp = candidates[1];
-
-  // Margin is the lead of the winner over the runner up
-  const margin = Math.max(0.1, winner.score - runnerUp.score);
-
-  return {
-    party: winner.party,
-    margin: parseFloat(margin.toFixed(1)),
-  };
 }
