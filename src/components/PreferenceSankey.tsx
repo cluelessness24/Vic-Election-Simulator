@@ -179,13 +179,17 @@ export const PreferenceSankey: React.FC<PreferenceSankeyProps> = ({
 
   // Sankey Layout Geometry
   const width = 640;
-  const height = 340;
+  const height = 378;
   const paddingX = 48;
   const paddingTop = 32;
-  const paddingBottom = 28;
+  const paddingBottom = 66;
   const nodeWidth = 26;
   const usableHeight = height - paddingTop - paddingBottom;
   const gapBetweenNodes = 10;
+  const miniBarBottomY = height - 16;
+  const miniBarMaxH = 30;
+  const miniBarW = 6;
+  const miniBarGap = 2.5;
 
   // Stages calculation for Sankey nodes & links
   const stageCount = simulation.stages.length;
@@ -685,6 +689,104 @@ export const PreferenceSankey: React.FC<PreferenceSankeyProps> = ({
               </g>
             );
           })}
+
+          {/* Mini Bar Charts under Node Columns & Ribbon Columns (no labels, thin party-coloured bars per party) */}
+          {(() => {
+            const partyOrder: Record<PartyGroup, number> = {
+              ALP: 1,
+              GRN: 2,
+              OTH: 3,
+              ON: 4,
+              COALITION: 5,
+            };
+
+            const renderMiniBars = (
+              centerX: number,
+              items: Array<{ party: PartyGroup; pct: number }>,
+              keyPrefix: string
+            ) => {
+              if (items.length === 0) return null;
+              const totalW = items.length * miniBarW + (items.length - 1) * miniBarGap;
+              const startX = centerX - totalW / 2;
+
+              return (
+                <g key={keyPrefix}>
+                  {/* Subtle baseline */}
+                  <line
+                    x1={startX - 2}
+                    x2={startX + totalW + 2}
+                    y1={miniBarBottomY}
+                    y2={miniBarBottomY}
+                    stroke="#FFFFFF"
+                    strokeOpacity="0.16"
+                    strokeWidth="1"
+                  />
+                  {items.map((item, idx) => {
+                    const bx = startX + idx * (miniBarW + miniBarGap);
+                    const clampedPct = Math.max(0, Math.min(100, item.pct));
+                    const barH =
+                      clampedPct > 0
+                        ? Math.max(1.5, (clampedPct / 100) * miniBarMaxH)
+                        : 0;
+                    const by = miniBarBottomY - barH;
+                    const color = getPartyColor(item.party);
+
+                    return (
+                      <g key={`${keyPrefix}-${item.party}`}>
+                        <rect
+                          x={bx}
+                          y={miniBarBottomY - miniBarMaxH}
+                          width={miniBarW}
+                          height={miniBarMaxH}
+                          rx={1.5}
+                          fill="#FFFFFF"
+                          fillOpacity="0.04"
+                        />
+                        {barH > 0 && (
+                          <rect
+                            x={bx}
+                            y={by}
+                            width={miniBarW}
+                            height={barH}
+                            rx={1.5}
+                            fill={color}
+                            fillOpacity="0.92"
+                          >
+                            <title>{`${getPartyLabel(item.party)}: ${item.pct}%`}</title>
+                          </rect>
+                        )}
+                      </g>
+                    );
+                  })}
+                </g>
+              );
+            };
+
+            return (
+              <g>
+                {/* Node Column Mini Bar Charts */}
+                {simulation.stages.map((stage, sIdx) => {
+                  const centerX = paddingX + sIdx * colSpacing + nodeWidth / 2;
+                  const items = [...stage.candidates]
+                    .sort((a, b) => partyOrder[a.party] - partyOrder[b.party])
+                    .map(c => ({ party: c.party, pct: c.percentage }));
+                  return renderMiniBars(centerX, items, `mini-node-${sIdx}`);
+                })}
+
+                {/* Ribbon Column Mini Bar Charts */}
+                {simulation.stages.slice(1).map((stage, sIdx) => {
+                  const xLeft = paddingX + sIdx * colSpacing + nodeWidth / 2;
+                  const xRight = paddingX + (sIdx + 1) * colSpacing + nodeWidth / 2;
+                  const midX = (xLeft + xRight) / 2;
+                  const items = stage.transfers
+                    .filter(t => !t.isRetained)
+                    .sort((a, b) => partyOrder[a.toParty] - partyOrder[b.toParty])
+                    .map(t => ({ party: t.toParty, pct: t.percentageOfTransfer }));
+                  return renderMiniBars(midX, items, `mini-ribbon-${sIdx}`);
+                })}
+              </g>
+            );
+          })()}
         </svg>
 
         {/* Hovered Ribbon Info Tooltip */}

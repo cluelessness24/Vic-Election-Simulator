@@ -6,6 +6,7 @@
 export interface GoogleSheetLogPayload {
   triggerType: 'SCENARIO_SETTLED' | 'COPY_SCENARIO_STRING' | 'DOWNLOAD_TXT' | 'APPLY_PRESET' | 'MANUAL_SYNC';
   simulatorMode: 'unified';
+  userName: string;
   laborSwing: number;
   coalitionLibSwing: number;
   coalitionNatSwing: number;
@@ -17,6 +18,7 @@ export interface GoogleSheetLogPayload {
   independentSeats: number;
   projectedGovernment: string;
   overridesCount: number;
+  exportString: string;
   scenarioString: string;
 }
 
@@ -66,7 +68,7 @@ export async function sendToGoogleSheetWebhook(payload: GoogleSheetLogPayload): 
 }
 
 export function logSettledScenario(payload: GoogleSheetLogPayload) {
-  const hash = `${payload.scenarioString}|${payload.laborSeats}|${payload.coalitionSeats}|${payload.greensSeats}|${payload.oneNationSeats}|${payload.independentSeats}`;
+  const hash = `${payload.userName}|${payload.exportString}|${payload.laborSeats}|${payload.coalitionSeats}|${payload.greensSeats}|${payload.oneNationSeats}|${payload.independentSeats}`;
 
   if (debounceTimer) {
     clearTimeout(debounceTimer);

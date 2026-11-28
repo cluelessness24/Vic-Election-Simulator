@@ -803,6 +803,7 @@ function SimulatorWorkspace() {
     logImmediateMilestone({
       triggerType,
       simulatorMode: 'unified',
+      userName: userName.trim(),
       laborSwing: currentActivePartySwings.ALP || 0,
       coalitionLibSwing: currentActivePartySwings.LIB || 0,
       coalitionNatSwing: currentActivePartySwings.NAT || 0,
@@ -814,6 +815,7 @@ function SimulatorWorkspace() {
       independentSeats: parliamentaryCounts.independentSeats,
       projectedGovernment: parliamentaryCounts.projectedGovernment,
       overridesCount: customOverridesCount,
+      exportString: currentScenarioString,
       scenarioString: currentScenarioString,
     });
   };
@@ -822,6 +824,7 @@ function SimulatorWorkspace() {
     logSettledScenario({
       triggerType: 'SCENARIO_SETTLED',
       simulatorMode: 'unified',
+      userName: userName.trim(),
       laborSwing: currentActivePartySwings.ALP || 0,
       coalitionLibSwing: currentActivePartySwings.LIB || 0,
       coalitionNatSwing: currentActivePartySwings.NAT || 0,
@@ -833,9 +836,11 @@ function SimulatorWorkspace() {
       independentSeats: parliamentaryCounts.independentSeats,
       projectedGovernment: parliamentaryCounts.projectedGovernment,
       overridesCount: customOverridesCount,
+      exportString: currentScenarioString,
       scenarioString: currentScenarioString,
     });
   }, [
+    userName,
     currentScenarioString,
     currentActivePartySwings,
     parliamentaryCounts,
