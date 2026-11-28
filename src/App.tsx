@@ -21,7 +21,14 @@ import { SplitPane } from './components/SplitPane';
 import { ShareRestoreModal, FeedbackState } from './components/ShareRestoreModal';
 import { SettingsModal } from './components/SettingsModal';
 import { SnapshotSettingsProvider, useSnapshotSettings } from './context/SnapshotSettingsContext';
-import { RefreshCw, BookOpen, Share2, Settings } from 'lucide-react';
+import { RefreshCw, BookOpen, Share2, Settings, Radio } from 'lucide-react';
+import {
+  LiveVecSnapshot,
+  loadCachedLiveVecSnapshot,
+  scrapeLive2026VecResults,
+  buildLiveVecPrimariesScenarioState,
+  buildLiveVec2cpScenarioState,
+} from './services/vecLiveScraper';
 import {
   encodeScenarioString,
   decodeScenarioString,
@@ -33,6 +40,8 @@ import {
   PartyGroup,
   PartyTransferFlow,
   PreferenceModelDeltas,
+  INITIAL_PREFERENCE_DELTAS,
+  computeAdjustedPrimaryShares,
   simulateElectorateWithPreferences,
 } from './utils/preferenceEngine';
 import {
@@ -134,14 +143,98 @@ function SimulatorWorkspace() {
   const [showGuideModal, setShowGuideModal] = useState<boolean>(false);
   const [guideModalTab, setGuideModalTab] = useState<GuideTab>('quickstart');
 
+  // Live 2026 VEC Scraper State
+  const [liveVecSnapshot, setLiveVecSnapshot] = useState<LiveVecSnapshot | null>(() =>
+    loadCachedLiveVecSnapshot()
+  );
+  const [liveVecFetching, setLiveVecFetching] = useState<boolean>(false);
+  const [liveVecProgress, setLiveVecProgress] = useState<{ done: number; total: number } | null>(
+    null
+  );
+  const [liveVecError, setLiveVecError] = useState<string | null>(null);
+
   const handleOpenGuide = (tab: GuideTab = 'quickstart') => {
     setGuideModalTab(tab);
     setShowGuideModal(true);
   };
 
-  // Single Unified Instant-Runoff Evaluation Pipeline across all 88 seats
+  // Single Unified Evaluation Pipeline across all 88 seats
+  // When Live VEC 2CP is active, bypass the preference model completely and use VEC 2CP data directly.
   const simulatedElectorates = useMemo(() => {
     return ELECTORATES_DATA.map((e) => {
+      const liveSeat = liveVecSnapshot?.seats[e.id];
+      const liveSummary =
+        liveSeat && liveSeat.twoCandidateTotalVotes > 0 && liveSeat.twoCandidateShares.length >= 2
+          ? `Live VEC 2CP: ${liveSeat.twoCandidateShares[0].party} ${liveSeat.twoCandidateShares[0].pct.toFixed(1)}% vs ${liveSeat.twoCandidateShares[1].party} ${liveSeat.twoCandidateShares[1].pct.toFixed(1)}% (${liveSeat.countedPct.toFixed(1)}% counted)`
+          : liveSeat && liveSeat.formalVotes > 0
+          ? `Live VEC: ${liveSeat.countedPct.toFixed(1)}% counted (${liveSeat.formalVotes.toLocaleString()} formal)`
+          : liveSeat
+          ? 'Live VEC: 0% counted'
+          : undefined;
+
+      if (activePresetId === 'live_vec_2cp') {
+        const primaryShares = computeAdjustedPrimaryShares(e, INITIAL_PREFERENCE_DELTAS);
+        const hasLive2cp = Boolean(
+          liveSeat &&
+            liveSeat.twoCandidateTotalVotes > 0 &&
+            liveSeat.twoCandidateShares.length >= 2
+        );
+
+        const resolvedParty =
+          customOverrides[e.id] ||
+          (liveSeat?.isDeclared && liveSeat.declaredParty
+            ? liveSeat.declaredParty
+            : hasLive2cp
+            ? liveSeat!.twoCandidateShares[0].party
+            : e.originalParty);
+
+        let resolvedTwoCandidateShares = hasLive2cp
+          ? liveSeat!.twoCandidateShares
+          : (() => {
+              const winnerPct = Number((50 + e.originalMargin / 2).toFixed(1));
+              const runnerUpParty: PartyCode =
+                e.originalParty === 'ALP' ? getCoalitionPartyForSeat(e) : 'ALP';
+              return [
+                { party: resolvedParty, pct: winnerPct },
+                {
+                  party: resolvedParty === runnerUpParty ? e.originalParty : runnerUpParty,
+                  pct: Number((100 - winnerPct).toFixed(1)),
+                },
+              ];
+            })();
+
+        // Ensure manual seat override respects custom winner display if user painted a seat
+        if (customOverrides[e.id] && hasLive2cp && customOverrides[e.id] !== resolvedTwoCandidateShares[0].party) {
+          const overrideParty = customOverrides[e.id];
+          if (overrideParty === resolvedTwoCandidateShares[1]?.party) {
+            resolvedTwoCandidateShares = [
+              resolvedTwoCandidateShares[1],
+              resolvedTwoCandidateShares[0],
+            ];
+          }
+        }
+
+        const resolvedMargin = hasLive2cp
+          ? Number(
+              Math.max(
+                0.1,
+                Math.abs(
+                  liveSeat!.twoCandidateShares[0].pct - liveSeat!.twoCandidateShares[1].pct
+                )
+              ).toFixed(1)
+            )
+          : e.originalMargin;
+
+        return {
+          ...e,
+          currentParty: resolvedParty,
+          margin: resolvedMargin,
+          primaryShares,
+          twoCandidateShares: resolvedTwoCandidateShares,
+          liveSummary,
+        };
+      }
+
       const activeSwings =
         seatPartySwings[e.id] || regionalPartySwings[e.region] || globalPartySwings;
       const coalSwing = getCoalitionSwingForSeat(e, activeSwings);
@@ -163,19 +256,22 @@ function SimulatorWorkspace() {
         transferOverrides: mergedTransfers,
       };
 
-      const { party, margin, primaryShares } = simulateElectorateWithPreferences(
-        e,
-        unifiedDeltas,
-        {},
-        {},
-        customOverrides
-      );
+      const { party, margin, primaryShares, twoCandidateShares } =
+        simulateElectorateWithPreferences(
+          e,
+          unifiedDeltas,
+          {},
+          {},
+          customOverrides
+        );
 
       return {
         ...e,
         currentParty: party,
         margin,
         primaryShares,
+        twoCandidateShares,
+        liveSummary,
       };
     });
   }, [
@@ -186,6 +282,8 @@ function SimulatorWorkspace() {
     regionalTransfers,
     seatTransfers,
     customOverrides,
+    liveVecSnapshot,
+    activePresetId,
   ]);
 
   const selectedElectorate = useMemo(() => {
@@ -457,6 +555,59 @@ function SimulatorWorkspace() {
     }
 
     setActivePresetId(presetId);
+  };
+
+  // Scrape live 2026 VEC HTML pages and optionally apply Primaries or 2CP scenario
+  const handleFetchLiveVec = async (targetScenario: 'primaries' | '2cp' | null = null) => {
+    if (liveVecFetching) return;
+    setLiveVecFetching(true);
+    setLiveVecError(null);
+    setLiveVecProgress({ done: 0, total: ELECTORATES_DATA.length });
+
+    try {
+      const snapshot = await scrapeLive2026VecResults((done, total) => {
+        setLiveVecProgress({ done, total });
+      });
+      setLiveVecSnapshot(snapshot);
+      if (targetScenario === 'primaries' || activePresetId === 'live_vec_primaries') {
+        handleApplyPresetState(
+          buildLiveVecPrimariesScenarioState(snapshot),
+          'live_vec_primaries'
+        );
+      } else if (targetScenario === '2cp' || activePresetId === 'live_vec_2cp') {
+        handleApplyPresetState(
+          buildLiveVec2cpScenarioState(snapshot),
+          'live_vec_2cp'
+        );
+      }
+    } catch (err: any) {
+      setLiveVecError(err?.message || 'Unable to fetch live VEC HTML results.');
+    } finally {
+      setLiveVecFetching(false);
+      setLiveVecProgress(null);
+    }
+  };
+
+  const handleLoadLiveVecPrimaries = () => {
+    if (liveVecSnapshot && Object.keys(liveVecSnapshot.seats).length > 0) {
+      handleApplyPresetState(
+        buildLiveVecPrimariesScenarioState(liveVecSnapshot),
+        'live_vec_primaries'
+      );
+    } else {
+      void handleFetchLiveVec('primaries');
+    }
+  };
+
+  const handleLoadLiveVec2cp = () => {
+    if (liveVecSnapshot && Object.keys(liveVecSnapshot.seats).length > 0) {
+      handleApplyPresetState(
+        buildLiveVec2cpScenarioState(liveVecSnapshot),
+        'live_vec_2cp'
+      );
+    } else {
+      void handleFetchLiveVec('2cp');
+    }
   };
 
   // Bidirectional Sankey Primary Drag -> Updates Active 6-Party Swings
@@ -957,6 +1108,56 @@ function SimulatorWorkspace() {
 
         {/* Global Control Buttons */}
         <div className="flex items-center gap-2 overflow-x-auto max-w-full min-w-0 pb-0.5 sm:pb-0 touch-pan-x">
+          {(() => {
+            const lastFetchLabel = liveVecSnapshot
+              ? new Date(liveVecSnapshot.fetchedAt).toLocaleTimeString([], {
+                  hour: '2-digit',
+                  minute: '2-digit',
+                  hour12: false,
+                })
+              : null;
+
+            return (
+              <button
+                type="button"
+                id="btn-fetch-live-vec"
+                disabled={liveVecFetching}
+                onClick={() => void handleFetchLiveVec(null)}
+                title={
+                  liveVecError
+                    ? `Live VEC sync error: ${liveVecError} (click to retry)`
+                    : liveVecSnapshot
+                    ? `Re-fetch live 2026 VEC HTML counts (last fetched ${new Date(liveVecSnapshot.fetchedAt).toLocaleTimeString()})`
+                    : 'Fetch live 2026 VEC election-night HTML results'
+                }
+                className={`flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded border transition-all duration-150 cursor-pointer whitespace-nowrap shrink-0 disabled:opacity-80 disabled:cursor-wait ${
+                  liveVecError && !liveVecSnapshot
+                    ? 'text-rose-300 hover:text-rose-200 bg-rose-500/10 hover:bg-rose-500/20 border-rose-500/30'
+                    : liveVecSnapshot
+                    ? 'text-emerald-300 hover:text-emerald-200 bg-emerald-500/10 hover:bg-emerald-500/20 border-emerald-500/30 hover:border-emerald-400/50'
+                    : 'text-emerald-300 hover:text-emerald-200 bg-emerald-500/10 hover:bg-emerald-500/20 border-emerald-500/25 hover:border-emerald-500/40'
+                }`}
+              >
+                {liveVecFetching ? (
+                  <RefreshCw size={12} className="text-emerald-400 animate-spin shrink-0" />
+                ) : (
+                  <Radio size={12} className={liveVecError && !liveVecSnapshot ? 'text-rose-400 shrink-0' : 'text-emerald-400 shrink-0'} />
+                )}
+                <span className="font-mono tabular-nums">
+                  {liveVecFetching
+                    ? liveVecProgress
+                      ? `Syncing ${liveVecProgress.done}/${liveVecProgress.total}`
+                      : 'Syncing VEC...'
+                    : lastFetchLabel
+                    ? `Live VEC · ${lastFetchLabel}`
+                    : liveVecError
+                    ? 'Live VEC · Retry'
+                    : 'Fetch Live VEC'}
+                </span>
+              </button>
+            );
+          })()}
+
           <button
             type="button"
             id="btn-open-share-restore"
@@ -1076,6 +1277,12 @@ function SimulatorWorkspace() {
                 onUpdateTransferRow={handleUpdateTransferRow}
                 onResetTransferRow={handleResetTransferRow}
                 onResetPreferenceFlows={handleResetPreferenceFlows}
+                liveVecSnapshot={liveVecSnapshot}
+                liveVecFetching={liveVecFetching}
+                liveVecProgress={liveVecProgress}
+                liveVecError={liveVecError}
+                onLoadLiveVecPrimaries={handleLoadLiveVecPrimaries}
+                onLoadLiveVec2cp={handleLoadLiveVec2cp}
               />
 
               <ElectorateDetail

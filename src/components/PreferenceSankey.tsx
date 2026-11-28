@@ -179,17 +179,17 @@ export const PreferenceSankey: React.FC<PreferenceSankeyProps> = ({
 
   // Sankey Layout Geometry
   const width = 640;
-  const height = 378;
+  const height = 374;
   const paddingX = 48;
   const paddingTop = 32;
-  const paddingBottom = 66;
+  const paddingBottom = 62;
   const nodeWidth = 26;
   const usableHeight = height - paddingTop - paddingBottom;
   const gapBetweenNodes = 10;
-  const miniBarBottomY = height - 16;
-  const miniBarMaxH = 30;
-  const miniBarW = 6;
-  const miniBarGap = 2.5;
+  const miniBarTopY = paddingTop + usableHeight + 14;
+  const miniBarMaxW = 38;
+  const miniBarH = 6;
+  const miniBarGap = 2;
 
   // Stages calculation for Sankey nodes & links
   const stageCount = simulation.stages.length;
@@ -706,49 +706,47 @@ export const PreferenceSankey: React.FC<PreferenceSankeyProps> = ({
               keyPrefix: string
             ) => {
               if (items.length === 0) return null;
-              const totalW = items.length * miniBarW + (items.length - 1) * miniBarGap;
-              const startX = centerX - totalW / 2;
+              const maxPct = Math.max(...items.map(i => Math.max(0, i.pct)), 1);
+              const totalH = items.length * miniBarH + (items.length - 1) * miniBarGap;
+              const startX = centerX - miniBarMaxW / 2;
 
               return (
                 <g key={keyPrefix}>
-                  {/* Subtle baseline */}
+                  {/* Subtle left axis line */}
                   <line
-                    x1={startX - 2}
-                    x2={startX + totalW + 2}
-                    y1={miniBarBottomY}
-                    y2={miniBarBottomY}
+                    x1={startX - 1.5}
+                    x2={startX - 1.5}
+                    y1={miniBarTopY - 1}
+                    y2={miniBarTopY + totalH + 1}
                     stroke="#FFFFFF"
                     strokeOpacity="0.16"
                     strokeWidth="1"
                   />
                   {items.map((item, idx) => {
-                    const bx = startX + idx * (miniBarW + miniBarGap);
-                    const clampedPct = Math.max(0, Math.min(100, item.pct));
-                    const barH =
-                      clampedPct > 0
-                        ? Math.max(1.5, (clampedPct / 100) * miniBarMaxH)
-                        : 0;
-                    const by = miniBarBottomY - barH;
+                    const by = miniBarTopY + idx * (miniBarH + miniBarGap);
+                    const val = Math.max(0, item.pct);
+                    const barW =
+                      val > 0 ? Math.max(1.5, (val / maxPct) * miniBarMaxW) : 0;
                     const color = getPartyColor(item.party);
 
                     return (
                       <g key={`${keyPrefix}-${item.party}`}>
                         <rect
-                          x={bx}
-                          y={miniBarBottomY - miniBarMaxH}
-                          width={miniBarW}
-                          height={miniBarMaxH}
-                          rx={1.5}
+                          x={startX}
+                          y={by}
+                          width={miniBarMaxW}
+                          height={miniBarH}
+                          rx={1}
                           fill="#FFFFFF"
-                          fillOpacity="0.04"
+                          fillOpacity="0.05"
                         />
-                        {barH > 0 && (
+                        {barW > 0 && (
                           <rect
-                            x={bx}
+                            x={startX}
                             y={by}
-                            width={miniBarW}
-                            height={barH}
-                            rx={1.5}
+                            width={barW}
+                            height={miniBarH}
+                            rx={1}
                             fill={color}
                             fillOpacity="0.92"
                           >

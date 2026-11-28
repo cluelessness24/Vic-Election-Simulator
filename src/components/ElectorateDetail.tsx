@@ -21,12 +21,14 @@ import {
   Layers,
   ChevronRight,
   MapPin,
-  Sparkles
+  Sparkles,
+  ExternalLink
 } from 'lucide-react';
 import { getABSDemographics, DemographicData } from '../utils/demographics';
 import { DemographicFactorsState, getSeatDemographicDrivers } from '../utils/demographicEngine';
 import { SectionHeaderActions } from './SectionHeaderActions';
 import { GuideTab } from './UserGuideModal';
+import { getVec2026DistrictUrl } from '../services/vecLiveScraper';
 
 interface ElectorateDetailProps {
   electorate: (Electorate & { currentParty: PartyCode; margin: number }) | null;
@@ -208,13 +210,26 @@ export const ElectorateDetail: React.FC<ElectorateDetailProps> = ({
         </div>
 
         <div className="flex items-start justify-between gap-4 mb-4">
-          <div>
+          <div className="min-w-0">
             <h4 className="font-sans font-bold text-white text-lg tracking-tight">
               {electorate.name}
             </h4>
-            <span className="text-[11px] text-slate-400 font-medium font-sans">
-              {regionInfo?.name || electorate.region} Region
-            </span>
+            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 mt-0.5">
+              <span className="text-[11px] text-slate-400 font-medium font-sans">
+                {regionInfo?.name || electorate.region} Region
+              </span>
+              <a
+                href={getVec2026DistrictUrl(electorate.name)}
+                target="_blank"
+                rel="noopener noreferrer"
+                id="link-vec-district-results"
+                className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-400 hover:text-emerald-300 underline underline-offset-2 transition-colors"
+                title={`Open official 2026 VEC results page for ${electorate.name} District`}
+              >
+                <span>VEC 2026 Results</span>
+                <ExternalLink size={11} className="shrink-0" />
+              </a>
+            </div>
           </div>
 
           {/* Marginality Tier Badge */}

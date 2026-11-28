@@ -462,14 +462,40 @@ export function computeAdjustedPrimaryShares(
   };
 }
 
-// Apply user deltas to an electorate and simulate its winner and margin
+export function mapPartyGroupToCode(group: PartyGroup, electorate: Electorate): PartyCode {
+  if (group === 'ALP') return 'ALP';
+  if (group === 'COALITION') return getCoalitionPartyForSeat(electorate);
+  if (group === 'GRN') return 'GRN';
+  if (group === 'ON') return 'ON';
+  return 'IND';
+}
+
+export function mapPartyCodeToGroup(code: PartyCode): PartyGroup {
+  if (code === 'ALP') return 'ALP';
+  if (code === 'LIB' || code === 'NAT') return 'COALITION';
+  if (code === 'GRN') return 'GRN';
+  if (code === 'ON') return 'ON';
+  return 'OTH';
+}
+
+export interface TwoCandidateShareItem {
+  party: PartyCode;
+  pct: number;
+}
+
+// Apply user deltas to an electorate and simulate its winner, margin, primary shares, and 2CP shares
 export function simulateElectorateWithPreferences(
   electorate: Electorate,
   globalDeltas: PreferenceModelDeltas,
   regionalDeltas: Record<string, PreferenceModelDeltas> = {},
   seatDeltas: Record<string, PreferenceModelDeltas> = {},
   customOverrides: Record<string, PartyCode> = {}
-): { party: PartyCode; margin: number; primaryShares: Record<PartyCode, number> } {
+): {
+  party: PartyCode;
+  margin: number;
+  primaryShares: Record<PartyCode, number>;
+  twoCandidateShares: TwoCandidateShareItem[];
+} {
   const primaryShares = computeAdjustedPrimaryShares(
     electorate,
     globalDeltas,
@@ -477,23 +503,21 @@ export function simulateElectorateWithPreferences(
     seatDeltas
   );
 
-  // Manual override takes precedence
-  if (customOverrides[electorate.id]) {
-    return {
-      party: customOverrides[electorate.id],
-      margin: electorate.originalMargin,
-      primaryShares,
-    };
-  }
-
   const baseline = PREFERENCE_DATA[electorate.id];
 
   // Fallback if seat not found in preference data
   if (!baseline) {
+    const fallbackWinner = customOverrides[electorate.id] || electorate.originalParty;
+    const winnerPct = Number((50 + electorate.originalMargin / 2).toFixed(1));
+    const runnerUpParty: PartyCode = fallbackWinner === 'ALP' ? getCoalitionPartyForSeat(electorate) : 'ALP';
     return {
-      party: electorate.originalParty,
+      party: fallbackWinner,
       margin: electorate.originalMargin,
       primaryShares,
+      twoCandidateShares: [
+        { party: fallbackWinner, pct: winnerPct },
+        { party: runnerUpParty, pct: Number((100 - winnerPct).toFixed(1)) },
+      ],
     };
   }
 
@@ -540,23 +564,48 @@ export function simulateElectorateWithPreferences(
   // Run instant-runoff
   const simResult = runInstantRunoff(adjustedPrimaries, adjustedFlows);
 
-  // Map simulated winner party group to PartyCode
-  let partyCode: PartyCode = 'ALP';
-  if (simResult.winner === 'ALP') {
-    partyCode = 'ALP';
-  } else if (simResult.winner === 'COALITION') {
-    partyCode = getCoalitionPartyForSeat(electorate);
-  } else if (simResult.winner === 'GRN') {
-    partyCode = 'GRN';
-  } else if (simResult.winner === 'ON') {
-    partyCode = 'ON';
-  } else {
-    partyCode = 'IND';
+  const simWinnerCode = mapPartyGroupToCode(simResult.winner, electorate);
+  const simRunnerUpCode = mapPartyGroupToCode(simResult.runnerUp, electorate);
+  const simTwoCandidateShares: TwoCandidateShareItem[] = [
+    {
+      party: simWinnerCode,
+      pct: simResult.finalPercentages[simResult.winner] || 50,
+    },
+    {
+      party: simRunnerUpCode,
+      pct: simResult.finalPercentages[simResult.runnerUp] || 50,
+    },
+  ];
+
+  // Manual override takes precedence for seat winner
+  if (customOverrides[electorate.id]) {
+    const overrideParty = customOverrides[electorate.id];
+    const twoCandidateShares =
+      overrideParty === simWinnerCode
+        ? simTwoCandidateShares
+        : overrideParty === simRunnerUpCode
+        ? [simTwoCandidateShares[1], simTwoCandidateShares[0]]
+        : [
+            { party: overrideParty, pct: Number((50 + electorate.originalMargin / 2).toFixed(1)) },
+            {
+              party: simWinnerCode === overrideParty ? simRunnerUpCode : simWinnerCode,
+              pct: Number((50 - electorate.originalMargin / 2).toFixed(1)),
+            },
+          ];
+
+    return {
+      party: overrideParty,
+      margin:
+        overrideParty === simWinnerCode ? simResult.winningMargin : electorate.originalMargin,
+      primaryShares,
+      twoCandidateShares,
+    };
   }
 
   return {
-    party: partyCode,
+    party: simWinnerCode,
     margin: simResult.winningMargin,
     primaryShares,
+    twoCandidateShares: simTwoCandidateShares,
   };
 }

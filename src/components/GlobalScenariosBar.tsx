@@ -19,7 +19,8 @@ import {
   STATEWIDE_BASELINE,
 } from '../types/simulator';
 import { UnifiedScenarioState } from '../utils/scenarioString';
-import { Newspaper, RotateCcw, Paintbrush, X } from 'lucide-react';
+import { Newspaper, RotateCcw, Paintbrush, X, Radio, RefreshCw } from 'lucide-react';
+import type { LiveVecSeatData, LiveVecSnapshot } from '../services/vecLiveScraper';
 
 interface GlobalScenariosBarProps {
   currentSwings: PartySwings;
@@ -33,6 +34,12 @@ interface GlobalScenariosBarProps {
   onClearScope: () => void;
   onClearOverrides: () => void;
   onResetAll: () => void;
+  liveVecSnapshot: LiveVecSnapshot | null;
+  liveVecFetching: boolean;
+  liveVecProgress: { done: number; total: number } | null;
+  liveVecError: string | null;
+  onLoadLiveVecPrimaries: () => void;
+  onLoadLiveVec2cp: () => void;
 }
 
 export const GlobalScenariosBar: React.FC<GlobalScenariosBarProps> = ({
@@ -47,6 +54,12 @@ export const GlobalScenariosBar: React.FC<GlobalScenariosBarProps> = ({
   onClearScope,
   onClearOverrides,
   onResetAll,
+  liveVecSnapshot,
+  liveVecFetching,
+  liveVecProgress,
+  liveVecError,
+  onLoadLiveVecPrimaries,
+  onLoadLiveVec2cp,
 }) => {
   const [presetFilter, setPresetFilter] = useState<'all' | ScenarioPresetCategory>('poll');
   const [hoveredPresetTooltip, setHoveredPresetTooltip] = useState<{
@@ -226,6 +239,175 @@ export const GlobalScenariosBar: React.FC<GlobalScenariosBarProps> = ({
             All ({PARTY_WAVE_PRESETS.length})
           </button>
         </div>
+
+        {/* Separate Live 2026 VEC Scenarios: Primaries vs 2CP */}
+        {(() => {
+          const isPrimariesActive = activePresetId === 'live_vec_primaries';
+          const is2cpActive = activePresetId === 'live_vec_2cp';
+
+          const livePrimaryShares = SLIDER_PARTIES.map((p) => {
+            if (!liveVecSnapshot) {
+              return { partyCode: p, color: PARTIES[p].color, pct: STATEWIDE_BASELINE[p] };
+            }
+            let totalPrimary = 0;
+            let partyPrimary = 0;
+            (Object.values(liveVecSnapshot.seats) as LiveVecSeatData[]).forEach((seat) => {
+              if (seat.formalVotes > 0) {
+                totalPrimary += seat.formalVotes;
+                partyPrimary += seat.primaryVotes[p] || 0;
+              }
+            });
+            const pct =
+              totalPrimary > 0 ? (partyPrimary / totalPrimary) * 100 : STATEWIDE_BASELINE[p];
+            return { partyCode: p, color: PARTIES[p].color, pct };
+          });
+          const livePrimaryTotal = livePrimaryShares.reduce((s, item) => s + item.pct, 0) || 100;
+
+          const live2cpShares = SLIDER_PARTIES.map((p) => {
+            if (!liveVecSnapshot) {
+              return { partyCode: p, color: PARTIES[p].color, pct: STATEWIDE_BASELINE[p] };
+            }
+            let total2cpVotes = 0;
+            let party2cpVotes = 0;
+            (Object.values(liveVecSnapshot.seats) as LiveVecSeatData[]).forEach((seat) => {
+              if (seat.twoCandidateTotalVotes > 0) {
+                total2cpVotes += seat.twoCandidateTotalVotes;
+                seat.twoCandidatePreferred.forEach((row) => {
+                  if (row.partyCode === p) party2cpVotes += row.votes;
+                });
+              }
+            });
+            const pct =
+              total2cpVotes > 0 ? (party2cpVotes / total2cpVotes) * 100 : STATEWIDE_BASELINE[p];
+            return { partyCode: p, color: PARTIES[p].color, pct };
+          });
+          const live2cpTotal = live2cpShares.reduce((s, item) => s + item.pct, 0) || 100;
+
+          const liveFetchTimeStr = liveVecSnapshot
+            ? new Date(liveVecSnapshot.fetchedAt).toLocaleTimeString([], {
+                hour: '2-digit',
+                minute: '2-digit',
+                hour12: false,
+              })
+            : null;
+
+          return (
+            <div className="flex flex-col gap-1">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                {/* Scenario 1: Live VEC Primaries */}
+                <button
+                  type="button"
+                  id="btn-load-live-vec-primaries"
+                  disabled={liveVecFetching}
+                  onClick={onLoadLiveVecPrimaries}
+                  title={
+                    liveVecSnapshot
+                      ? `Load live 2026 VEC 1st-preference vote swings (${liveVecSnapshot.reportingPrimaryCount}/88 districts reporting; projects outcomes via preference flows)`
+                      : 'Scrape live 2026 VEC HTML pages and load 1st-preference primary swings'
+                  }
+                  className={`relative overflow-hidden flex flex-col justify-between w-full rounded-md border text-[11px] font-sans transition-colors cursor-pointer disabled:opacity-75 disabled:cursor-wait ${
+                    isPrimariesActive
+                      ? 'bg-emerald-500/20 border-emerald-500/50 text-emerald-200'
+                      : 'bg-emerald-500/10 hover:bg-emerald-500/15 border-emerald-500/30 hover:border-emerald-400/50 text-slate-100'
+                  }`}
+                >
+                  <div className="w-full flex items-center justify-between gap-1.5 px-2.5 py-2 min-w-0">
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      {liveVecFetching ? (
+                        <RefreshCw size={12} className="text-emerald-400 animate-spin shrink-0" />
+                      ) : (
+                        <Radio size={12} className="text-emerald-400 shrink-0" />
+                      )}
+                      <span className="font-semibold text-white truncate">
+                        {liveVecFetching && liveVecProgress
+                          ? `Syncing ${liveVecProgress.done}/${liveVecProgress.total}...`
+                          : 'Live VEC · Primaries'}
+                      </span>
+                    </div>
+                    <span className="text-[10px] font-mono tabular-nums text-emerald-300/90 shrink-0">
+                      {liveVecSnapshot
+                        ? `${liveVecSnapshot.reportingPrimaryCount}/88 · ${liveFetchTimeStr}`
+                        : '1st Pref'}
+                    </span>
+                  </div>
+
+                  <div className="w-full h-[3px] flex bg-black/50 overflow-hidden">
+                    {livePrimaryShares.map((item) =>
+                      item.pct > 0 ? (
+                        <div
+                          key={item.partyCode}
+                          style={{
+                            width: `${(item.pct / livePrimaryTotal) * 100}%`,
+                            backgroundColor: item.color,
+                          }}
+                          className="h-full"
+                        />
+                      ) : null
+                    )}
+                  </div>
+                </button>
+
+                {/* Scenario 2: Live VEC 2CP */}
+                <button
+                  type="button"
+                  id="btn-load-live-vec-2cp"
+                  disabled={liveVecFetching}
+                  onClick={onLoadLiveVec2cp}
+                  title={
+                    liveVecSnapshot
+                      ? `Load live 2026 VEC Two-Candidate-Preferred (2CP) results from VEC district pages (${liveVecSnapshot.reportingTwoCandidateCount}/88 districts reporting 2CP)`
+                      : 'Scrape live 2026 VEC HTML pages and load Two-Candidate-Preferred (2CP) results'
+                  }
+                  className={`relative overflow-hidden flex flex-col justify-between w-full rounded-md border text-[11px] font-sans transition-colors cursor-pointer disabled:opacity-75 disabled:cursor-wait ${
+                    is2cpActive
+                      ? 'bg-teal-500/20 border-teal-400/55 text-teal-100'
+                      : 'bg-teal-500/10 hover:bg-teal-500/15 border-teal-500/30 hover:border-teal-400/50 text-slate-100'
+                  }`}
+                >
+                  <div className="w-full flex items-center justify-between gap-1.5 px-2.5 py-2 min-w-0">
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      {liveVecFetching ? (
+                        <RefreshCw size={12} className="text-teal-400 animate-spin shrink-0" />
+                      ) : (
+                        <Radio size={12} className="text-teal-400 shrink-0" />
+                      )}
+                      <span className="font-semibold text-white truncate">
+                        {liveVecFetching && liveVecProgress
+                          ? `Syncing ${liveVecProgress.done}/${liveVecProgress.total}...`
+                          : 'Live VEC · 2CP'}
+                      </span>
+                    </div>
+                    <span className="text-[10px] font-mono tabular-nums text-teal-300/90 shrink-0">
+                      {liveVecSnapshot
+                        ? `${liveVecSnapshot.reportingTwoCandidateCount}/88 · ${liveFetchTimeStr}`
+                        : '2CP Table'}
+                    </span>
+                  </div>
+
+                  <div className="w-full h-[3px] flex bg-black/50 overflow-hidden">
+                    {live2cpShares.map((item) =>
+                      item.pct > 0 ? (
+                        <div
+                          key={item.partyCode}
+                          style={{
+                            width: `${(item.pct / live2cpTotal) * 100}%`,
+                            backgroundColor: item.color,
+                          }}
+                          className="h-full"
+                        />
+                      ) : null
+                    )}
+                  </div>
+                </button>
+              </div>
+              {liveVecError && (
+                <p className="text-[10px] text-rose-400 px-1 leading-snug">
+                  {liveVecError}
+                </p>
+              )}
+            </div>
+          );
+        })()}
 
         {/* Equal-Width Compact Preset Grid */}
         <div className="grid grid-cols-[repeat(auto-fill,minmax(180px,1fr))] gap-1.5">

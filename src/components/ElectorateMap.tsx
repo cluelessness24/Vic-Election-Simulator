@@ -36,10 +36,14 @@ function getSeatAbbreviation(name: string): string {
   return name.substring(0, 2).toUpperCase();
 }
 
+import type { TwoCandidateShareItem } from '../utils/preferenceEngine';
+
 type SimulatedSeat = Electorate & {
   currentParty: PartyCode;
   margin: number;
   primaryShares?: Record<PartyCode, number>;
+  twoCandidateShares?: TwoCandidateShareItem[];
+  liveSummary?: string;
 };
 
 interface ElectorateMapProps {
@@ -67,7 +71,7 @@ export const ElectorateMap: React.FC<ElectorateMapProps> = ({
   onSelectRegion,
   onOpenGuide,
 }) => {
-  const [seatFillMode, setSeatFillMode] = useState<'winner' | 'primary'>('winner');
+  const [seatFillMode, setSeatFillMode] = useState<'winner' | 'primary' | '2cp'>('winner');
   const [isZoomedOut, setIsZoomedOut] = useState(false);
 
   // Group electorates by region
@@ -277,6 +281,18 @@ export const ElectorateMap: React.FC<ElectorateMapProps> = ({
               >
                 Primary Share
               </button>
+              <button
+                type="button"
+                id="btn-seat-fill-2cp"
+                onClick={() => setSeatFillMode('2cp')}
+                className={`px-2 py-0.5 rounded-sm font-semibold transition-colors cursor-pointer ${
+                  seatFillMode === '2cp'
+                    ? 'bg-white/15 text-white'
+                    : 'text-slate-400 hover:text-slate-200'
+                }`}
+              >
+                2CP
+              </button>
             </div>
           </div>
         </div>
@@ -399,6 +415,7 @@ export const ElectorateMap: React.FC<ElectorateMapProps> = ({
                   const barTopY = seatY + barTopOffset;
                   const bottomBarPath = `M ${seatX} ${barTopY} L ${seatX + seatSize} ${barTopY} A 5 5 0 0 1 ${seatX + seatSize - 5} ${seatY + seatSize} L ${seatX + 5} ${seatY + seatSize} A 5 5 0 0 1 ${seatX} ${barTopY} Z`;
 
+                  const isRadialMode = seatFillMode === 'primary' || seatFillMode === '2cp';
                   const shares = seat.primaryShares;
                   const totalShare = shares
                     ? PARTY_SPECTRUM.reduce((sum, p) => sum + (shares[p] || 0), 0)
@@ -415,7 +432,12 @@ export const ElectorateMap: React.FC<ElectorateMapProps> = ({
                           .sort((a, b) => (shares[b] || 0) - (shares[a] || 0))
                       : [];
 
-                  const pieSlices: { party: PartyCode; d: string; isFull: boolean }[] = [];
+                  const twoCpItems = (seat.twoCandidateShares || [])
+                    .filter((item) => item.pct > 0)
+                    .sort((a, b) => b.pct - a.pct);
+                  const totalTwoCp = twoCpItems.reduce((sum, item) => sum + item.pct, 0);
+
+                  const pieSlices: { key: string; party: PartyCode; d: string; isFull: boolean }[] = [];
                   if (seatFillMode === 'primary' && shares && totalShare > 0) {
                     let currentAngle = -Math.PI / 2;
                     sortedShareParties.forEach((pCode) => {
@@ -424,7 +446,22 @@ export const ElectorateMap: React.FC<ElectorateMapProps> = ({
                       const sliceAngle = ratio * Math.PI * 2;
                       const nextAngle = currentAngle + sliceAngle;
                       pieSlices.push({
+                        key: pCode,
                         party: pCode,
+                        d: describePieSlice(pieCenterX, pieCenterY, pieRadius, currentAngle, nextAngle),
+                        isFull: ratio >= 0.999,
+                      });
+                      currentAngle = nextAngle;
+                    });
+                  } else if (seatFillMode === '2cp' && twoCpItems.length > 0 && totalTwoCp > 0) {
+                    let currentAngle = -Math.PI / 2;
+                    twoCpItems.forEach((item, idx) => {
+                      const ratio = item.pct / totalTwoCp;
+                      const sliceAngle = ratio * Math.PI * 2;
+                      const nextAngle = currentAngle + sliceAngle;
+                      pieSlices.push({
+                        key: `${item.party}-${idx}`,
+                        party: item.party,
                         d: describePieSlice(pieCenterX, pieCenterY, pieRadius, currentAngle, nextAngle),
                         isFull: ratio >= 0.999,
                       });
@@ -438,6 +475,13 @@ export const ElectorateMap: React.FC<ElectorateMapProps> = ({
                           .map((p) => `${p} ${shares[p].toFixed(1)}%`)
                           .join(' · ')
                       : `Incumbent: ${incumbentName}`;
+
+                  const twoCpTooltipSummary =
+                    twoCpItems.length > 0
+                      ? twoCpItems.map((item) => `${item.party} ${item.pct.toFixed(1)}%`).join(' vs ')
+                      : `Incumbent: ${incumbentName}`;
+
+                  const liveTooltipSuffix = seat.liveSummary ? ` | ${seat.liveSummary}` : '';
 
                   // Dynamic rendering of seat
                   return (
@@ -457,8 +501,10 @@ export const ElectorateMap: React.FC<ElectorateMapProps> = ({
                       >
                         <title>
                           {seatFillMode === 'primary'
-                            ? `${seat.name} — Projected: ${PARTIES[seat.currentParty].name} | Incumbent: ${incumbentName} | Primary: ${primaryTooltipSummary}`
-                            : `${seat.name} — Projected: ${PARTIES[seat.currentParty].name} | Incumbent: ${incumbentName}`}
+                            ? `${seat.name} — Projected: ${PARTIES[seat.currentParty].name} | Incumbent: ${incumbentName} | Primary: ${primaryTooltipSummary}${liveTooltipSuffix}`
+                            : seatFillMode === '2cp'
+                            ? `${seat.name} — Projected: ${PARTIES[seat.currentParty].name} | Incumbent: ${incumbentName} | 2CP: ${twoCpTooltipSummary}${liveTooltipSuffix}`
+                            : `${seat.name} — Projected: ${PARTIES[seat.currentParty].name} | Incumbent: ${incumbentName}${liveTooltipSuffix}`}
                         </title>
                       </rect>
 
@@ -473,8 +519,8 @@ export const ElectorateMap: React.FC<ElectorateMapProps> = ({
                         transition={{ duration: 0.1 }}
                         className="pointer-events-none"
                       >
-                        {/* Main square: either Projected Winner solid fill OR radial/pie chart of primary vote shares */}
-                        {seatFillMode === 'primary' && pieSlices.length > 0 ? (
+                        {/* Main square: Projected Winner solid fill OR radial pie chart (Primary Share / 2CP) */}
+                        {isRadialMode && pieSlices.length > 0 ? (
                           <>
                             <defs>
                               <clipPath id={`seat-main-clip-${seat.id}`}>
@@ -498,7 +544,7 @@ export const ElectorateMap: React.FC<ElectorateMapProps> = ({
                               {pieSlices.map((slice) =>
                                 slice.isFull ? (
                                   <circle
-                                    key={slice.party}
+                                    key={slice.key}
                                     cx={pieCenterX}
                                     cy={pieCenterY}
                                     r={pieRadius}
@@ -506,7 +552,7 @@ export const ElectorateMap: React.FC<ElectorateMapProps> = ({
                                   />
                                 ) : (
                                   <path
-                                    key={slice.party}
+                                    key={slice.key}
                                     d={slice.d}
                                     fill={PARTIES[slice.party].color}
                                     stroke="rgba(10, 12, 16, 0.55)"
@@ -527,8 +573,8 @@ export const ElectorateMap: React.FC<ElectorateMapProps> = ({
                           />
                         )}
 
-                        {/* Thick bottom bar: 2022 incumbent (winner mode) OR Incumbent (left) / Projected Winner (right) in primary mode */}
-                        {seatFillMode === 'primary' ? (
+                        {/* Thick bottom bar: 2022 incumbent (winner mode) OR Incumbent (left) / Projected Winner (right) in radial modes */}
+                        {isRadialMode ? (
                           <>
                             <path
                               d={`M ${seatX} ${barTopY} L ${seatX + seatSize / 2} ${barTopY} L ${seatX + seatSize / 2} ${seatY + seatSize} L ${seatX + 5} ${seatY + seatSize} A 5 5 0 0 1 ${seatX} ${barTopY} Z`}
@@ -579,11 +625,11 @@ export const ElectorateMap: React.FC<ElectorateMapProps> = ({
                           fontSize="10.5"
                           fontWeight="bold"
                           textAnchor="middle"
-                          opacity={seatFillMode === 'primary' ? '0.96' : '0.88'}
-                          stroke={seatFillMode === 'primary' ? 'rgba(10, 12, 16, 0.85)' : undefined}
-                          strokeWidth={seatFillMode === 'primary' ? 2.4 : undefined}
-                          strokeLinejoin={seatFillMode === 'primary' ? 'round' : undefined}
-                          paintOrder={seatFillMode === 'primary' ? 'stroke' : undefined}
+                          opacity={isRadialMode ? '0.96' : '0.88'}
+                          stroke={isRadialMode ? 'rgba(10, 12, 16, 0.85)' : undefined}
+                          strokeWidth={isRadialMode ? 2.4 : undefined}
+                          strokeLinejoin={isRadialMode ? 'round' : undefined}
+                          paintOrder={isRadialMode ? 'stroke' : undefined}
                           className="font-sans"
                         >
                           {getSeatAbbreviation(seat.name)}
@@ -624,7 +670,7 @@ export const ElectorateMap: React.FC<ElectorateMapProps> = ({
             <rect
               x="-8"
               y="-14"
-              width={seatFillMode === 'primary' ? 406 : 316}
+              width={seatFillMode === '2cp' ? 430 : seatFillMode === 'primary' ? 406 : 316}
               height="22"
               rx="6"
               fill="rgba(13, 17, 23, 0.88)"
@@ -649,6 +695,22 @@ export const ElectorateMap: React.FC<ElectorateMapProps> = ({
                 <path d="M 7 0 L 14 0 A 2.5 2.5 0 0 1 11.5 3 L 7 3 Z" fill="#00559B" />
                 <line x1="7" y1="0" x2="7" y2="3" stroke="rgba(10,12,16,0.75)" strokeWidth="0.9" />
               </>
+            ) : seatFillMode === '2cp' ? (
+              <>
+                <defs>
+                  <clipPath id="legend-2cp-clip">
+                    <rect x="0" y="-9" width="14" height="12" rx="2.5" />
+                  </clipPath>
+                </defs>
+                <g clipPath="url(#legend-2cp-clip)">
+                  <rect x="0" y="-9" width="14" height="12" fill="#0A0C10" />
+                  <path d={describePieSlice(7, -4.5, 10, -Math.PI / 2, Math.PI * 0.56)} fill={PARTIES.ALP.color} />
+                  <path d={describePieSlice(7, -4.5, 10, Math.PI * 0.56, (Math.PI * 3) / 2)} fill={PARTIES.LIB.color} />
+                </g>
+                <path d="M 0 0 L 7 0 L 7 3 L 2.5 3 A 2.5 2.5 0 0 1 0 0 Z" fill="#E61E2B" />
+                <path d="M 7 0 L 14 0 A 2.5 2.5 0 0 1 11.5 3 L 7 3 Z" fill="#00559B" />
+                <line x1="7" y1="0" x2="7" y2="3" stroke="rgba(10,12,16,0.75)" strokeWidth="0.9" />
+              </>
             ) : (
               <>
                 <rect x="0" y="-9" width="14" height="12" rx="2.5" fill="#334155" />
@@ -660,6 +722,8 @@ export const ElectorateMap: React.FC<ElectorateMapProps> = ({
             <text x="20" y="0.5" fill="#94A3B8" fontSize="9.5" className="font-sans">
               {seatFillMode === 'primary'
                 ? 'Square = Primary vote share (radial) · Bottom bar = Incumbent (left) / Projected (right)'
+                : seatFillMode === '2cp'
+                ? 'Square = Two-candidate preferred (radial) · Bottom bar = Incumbent (left) / Projected (right)'
                 : 'Square = Projected winner · Thick bottom bar = 2022 incumbent party'}
             </text>
           </g>
