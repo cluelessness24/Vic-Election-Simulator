@@ -4,7 +4,7 @@
  */
 
 import React from 'react';
-import { Electorate, PARTIES, PartyCode, REGIONS } from '../data';
+import { Electorate, ELECTORATES_DATA, PARTIES, PartyCode, REGIONS } from '../data';
 import { 
   User, 
   Users, 
@@ -38,9 +38,11 @@ import {
   LiveVecDistrictVotingCentresData,
   LiveVecSeatData,
   LiveVecSnapshot,
+  LiveVecVotingCentreRow,
+  loadBundled2026VotingCentres,
   VEC_2026_INDEX_URL,
 } from '../services/vecLiveScraper';
-import { VotingCentresMap } from './VotingCentresMap';
+import { ScopedVotingCentreRow, VotingCentresMap } from './VotingCentresMap';
 import { VoteTypePartyChart } from './VoteTypePartyChart';
 import { BaselineYear } from '../types/simulator';
 
@@ -166,6 +168,69 @@ function aggregateRegionDemographics(seats: (Electorate & { currentParty: PartyC
   };
 }
 
+type GranularVoteType = 'ordinary' | 'early' | 'postal' | 'absent_other';
+
+function getCentreVoteType(centre: LiveVecVotingCentreRow): GranularVoteType {
+  const lower = centre.name.toLowerCase();
+  if (
+    centre.category === 'early' ||
+    (!centre.category &&
+      (lower.includes('evc') || lower.includes('mevc') || lower.includes('early')))
+  ) {
+    return 'early';
+  }
+  if (
+    centre.category === 'declaration' ||
+    (!centre.category &&
+      (lower.includes('postal') ||
+        lower.includes('absent') ||
+        lower.includes('provisional') ||
+        lower.includes('marked as voted') ||
+        lower.includes('declaration')))
+  ) {
+    return lower.includes('postal') ? 'postal' : 'absent_other';
+  }
+  return 'ordinary';
+}
+
+function getCentreVoteTypeLabel(type: GranularVoteType): string {
+  switch (type) {
+    case 'ordinary':
+      return 'Ordinary';
+    case 'early':
+      return 'Early';
+    case 'postal':
+      return 'Postal';
+    case 'absent_other':
+      return 'Absent/Oth';
+  }
+}
+
+function getCentreFormalityPct(centre: LiveVecVotingCentreRow): number | null {
+  const total =
+    centre.totalVotes > 0
+      ? centre.totalVotes
+      : centre.formalVotes + centre.informalVotes;
+  if (total <= 0 || centre.formalVotes <= 0) return null;
+  return (centre.formalVotes / total) * 100;
+}
+
+function getCentre2cpMargin(
+  centre: LiveVecVotingCentreRow
+): { marginPct: number; leader: PartyCode; runnerUp: PartyCode } | null {
+  if (!centre.twoCandidatePreferred || centre.twoCandidatePreferred.length < 2) {
+    return null;
+  }
+  const sorted = [...centre.twoCandidatePreferred].sort((a, b) => b.votes - a.votes);
+  const sum = sorted[0].votes + sorted[1].votes;
+  if (sum <= 0) return null;
+  return {
+    marginPct: ((sorted[0].votes - sorted[1].votes) / sum) * 100,
+    leader: sorted[0].partyCode,
+    runnerUp: sorted[1].partyCode,
+  };
+}
+
 export const ElectorateDetail: React.FC<ElectorateDetailProps> = ({
   electorate,
   baselineYear = '2022' as BaselineYear,
@@ -182,19 +247,41 @@ export const ElectorateDetail: React.FC<ElectorateDetailProps> = ({
   liveVecFetching = false,
   onFetchLiveVec,
 }) => {
-  // Remember last selected tab across district changes (default: Voting Centres)
+  // Remember last selected tab across district / region / state changes (default: Voting Centres)
   type ProfileTab = 'election' | 'demographics' | 'vec_live' | 'voting_centres';
+  type VcTypeFilter = 'all' | 'ordinary' | 'early' | 'declaration' | 'postal' | 'absent_other';
+  type VcFormalityFilter = 'all' | 'high' | 'medium' | 'low';
+  type VcMarginFilter = 'all' | 'close' | 'marginal' | 'safe' | 'landslide';
+  type VcSortOption =
+    | 'votes_desc'
+    | 'votes_asc'
+    | 'alpha'
+    | 'type'
+    | 'formality_desc'
+    | 'formality_asc'
+    | 'margin_asc'
+    | 'margin_desc';
+
   const [activeTab, setActiveTab] = React.useState<ProfileTab>('voting_centres');
 
-  // Lazy per-district Voting Centres cache & loading state (loaded ONLY when Voting Centres tab is selected)
+  // Lazy per-district Voting Centres cache & loading state
   const [votingCentresBySeat, setVotingCentresBySeat] = React.useState<
     Record<string, LiveVecDistrictVotingCentresData>
   >({});
+  const [bundledAllSeats, setBundledAllSeats] = React.useState<
+    Record<string, LiveVecDistrictVotingCentresData> | null
+  >(null);
+  const [bundledLoading, setBundledLoading] = React.useState<boolean>(false);
   const [vcLoadingSeatId, setVcLoadingSeatId] = React.useState<string | null>(null);
   const [vcErrorBySeat, setVcErrorBySeat] = React.useState<Record<string, string>>({});
+
   const [vcSearch, setVcSearch] = React.useState<string>('');
   const [vcViewMode, setVcViewMode] = React.useState<'fp' | '2cp'>('fp');
-  const [vcSortBy, setVcSortBy] = React.useState<'votes' | 'alpha'>('votes');
+  const [vcTypeFilter, setVcTypeFilter] = React.useState<VcTypeFilter>('all');
+  const [vcFormalityFilter, setVcFormalityFilter] = React.useState<VcFormalityFilter>('all');
+  const [vcMarginFilter, setVcMarginFilter] = React.useState<VcMarginFilter>('all');
+  const [vcSortBy, setVcSortBy] = React.useState<VcSortOption>('votes_desc');
+  const [vcVisibleCount, setVcVisibleCount] = React.useState<number>(20);
 
   const loadVotingCentres = React.useCallback(
     async (targetSeat: Electorate, forceRefresh: boolean) => {
@@ -231,7 +318,20 @@ export const ElectorateDetail: React.FC<ElectorateDetailProps> = ({
     setVcSearch('');
   }, [electorate?.id, selectedRegionId]);
 
-  // Only fetch the selected district's voting centre data when the Voting Centres tab is actively selected
+  // Reset pagination back to 20 whenever scope, filters, or sort order change
+  React.useEffect(() => {
+    setVcVisibleCount(20);
+  }, [
+    electorate?.id,
+    selectedRegionId,
+    vcSearch,
+    vcTypeFilter,
+    vcFormalityFilter,
+    vcMarginFilter,
+    vcSortBy,
+  ]);
+
+  // Load selected district's voting centre data when Voting Centres tab is selected in seat mode
   React.useEffect(() => {
     if (activeTab !== 'voting_centres' || !electorate) return;
     if (
@@ -244,10 +344,767 @@ export const ElectorateDetail: React.FC<ElectorateDetailProps> = ({
     void loadVotingCentres(electorate, false);
   }, [activeTab, electorate, votingCentresBySeat, vcLoadingSeatId, vcErrorBySeat, loadVotingCentres]);
 
+  // Load bundled voting centre data for all districts when viewing Region or Statewide Voting Centres
+  React.useEffect(() => {
+    if (activeTab !== 'voting_centres' || electorate || bundledAllSeats) return;
+    let cancelled = false;
+    setBundledLoading(true);
+    loadBundled2026VotingCentres()
+      .then((data) => {
+        if (!cancelled) setBundledAllSeats(data);
+      })
+      .finally(() => {
+        setBundledLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [activeTab, electorate, bundledAllSeats]);
+
   const demographicDrivers = React.useMemo(() => {
     if (!demographicFactors || !electorate) return [];
     return getSeatDemographicDrivers(electorate.id, demographicFactors);
   }, [electorate?.id, demographicFactors]);
+
+  // Shared Voting Centres Panel renderer across Seat, Region, and Statewide views
+  const renderVotingCentresPanel = (params: {
+    scopeKey: string;
+    scopeLabel: string;
+    seatsInScope: Electorate[];
+    isSeatScope: boolean;
+    singleSeat?: Electorate;
+  }) => {
+    const { scopeKey, scopeLabel, seatsInScope, isSeatScope, singleSeat } = params;
+    const isLoading = isSeatScope && singleSeat
+      ? vcLoadingSeatId === singleSeat.id
+      : bundledLoading;
+    const vcError = isSeatScope && singleSeat ? vcErrorBySeat[singleSeat.id] : undefined;
+    const singleSeatData =
+      isSeatScope && singleSeat ? votingCentresBySeat[singleSeat.id] : undefined;
+
+    let scopedCentres: ScopedVotingCentreRow[] = [];
+    let vecLastUpdated = '';
+    let sourceUrl = VEC_2026_INDEX_URL;
+
+    if (isSeatScope && singleSeat) {
+      if (singleSeatData) {
+        scopedCentres = singleSeatData.centres.map((c) => ({
+          ...c,
+          seatId: singleSeat.id,
+          districtName: singleSeat.name,
+        }));
+        vecLastUpdated = singleSeatData.vecLastUpdated;
+        sourceUrl = singleSeatData.sourceUrl;
+      }
+    } else if (bundledAllSeats) {
+      seatsInScope.forEach((seat) => {
+        const seatData = votingCentresBySeat[seat.id] || bundledAllSeats[seat.id];
+        if (!seatData) return;
+        if (!vecLastUpdated && seatData.vecLastUpdated) {
+          vecLastUpdated = seatData.vecLastUpdated;
+        }
+        seatData.centres.forEach((c) => {
+          scopedCentres.push({
+            ...c,
+            seatId: seat.id,
+            districtName: seat.name,
+          });
+        });
+      });
+    }
+
+    if (isLoading && scopedCentres.length === 0) {
+      return (
+        <div className="space-y-3 py-2 font-sans">
+          <div className="flex items-center justify-between text-xs text-slate-300">
+            <span className="inline-flex items-center gap-2">
+              <RefreshCw size={13} className="animate-spin text-amber-400" />
+              <span>Loading VEC voting centre results for {scopeLabel}...</span>
+            </span>
+          </div>
+          <div className="space-y-2">
+            {[0, 1, 2, 3].map((idx) => (
+              <div
+                key={idx}
+                className="h-16 rounded border border-white/10 bg-white/5 animate-pulse"
+              />
+            ))}
+          </div>
+        </div>
+      );
+    }
+
+    if (vcError && scopedCentres.length === 0 && singleSeat) {
+      return (
+        <div className="flex flex-col items-center justify-center py-8 px-4 text-center border border-rose-500/25 rounded bg-rose-950/20 font-sans">
+          <ShieldAlert size={22} className="text-rose-400 mb-2.5" />
+          <h5 className="text-sm font-semibold text-white">Unable to Load Voting Centres</h5>
+          <p className="text-xs text-slate-300 max-w-[320px] mt-1 leading-relaxed">
+            {vcError}
+          </p>
+          <div className="flex flex-wrap items-center justify-center gap-2.5 mt-4">
+            <button
+              type="button"
+              onClick={() => void loadVotingCentres(singleSeat, true)}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/30 rounded transition-colors cursor-pointer"
+            >
+              <RefreshCw size={12} />
+              <span>Retry</span>
+            </button>
+            <a
+              href={getVec2026DistrictUrl(singleSeat.name)}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium text-slate-200 hover:text-white bg-white/5 hover:bg-white/10 border border-white/15 rounded transition-colors"
+            >
+              <span>Open VEC Page</span>
+              <ExternalLink size={11} />
+            </a>
+          </div>
+        </div>
+      );
+    }
+
+    if (scopedCentres.length === 0) {
+      return (
+        <div className="flex flex-col items-center justify-center py-8 px-4 text-center border border-white/10 rounded bg-white/5 font-sans">
+          <Radio size={22} className="text-slate-400 mb-2.5" />
+          <h5 className="text-sm font-semibold text-white">No Voting Centre Breakdown Published Yet</h5>
+          <p className="text-xs text-slate-400 max-w-[310px] mt-1 leading-relaxed">
+            VEC has not yet published per-voting-centre vote tables for {scopeLabel}.
+          </p>
+          <div className="flex flex-wrap items-center justify-center gap-2.5 mt-4">
+            {isSeatScope && singleSeat && (
+              <button
+                type="button"
+                onClick={() => void loadVotingCentres(singleSeat, true)}
+                disabled={isLoading}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-emerald-600/80 hover:bg-emerald-600 disabled:opacity-60 border border-emerald-400/30 rounded transition-colors cursor-pointer"
+              >
+                <RefreshCw size={12} className={isLoading ? 'animate-spin' : ''} />
+                <span>{isLoading ? 'Checking VEC...' : 'Refresh'}</span>
+              </button>
+            )}
+            <a
+              href={isSeatScope && singleSeat ? sourceUrl || getVec2026DistrictUrl(singleSeat.name) : VEC_2026_INDEX_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium text-slate-200 hover:text-white bg-white/5 hover:bg-white/10 border border-white/15 rounded transition-colors"
+            >
+              <span>Open VEC Page</span>
+              <ExternalLink size={11} />
+            </a>
+          </div>
+        </div>
+      );
+    }
+
+    const hasFpData = scopedCentres.some((c) => c.candidates.length > 0);
+    const has2cpData = scopedCentres.some((c) => c.twoCandidatePreferred.length > 0);
+    const effectiveMode: 'fp' | '2cp' =
+      vcViewMode === '2cp' && has2cpData
+        ? '2cp'
+        : hasFpData
+        ? 'fp'
+        : has2cpData
+        ? '2cp'
+        : 'fp';
+
+    const query = vcSearch.trim().toLowerCase();
+    const typeOrderRank: Record<GranularVoteType, number> = {
+      ordinary: 0,
+      early: 1,
+      postal: 2,
+      absent_other: 3,
+    };
+
+    const filteredCentres = scopedCentres
+      .filter((c) => {
+        if (query !== '') {
+          const matchesName = c.name.toLowerCase().includes(query);
+          const matchesDistrict = (c.districtName || '').toLowerCase().includes(query);
+          const matchesVenue = (c.venue || '').toLowerCase().includes(query);
+          if (!matchesName && !matchesDistrict && !matchesVenue) return false;
+        }
+
+        const vType = getCentreVoteType(c);
+        if (vcTypeFilter !== 'all') {
+          if (vcTypeFilter === 'declaration') {
+            if (vType !== 'postal' && vType !== 'absent_other') return false;
+          } else if (vType !== vcTypeFilter) {
+            return false;
+          }
+        }
+
+        if (vcFormalityFilter !== 'all') {
+          const fPct = getCentreFormalityPct(c);
+          if (fPct === null) return false;
+          if (vcFormalityFilter === 'high' && fPct < 95) return false;
+          if (vcFormalityFilter === 'medium' && (fPct < 92 || fPct >= 95)) return false;
+          if (vcFormalityFilter === 'low' && fPct >= 92) return false;
+        }
+
+        if (vcMarginFilter !== 'all') {
+          const marginInfo = getCentre2cpMargin(c);
+          if (!marginInfo) return false;
+          const m = marginInfo.marginPct;
+          if (vcMarginFilter === 'close' && m >= 5) return false;
+          if (vcMarginFilter === 'marginal' && (m < 5 || m >= 15)) return false;
+          if (vcMarginFilter === 'safe' && (m < 15 || m > 30)) return false;
+          if (vcMarginFilter === 'landslide' && m <= 30) return false;
+        }
+
+        return true;
+      })
+      .sort((a, b) => {
+        if (vcSortBy === 'alpha') {
+          return (
+            a.name.localeCompare(b.name) ||
+            (a.districtName || '').localeCompare(b.districtName || '')
+          );
+        }
+        if (vcSortBy === 'votes_asc') {
+          return (
+            a.totalVotes - b.totalVotes ||
+            a.formalVotes - b.formalVotes ||
+            a.name.localeCompare(b.name)
+          );
+        }
+        if (vcSortBy === 'type') {
+          const diff =
+            typeOrderRank[getCentreVoteType(a)] - typeOrderRank[getCentreVoteType(b)];
+          if (diff !== 0) return diff;
+          return b.totalVotes - a.totalVotes || a.name.localeCompare(b.name);
+        }
+        if (vcSortBy === 'formality_desc' || vcSortBy === 'formality_asc') {
+          const fa = getCentreFormalityPct(a);
+          const fb = getCentreFormalityPct(b);
+          if (fa === null && fb === null) return b.totalVotes - a.totalVotes;
+          if (fa === null) return 1;
+          if (fb === null) return -1;
+          return vcSortBy === 'formality_desc' ? fb - fa : fa - fb;
+        }
+        if (vcSortBy === 'margin_asc' || vcSortBy === 'margin_desc') {
+          const ma = getCentre2cpMargin(a)?.marginPct ?? null;
+          const mb = getCentre2cpMargin(b)?.marginPct ?? null;
+          if (ma === null && mb === null) return b.totalVotes - a.totalVotes;
+          if (ma === null) return 1;
+          if (mb === null) return -1;
+          return vcSortBy === 'margin_asc' ? ma - mb : mb - ma;
+        }
+        return (
+          b.totalVotes - a.totalVotes ||
+          b.formalVotes - a.formalVotes ||
+          a.name.localeCompare(b.name)
+        );
+      });
+
+    const hasActiveFilters =
+      vcSearch.trim() !== '' ||
+      vcTypeFilter !== 'all' ||
+      vcFormalityFilter !== 'all' ||
+      vcMarginFilter !== 'all';
+
+    const visibleCentres = filteredCentres.slice(0, vcVisibleCount);
+    const remainingCentres = Math.max(0, filteredCentres.length - visibleCentres.length);
+
+    const presentPartyCodes = Array.from(
+      new Set(
+        filteredCentres.flatMap((centre) => {
+          const rows =
+            effectiveMode === '2cp' && centre.twoCandidatePreferred.length > 0
+              ? centre.twoCandidatePreferred
+              : centre.candidates;
+          return rows.filter((r) => r.votes > 0).map((r) => r.partyCode);
+        })
+      )
+    );
+
+    const centreSections: Array<{
+      key: GranularVoteType | 'all';
+      title: string;
+      items: ScopedVotingCentreRow[];
+    }> =
+      vcSortBy === 'type'
+        ? (
+            [
+              {
+                key: 'ordinary' as const,
+                title: 'Ordinary votes',
+                items: visibleCentres.filter((c) => getCentreVoteType(c) === 'ordinary'),
+              },
+              {
+                key: 'early' as const,
+                title: 'Early voting centres',
+                items: visibleCentres.filter((c) => getCentreVoteType(c) === 'early'),
+              },
+              {
+                key: 'postal' as const,
+                title: 'Postal votes',
+                items: visibleCentres.filter((c) => getCentreVoteType(c) === 'postal'),
+              },
+              {
+                key: 'absent_other' as const,
+                title: 'Absent & Other votes',
+                items: visibleCentres.filter((c) => getCentreVoteType(c) === 'absent_other'),
+              },
+            ]
+          ).filter((s) => s.items.length > 0)
+        : [
+            {
+              key: 'all' as const,
+              title: hasActiveFilters ? 'Filtered voting centres' : 'Voting centres',
+              items: visibleCentres,
+            },
+          ];
+
+    const getUid = (c: ScopedVotingCentreRow) =>
+      `${c.seatId || scopeKey}::${c.name}`;
+
+    const centreBreakdownMap = new Map<
+      string,
+      {
+        groupedSum: number;
+        maxPartyVotes: number;
+        formalityPct: number | null;
+        marginInfo: { marginPct: number; leader: PartyCode; runnerUp: PartyCode } | null;
+        groupedParties: Array<{
+          partyCode: PartyCode;
+          party: (typeof PARTIES)[PartyCode];
+          votes: number;
+          pct: number;
+        }>;
+      }
+    >();
+
+    visibleCentres.forEach((centre) => {
+      const activeRows =
+        effectiveMode === '2cp' && centre.twoCandidatePreferred.length > 0
+          ? centre.twoCandidatePreferred
+          : centre.candidates;
+
+      const groupedMap = new Map<PartyCode, number>();
+      activeRows.forEach((r) => {
+        groupedMap.set(r.partyCode, (groupedMap.get(r.partyCode) || 0) + r.votes);
+      });
+
+      const groupedSum = Array.from(groupedMap.values()).reduce((sum, v) => sum + v, 0);
+      const pctDenom =
+        effectiveMode === '2cp'
+          ? groupedSum
+          : centre.formalVotes > 0
+          ? centre.formalVotes
+          : groupedSum;
+
+      const groupedParties = Array.from(groupedMap.entries())
+        .filter(([, votes]) => votes > 0)
+        .map(([partyCode, votes]) => ({
+          partyCode,
+          party: PARTIES[partyCode],
+          votes,
+          pct: pctDenom > 0 ? (votes / pctDenom) * 100 : 0,
+        }))
+        .sort((a, b) => b.votes - a.votes || a.partyCode.localeCompare(b.partyCode));
+
+      centreBreakdownMap.set(getUid(centre), {
+        groupedSum,
+        maxPartyVotes: groupedParties[0]?.votes || 0,
+        formalityPct: getCentreFormalityPct(centre),
+        marginInfo: getCentre2cpMargin(centre),
+        groupedParties,
+      });
+    });
+
+    return (
+      <div className="flex-1 overflow-y-auto pr-1 space-y-3 font-sans text-xs text-slate-300 scrollbar-thin">
+        {/* Metadata & Refresh Row */}
+        <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-white/10 text-[11px] text-slate-400">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 min-w-0">
+            <span className="font-semibold text-white tabular-nums">
+              {formatNumber(scopedCentres.length)} voting centres
+            </span>
+            {!isSeatScope && (
+              <>
+                <span aria-hidden="true">·</span>
+                <span>{seatsInScope.length} districts</span>
+              </>
+            )}
+            {vecLastUpdated && (
+              <>
+                <span aria-hidden="true">·</span>
+                <span>Updated {vecLastUpdated}</span>
+              </>
+            )}
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            {isSeatScope && singleSeat && (
+              <button
+                type="button"
+                onClick={() => void loadVotingCentres(singleSeat, true)}
+                disabled={isLoading}
+                className="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-medium text-amber-300 hover:text-amber-200 bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/25 rounded transition-colors cursor-pointer disabled:opacity-50"
+              >
+                <RefreshCw size={11} className={isLoading ? 'animate-spin' : ''} />
+                <span>{isLoading ? 'Syncing...' : 'Refresh'}</span>
+              </button>
+            )}
+            <a
+              href={sourceUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-300 hover:text-white underline underline-offset-2"
+            >
+              <span>Source</span>
+              <ExternalLink size={10} />
+            </a>
+          </div>
+        </div>
+
+        {/* Search, View Mode, Type/Formality/2CP Margin Filters & Sort Controls */}
+        <div className="space-y-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="relative flex-1 min-w-[150px]">
+              <span className="absolute inset-y-0 left-0 flex items-center pl-2.5 pointer-events-none text-slate-400">
+                <Search size={12} />
+              </span>
+              <input
+                type="text"
+                aria-label="Filter voting centres"
+                placeholder={
+                  isSeatScope
+                    ? 'Filter voting centres...'
+                    : 'Filter centres or districts...'
+                }
+                value={vcSearch}
+                onChange={(e) => setVcSearch(e.target.value)}
+                className="w-full text-[11px] pl-8 pr-3 py-1.5 bg-white/5 hover:bg-white/10 focus:bg-[#0D1117] border border-white/10 focus:border-white/30 rounded outline-none transition-all text-white placeholder-slate-500"
+              />
+            </div>
+
+            {hasFpData && has2cpData && (
+              <div className="inline-flex rounded border border-white/10 bg-white/5 p-0.5 text-[10px] shrink-0">
+                <button
+                  type="button"
+                  onClick={() => setVcViewMode('fp')}
+                  className={`px-2 py-1 rounded-sm font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+                    effectiveMode === 'fp'
+                      ? 'bg-white/15 text-white'
+                      : 'text-slate-400 hover:text-slate-200'
+                  }`}
+                >
+                  1st Pref
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setVcViewMode('2cp')}
+                  className={`px-2 py-1 rounded-sm font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+                    effectiveMode === '2cp'
+                      ? 'bg-white/15 text-white'
+                      : 'text-slate-400 hover:text-slate-200'
+                  }`}
+                >
+                  2CP
+                </button>
+              </div>
+            )}
+          </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+            <select
+              aria-label="Filter by voting centre type"
+              value={vcTypeFilter}
+              onChange={(e) => setVcTypeFilter(e.target.value as VcTypeFilter)}
+              className="text-[10.5px] py-1 px-1.5 bg-white/5 border border-white/10 rounded outline-none text-slate-200 cursor-pointer"
+            >
+              <option value="all" className="bg-[#161B22] text-white">Type: All</option>
+              <option value="ordinary" className="bg-[#161B22] text-white">Ordinary</option>
+              <option value="early" className="bg-[#161B22] text-white">Early</option>
+              <option value="declaration" className="bg-[#161B22] text-white">Declaration (All)</option>
+              <option value="postal" className="bg-[#161B22] text-white">Postal</option>
+              <option value="absent_other" className="bg-[#161B22] text-white">Absent &amp; Other</option>
+            </select>
+
+            <select
+              aria-label="Filter by formality"
+              value={vcFormalityFilter}
+              onChange={(e) => setVcFormalityFilter(e.target.value as VcFormalityFilter)}
+              className="text-[10.5px] py-1 px-1.5 bg-white/5 border border-white/10 rounded outline-none text-slate-200 cursor-pointer"
+            >
+              <option value="all" className="bg-[#161B22] text-white">Formality: All</option>
+              <option value="high" className="bg-[#161B22] text-white">High (&ge; 95%)</option>
+              <option value="medium" className="bg-[#161B22] text-white">Mid (92–95%)</option>
+              <option value="low" className="bg-[#161B22] text-white">Low (&lt; 92%)</option>
+            </select>
+
+            <select
+              aria-label="Filter by 2CP margin"
+              value={vcMarginFilter}
+              onChange={(e) => setVcMarginFilter(e.target.value as VcMarginFilter)}
+              className="text-[10.5px] py-1 px-1.5 bg-white/5 border border-white/10 rounded outline-none text-slate-200 cursor-pointer"
+            >
+              <option value="all" className="bg-[#161B22] text-white">2CP Margin: All</option>
+              <option value="close" className="bg-[#161B22] text-white">Close (&lt; 5%)</option>
+              <option value="marginal" className="bg-[#161B22] text-white">Marginal (5–15%)</option>
+              <option value="safe" className="bg-[#161B22] text-white">Safe (15–30%)</option>
+              <option value="landslide" className="bg-[#161B22] text-white">Wide (&gt; 30%)</option>
+            </select>
+
+            <select
+              aria-label="Sort voting centres"
+              value={vcSortBy}
+              onChange={(e) => setVcSortBy(e.target.value as VcSortOption)}
+              className="text-[10.5px] py-1 px-1.5 bg-white/5 border border-white/10 rounded outline-none text-slate-200 cursor-pointer"
+            >
+              <option value="votes_desc" className="bg-[#161B22] text-white">Sort: Most Votes</option>
+              <option value="votes_asc" className="bg-[#161B22] text-white">Sort: Least Votes</option>
+              <option value="alpha" className="bg-[#161B22] text-white">Sort: A–Z</option>
+              <option value="type" className="bg-[#161B22] text-white">Sort: By Type</option>
+              <option value="formality_desc" className="bg-[#161B22] text-white">Sort: Highest Formality</option>
+              <option value="formality_asc" className="bg-[#161B22] text-white">Sort: Lowest Formality</option>
+              <option value="margin_asc" className="bg-[#161B22] text-white">Sort: Closest 2CP</option>
+              <option value="margin_desc" className="bg-[#161B22] text-white">Sort: Widest 2CP</option>
+            </select>
+          </div>
+
+          {hasActiveFilters && (
+            <div className="flex items-center justify-between gap-2 text-[10px] text-slate-400">
+              <span className="tabular-nums">
+                Matched <strong className="text-white">{formatNumber(filteredCentres.length)}</strong> of{' '}
+                {formatNumber(scopedCentres.length)} centres
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  setVcSearch('');
+                  setVcTypeFilter('all');
+                  setVcFormalityFilter('all');
+                  setVcMarginFilter('all');
+                }}
+                className="text-amber-300 hover:text-amber-200 underline underline-offset-2 cursor-pointer"
+              >
+                Reset filters
+              </button>
+            </div>
+          )}
+        </div>
+
+        {/* Voting Centre Map, Vote Type Chart & Paginated Breakdown List */}
+        {filteredCentres.length === 0 ? (
+          <div className="py-6 text-center text-xs text-slate-400 border border-white/10 rounded bg-white/5">
+            No voting centres match the active filters.
+          </div>
+        ) : (
+          <div className="space-y-3.5">
+            {presentPartyCodes.length > 0 && (
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-0.5 text-[10px] text-slate-400">
+                {(['VS', 'GRN', 'ALP', 'IND', 'LIB', 'NAT', 'ON'] as PartyCode[])
+                  .filter((code) => presentPartyCodes.includes(code))
+                  .map((code) => (
+                    <span key={code} className="inline-flex items-center gap-1.5">
+                      <span
+                        className="w-2 h-2 rounded-xs shrink-0"
+                        style={{
+                          backgroundColor: PARTIES[code].color,
+                          border: code === 'VS' ? '1px solid #71717A' : undefined,
+                        }}
+                      />
+                      <span>{PARTIES[code].name}</span>
+                    </span>
+                  ))}
+              </div>
+            )}
+
+            {/* Voting Centres Map: Pie charts sized by total vote count */}
+            <VotingCentresMap
+              scopeKey={scopeKey}
+              scopeLabel={scopeLabel}
+              boundarySeatIds={seatsInScope.map((s) => s.id)}
+              centres={filteredCentres}
+              mode={effectiveMode}
+            />
+
+            {/* Vote Type Horizontal Stacked Bar Chart */}
+            <VoteTypePartyChart
+              centres={filteredCentres}
+              mode={effectiveMode}
+            />
+
+            {/* Paginated Centre Bar Chart Cards (20 per batch) */}
+            {centreSections.map((section) => (
+              <div key={section.key} className="space-y-2">
+                <div className="flex items-center justify-between border-b border-white/10 pb-1">
+                  <span className="text-[11px] font-semibold text-slate-200">
+                    {section.title}
+                  </span>
+                  <span className="text-[10px] font-mono tabular-nums text-slate-400">
+                    {vcSortBy === 'type'
+                      ? `${section.items.length}`
+                      : `${visibleCentres.length} / ${formatNumber(filteredCentres.length)}`}
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-[repeat(auto-fit,minmax(165px,1fr))] gap-2">
+                  {section.items.map((centre) => {
+                    const uid = getUid(centre);
+                    const breakdown = centreBreakdownMap.get(uid);
+                    const groupedSum = breakdown?.groupedSum || 0;
+                    const groupedParties = breakdown?.groupedParties || [];
+                    const maxPartyVotes = breakdown?.maxPartyVotes || 0;
+                    const formalityPct = breakdown?.formalityPct ?? null;
+                    const marginInfo = breakdown?.marginInfo ?? null;
+                    const leader = groupedParties[0];
+                    const voteType = getCentreVoteType(centre);
+
+                    return (
+                      <div
+                        key={uid}
+                        className="p-2 rounded border border-white/10 bg-white/5 space-y-1.5 min-w-0 flex flex-col justify-between"
+                      >
+                        <div>
+                          <div className="flex items-center justify-between gap-1.5">
+                            <div className="flex items-center gap-1.5 min-w-0">
+                              {leader && (
+                                <span
+                                  className="w-2 h-2 rounded-xs shrink-0"
+                                  style={{
+                                    backgroundColor: leader.party.color,
+                                    border:
+                                      leader.partyCode === 'VS'
+                                        ? '1px solid #71717A'
+                                        : undefined,
+                                  }}
+                                />
+                              )}
+                              <span
+                                className="font-semibold text-white text-[11px] truncate"
+                                title={centre.name}
+                              >
+                                {centre.name}
+                              </span>
+                            </div>
+                            <span className="text-[10px] font-mono font-bold tabular-nums text-slate-200 shrink-0">
+                              {formatNumber(centre.totalVotes || groupedSum)}
+                            </span>
+                          </div>
+
+                          <div className="flex flex-wrap items-center gap-1 mt-1">
+                            {!isSeatScope && centre.districtName && (
+                              <span className="text-[8.5px] font-semibold px-1 py-0.2 rounded bg-white/10 text-slate-300 border border-white/10 truncate max-w-[96px]">
+                                {centre.districtName}
+                              </span>
+                            )}
+                            <span className="text-[8.5px] font-medium px-1 py-0.2 rounded bg-sky-500/10 text-sky-300 border border-sky-500/20">
+                              {getCentreVoteTypeLabel(voteType)}
+                            </span>
+                            {formalityPct !== null && (
+                              <span
+                                className="text-[8.5px] font-mono tabular-nums px-1 py-0.2 rounded bg-white/5 text-slate-300 border border-white/10"
+                                title={`Formal ${formatNumber(centre.formalVotes)} · Informal ${formatNumber(centre.informalVotes)}`}
+                              >
+                                F {formalityPct.toFixed(1)}%
+                              </span>
+                            )}
+                            {marginInfo !== null && (
+                              <span
+                                className="text-[8.5px] font-mono tabular-nums px-1 py-0.2 rounded bg-amber-500/10 text-amber-300 border border-amber-500/20"
+                                title={`2CP margin: ${PARTIES[marginInfo.leader].name} leads ${PARTIES[marginInfo.runnerUp].name} by ${marginInfo.marginPct.toFixed(1)}%`}
+                              >
+                                2CP +{marginInfo.marginPct.toFixed(1)}%
+                              </span>
+                            )}
+                          </div>
+
+                          <div
+                            className="text-[9.5px] text-slate-400 mt-1 tabular-nums truncate"
+                            title={
+                              centre.formalVotes > 0 || centre.informalVotes > 0
+                                ? `Formal ${formatNumber(centre.formalVotes)} · Informal ${formatNumber(centre.informalVotes)}`
+                                : undefined
+                            }
+                          >
+                            {centre.formalVotes > 0 &&
+                              `Formal ${formatNumber(centre.formalVotes)}`}
+                            {centre.informalVotes > 0 &&
+                              ` · Inf ${formatNumber(centre.informalVotes)}`}
+                            {centre.totalVotes === 0 &&
+                              groupedSum === 0 &&
+                              'No votes counted yet'}
+                          </div>
+                        </div>
+
+                        {groupedParties.length > 0 && (
+                          <div className="space-y-0.5">
+                            {groupedParties.map((item) => {
+                              const barWidthPct =
+                                maxPartyVotes > 0
+                                  ? (item.votes / maxPartyVotes) * 100
+                                  : 0;
+                              return (
+                                <div
+                                  key={item.partyCode}
+                                  title={`${item.party.name}: ${formatNumber(item.votes)} votes (${item.pct.toFixed(1)}%)`}
+                                  className="relative h-3.5 w-full bg-[#0D1117] rounded-xs overflow-hidden"
+                                >
+                                  <div
+                                    className="absolute inset-y-0 left-0 transition-all duration-300"
+                                    style={{
+                                      width: `${barWidthPct}%`,
+                                      backgroundColor: item.party.color,
+                                      borderRight:
+                                        item.partyCode === 'VS'
+                                          ? '1px solid #71717A'
+                                          : undefined,
+                                    }}
+                                  />
+                                  <div className="relative z-10 h-full px-1.5 flex items-center justify-between gap-1 font-mono tabular-nums text-[9.5px] leading-none text-white [text-shadow:0_1px_2px_rgba(0,0,0,0.95)]">
+                                    <span className="font-medium">
+                                      {formatNumber(item.votes)}
+                                    </span>
+                                    <span className="font-bold">
+                                      {item.pct.toFixed(1)}%
+                                    </span>
+                                  </div>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            ))}
+
+            {/* Pagination Footer: Count label + Show 20 More button */}
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-white/10">
+              <span className="text-[10.5px] text-slate-400 tabular-nums">
+                Showing <strong className="text-white">{formatNumber(visibleCentres.length)}</strong> of{' '}
+                <strong className="text-white">{formatNumber(filteredCentres.length)}</strong> centres
+                {remainingCentres > 0 && (
+                  <span className="text-slate-300">
+                    {' · '}
+                    {formatNumber(remainingCentres)} more available in {scopeLabel}
+                  </span>
+                )}
+              </span>
+
+              {remainingCentres > 0 && (
+                <button
+                  type="button"
+                  id="show-more-voting-centres-btn"
+                  onClick={() => setVcVisibleCount((prev) => prev + 20)}
+                  className="px-2.5 py-1 rounded border border-amber-400/35 bg-amber-500/15 hover:bg-amber-500/25 text-amber-200 text-[10.5px] font-semibold transition-colors cursor-pointer whitespace-nowrap"
+                >
+                  Show {Math.min(20, remainingCentres)} more
+                </button>
+              )}
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  };
 
   // SCENARIO 1: A specific seat is selected
   if (electorate) {
@@ -394,480 +1251,13 @@ export const ElectorateDetail: React.FC<ElectorateDetailProps> = ({
         </div>
 
         {activeTab === 'voting_centres' ? (
-          (() => {
-            const vcData = votingCentresBySeat[electorate.id];
-            const isLoading = vcLoadingSeatId === electorate.id;
-            const vcError = vcErrorBySeat[electorate.id];
-
-            if (isLoading && !vcData) {
-              return (
-                <div className="space-y-3 py-2 font-sans">
-                  <div className="flex items-center justify-between text-xs text-slate-300">
-                    <span className="inline-flex items-center gap-2">
-                      <RefreshCw size={13} className="animate-spin text-amber-400" />
-                      <span>Loading VEC voting centre results for {electorate.name}...</span>
-                    </span>
-                  </div>
-                  <div className="space-y-2">
-                    {[0, 1, 2, 3].map((idx) => (
-                      <div
-                        key={idx}
-                        className="h-16 rounded border border-white/10 bg-white/5 animate-pulse"
-                      />
-                    ))}
-                  </div>
-                </div>
-              );
-            }
-
-            if (vcError && !vcData) {
-              return (
-                <div className="flex flex-col items-center justify-center py-8 px-4 text-center border border-rose-500/25 rounded bg-rose-950/20 font-sans">
-                  <ShieldAlert size={22} className="text-rose-400 mb-2.5" />
-                  <h5 className="text-sm font-semibold text-white">Unable to Load Voting Centres</h5>
-                  <p className="text-xs text-slate-300 max-w-[320px] mt-1 leading-relaxed">
-                    {vcError}
-                  </p>
-                  <div className="flex flex-wrap items-center justify-center gap-2.5 mt-4">
-                    <button
-                      type="button"
-                      onClick={() => void loadVotingCentres(electorate, true)}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/30 rounded transition-colors cursor-pointer"
-                    >
-                      <RefreshCw size={12} />
-                      <span>Retry</span>
-                    </button>
-                    <a
-                      href={getVec2026DistrictUrl(electorate.name)}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium text-slate-200 hover:text-white bg-white/5 hover:bg-white/10 border border-white/15 rounded transition-colors"
-                    >
-                      <span>Open VEC Page</span>
-                      <ExternalLink size={11} />
-                    </a>
-                  </div>
-                </div>
-              );
-            }
-
-            if (!vcData || vcData.centres.length === 0) {
-              return (
-                <div className="flex flex-col items-center justify-center py-8 px-4 text-center border border-white/10 rounded bg-white/5 font-sans">
-                  <Radio size={22} className="text-slate-400 mb-2.5" />
-                  <h5 className="text-sm font-semibold text-white">No Voting Centre Breakdown Published Yet</h5>
-                  <p className="text-xs text-slate-400 max-w-[310px] mt-1 leading-relaxed">
-                    VEC has not yet published per-voting-centre vote tables for {electorate.name} District.
-                  </p>
-                  <div className="flex flex-wrap items-center justify-center gap-2.5 mt-4">
-                    <button
-                      type="button"
-                      onClick={() => void loadVotingCentres(electorate, true)}
-                      disabled={isLoading}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-emerald-600/80 hover:bg-emerald-600 disabled:opacity-60 border border-emerald-400/30 rounded transition-colors cursor-pointer"
-                    >
-                      <RefreshCw size={12} className={isLoading ? 'animate-spin' : ''} />
-                      <span>{isLoading ? 'Checking VEC...' : 'Refresh'}</span>
-                    </button>
-                    <a
-                      href={vcData?.sourceUrl || getVec2026DistrictUrl(electorate.name)}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium text-slate-200 hover:text-white bg-white/5 hover:bg-white/10 border border-white/15 rounded transition-colors"
-                    >
-                      <span>Open VEC Page</span>
-                      <ExternalLink size={11} />
-                    </a>
-                  </div>
-                </div>
-              );
-            }
-
-            const hasFpData = vcData.centres.some((c) => c.candidates.length > 0);
-            const has2cpData = vcData.centres.some((c) => c.twoCandidatePreferred.length > 0);
-            const effectiveMode: 'fp' | '2cp' =
-              vcViewMode === '2cp' && has2cpData
-                ? '2cp'
-                : hasFpData
-                ? 'fp'
-                : has2cpData
-                ? '2cp'
-                : 'fp';
-
-            const query = vcSearch.trim().toLowerCase();
-            const filteredCentres = vcData.centres
-              .filter((c) => query === '' || c.name.toLowerCase().includes(query))
-              .sort((a, b) => {
-                if (vcSortBy === 'alpha') return a.name.localeCompare(b.name);
-                return b.totalVotes - a.totalVotes || b.formalVotes - a.formalVotes || a.name.localeCompare(b.name);
-              });
-
-            return (
-              <div className="flex-1 overflow-y-auto pr-1 space-y-3 font-sans text-xs text-slate-300 scrollbar-thin">
-                {/* Metadata & Refresh Row */}
-                <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-white/10 text-[11px] text-slate-400">
-                  <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 min-w-0">
-                    <span className="font-semibold text-white tabular-nums">
-                      {vcData.centres.length} voting centres
-                    </span>
-                    {vcData.vecLastUpdated && (
-                      <>
-                        <span aria-hidden="true">·</span>
-                        <span>Updated {vcData.vecLastUpdated}</span>
-                      </>
-                    )}
-                  </div>
-                  <div className="flex items-center gap-2 shrink-0">
-                    <button
-                      type="button"
-                      onClick={() => void loadVotingCentres(electorate, true)}
-                      disabled={isLoading}
-                      className="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-medium text-amber-300 hover:text-amber-200 bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/25 rounded transition-colors cursor-pointer disabled:opacity-50"
-                    >
-                      <RefreshCw size={11} className={isLoading ? 'animate-spin' : ''} />
-                      <span>{isLoading ? 'Syncing...' : 'Refresh'}</span>
-                    </button>
-                    <a
-                      href={vcData.sourceUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 text-[11px] font-medium text-slate-300 hover:text-white underline underline-offset-2"
-                    >
-                      <span>Source</span>
-                      <ExternalLink size={10} />
-                    </a>
-                  </div>
-                </div>
-
-                {/* Filter, View Mode & Sort Controls */}
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div className="relative flex-1 min-w-[150px]">
-                    <span className="absolute inset-y-0 left-0 flex items-center pl-2.5 pointer-events-none text-slate-400">
-                      <Search size={12} />
-                    </span>
-                    <input
-                      type="text"
-                      aria-label="Filter voting centres"
-                      placeholder="Filter voting centres..."
-                      value={vcSearch}
-                      onChange={(e) => setVcSearch(e.target.value)}
-                      className="w-full text-[11px] pl-8 pr-3 py-1.5 bg-white/5 hover:bg-white/10 focus:bg-[#0D1117] border border-white/10 focus:border-white/30 rounded outline-none transition-all text-white placeholder-slate-500"
-                    />
-                  </div>
-
-                  <div className="flex items-center gap-2 shrink-0">
-                    {hasFpData && has2cpData && (
-                      <div className="inline-flex rounded border border-white/10 bg-white/5 p-0.5 text-[10px]">
-                        <button
-                          type="button"
-                          onClick={() => setVcViewMode('fp')}
-                          className={`px-2 py-1 rounded-sm font-semibold transition-colors cursor-pointer whitespace-nowrap ${
-                            effectiveMode === 'fp'
-                              ? 'bg-white/15 text-white'
-                              : 'text-slate-400 hover:text-slate-200'
-                          }`}
-                        >
-                          1st Pref
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setVcViewMode('2cp')}
-                          className={`px-2 py-1 rounded-sm font-semibold transition-colors cursor-pointer whitespace-nowrap ${
-                            effectiveMode === '2cp'
-                              ? 'bg-white/15 text-white'
-                              : 'text-slate-400 hover:text-slate-200'
-                          }`}
-                        >
-                          2CP
-                        </button>
-                      </div>
-                    )}
-
-                    <select
-                      aria-label="Sort voting centres"
-                      value={vcSortBy}
-                      onChange={(e) => setVcSortBy(e.target.value as 'votes' | 'alpha')}
-                      className="text-[11px] py-1.5 px-2 bg-white/5 border border-white/10 rounded outline-none text-slate-200 cursor-pointer"
-                    >
-                      <option value="votes" className="bg-[#161B22] text-white">Most Votes</option>
-                      <option value="alpha" className="bg-[#161B22] text-white">A–Z</option>
-                    </select>
-                  </div>
-                </div>
-
-                {/* Voting Centre Breakdown List */}
-                {filteredCentres.length === 0 ? (
-                  <div className="py-6 text-center text-xs text-slate-400 border border-white/10 rounded bg-white/5">
-                    No voting centres match "{vcSearch}".
-                  </div>
-                ) : (
-                  (() => {
-                    const presentPartyCodes = Array.from(
-                      new Set(
-                        filteredCentres.flatMap((centre) => {
-                          const rows =
-                            effectiveMode === '2cp' && centre.twoCandidatePreferred.length > 0
-                              ? centre.twoCandidatePreferred
-                              : centre.candidates;
-                          return rows.filter((r) => r.votes > 0).map((r) => r.partyCode);
-                        })
-                      )
-                    );
-
-                    const getCategory = (
-                      centre: LiveVecDistrictVotingCentresData['centres'][number]
-                    ): 'ordinary' | 'early' | 'declaration' => {
-                      if (centre.category) return centre.category;
-                      const lower = centre.name.toLowerCase();
-                      if (lower.includes('evc') || lower.includes('mevc') || lower.includes('early')) {
-                        return 'early';
-                      }
-                      if (
-                        lower.includes('absent') ||
-                        lower.includes('postal') ||
-                        lower.includes('provisional') ||
-                        lower.includes('marked as voted') ||
-                        lower.includes('declaration')
-                      ) {
-                        return 'declaration';
-                      }
-                      return 'ordinary';
-                    };
-
-                    const sections: Array<{
-                      key: 'ordinary' | 'early' | 'declaration';
-                      title: string;
-                      items: typeof filteredCentres;
-                    }> = (
-                      [
-                        {
-                          key: 'ordinary' as const,
-                          title: 'Ordinary votes',
-                          items: filteredCentres.filter((c) => getCategory(c) === 'ordinary'),
-                        },
-                        {
-                          key: 'early' as const,
-                          title: 'Early voting centres',
-                          items: filteredCentres.filter((c) => getCategory(c) === 'early'),
-                        },
-                        {
-                          key: 'declaration' as const,
-                          title: 'Declaration votes',
-                          items: filteredCentres.filter((c) => getCategory(c) === 'declaration'),
-                        },
-                      ]
-                    ).filter((section) => section.items.length > 0);
-
-                    const centreBreakdownMap = new Map<
-                      string,
-                      {
-                        formalForAxis: number;
-                        groupedSum: number;
-                        maxPartyVotes: number;
-                        groupedParties: Array<{
-                          partyCode: PartyCode;
-                          party: (typeof PARTIES)[PartyCode];
-                          votes: number;
-                          pct: number;
-                        }>;
-                      }
-                    >();
-
-                    filteredCentres.forEach((centre) => {
-                      const activeRows =
-                        effectiveMode === '2cp' && centre.twoCandidatePreferred.length > 0
-                          ? centre.twoCandidatePreferred
-                          : centre.candidates;
-
-                      const groupedMap = new Map<PartyCode, number>();
-                      activeRows.forEach((r) => {
-                        groupedMap.set(
-                          r.partyCode,
-                          (groupedMap.get(r.partyCode) || 0) + r.votes
-                        );
-                      });
-
-                      const groupedSum = Array.from(groupedMap.values()).reduce(
-                        (sum, v) => sum + v,
-                        0
-                      );
-                      const pctDenom =
-                        effectiveMode === '2cp'
-                          ? groupedSum
-                          : centre.formalVotes > 0
-                          ? centre.formalVotes
-                          : groupedSum;
-                      const formalForAxis =
-                        centre.formalVotes > 0 ? centre.formalVotes : groupedSum;
-
-                      const groupedParties = Array.from(groupedMap.entries())
-                        .filter(([, votes]) => votes > 0)
-                        .map(([partyCode, votes]) => ({
-                          partyCode,
-                          party: PARTIES[partyCode],
-                          votes,
-                          pct: pctDenom > 0 ? (votes / pctDenom) * 100 : 0,
-                        }))
-                        .sort(
-                          (a, b) =>
-                            b.votes - a.votes || a.partyCode.localeCompare(b.partyCode)
-                        );
-
-                      centreBreakdownMap.set(centre.name, {
-                        formalForAxis,
-                        groupedSum,
-                        maxPartyVotes: groupedParties[0]?.votes || 0,
-                        groupedParties,
-                      });
-                    });
-
-                    return (
-                      <div className="space-y-3.5">
-                        {presentPartyCodes.length > 0 && (
-                          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-0.5 text-[10px] text-slate-400">
-                            {(['VS', 'GRN', 'ALP', 'IND', 'LIB', 'NAT', 'ON'] as PartyCode[])
-                              .filter((code) => presentPartyCodes.includes(code))
-                              .map((code) => (
-                                <span key={code} className="inline-flex items-center gap-1.5">
-                                  <span
-                                    className="w-2 h-2 rounded-xs shrink-0"
-                                    style={{
-                                      backgroundColor: PARTIES[code].color,
-                                      border: code === 'VS' ? '1px solid #71717A' : undefined,
-                                    }}
-                                  />
-                                  <span>{PARTIES[code].name}</span>
-                                </span>
-                              ))}
-                          </div>
-                        )}
-
-                        {/* Voting Centres Map: Pie charts of primary votes sized by total vote count */}
-                        <VotingCentresMap
-                          seatId={electorate.id}
-                          districtName={electorate.name}
-                          centres={filteredCentres}
-                        />
-
-                        {/* Vote Type by Party Chart (Stacked / Grouped toggle) */}
-                        <VoteTypePartyChart
-                          centres={filteredCentres}
-                          mode={effectiveMode}
-                        />
-
-                        {sections.map((section) => (
-                          <div key={section.key} className="space-y-2">
-                            <div className="flex items-center justify-between border-b border-white/10 pb-1">
-                              <span className="text-[11px] font-semibold text-slate-200">
-                                {section.title}
-                              </span>
-                              <span className="text-[10px] font-mono tabular-nums text-slate-400">
-                                {section.items.length}
-                              </span>
-                            </div>
-
-                            <div className="grid grid-cols-[repeat(auto-fit,minmax(160px,1fr))] gap-2">
-                              {section.items.map((centre) => {
-                                const breakdown = centreBreakdownMap.get(centre.name);
-                                const groupedSum = breakdown?.groupedSum || 0;
-                                const groupedParties = breakdown?.groupedParties || [];
-                                const maxPartyVotes = breakdown?.maxPartyVotes || 0;
-                                const leader = groupedParties[0];
-
-                                return (
-                                  <div
-                                    key={centre.name}
-                                    className="p-2 rounded border border-white/10 bg-white/5 space-y-1.5 min-w-0 flex flex-col justify-between"
-                                  >
-                                    <div>
-                                      <div className="flex items-center justify-between gap-1.5">
-                                        <div className="flex items-center gap-1.5 min-w-0">
-                                          {leader && (
-                                            <span
-                                              className="w-2 h-2 rounded-xs shrink-0"
-                                              style={{
-                                                backgroundColor: leader.party.color,
-                                                border: leader.partyCode === 'VS' ? '1px solid #71717A' : undefined,
-                                              }}
-                                            />
-                                          )}
-                                          <span
-                                            className="font-semibold text-white text-[11px] truncate"
-                                            title={centre.name}
-                                          >
-                                            {centre.name}
-                                          </span>
-                                        </div>
-                                        <span className="text-[10px] font-mono font-bold tabular-nums text-slate-200 shrink-0">
-                                          {formatNumber(centre.totalVotes || groupedSum)}
-                                        </span>
-                                      </div>
-                                      <div
-                                        className="text-[9.5px] text-slate-400 mt-0.5 tabular-nums truncate"
-                                        title={
-                                          centre.formalVotes > 0 || centre.informalVotes > 0
-                                            ? `Formal ${formatNumber(centre.formalVotes)} · Informal ${formatNumber(centre.informalVotes)}`
-                                            : undefined
-                                        }
-                                      >
-                                        {centre.formalVotes > 0 &&
-                                          `Formal ${formatNumber(centre.formalVotes)}`}
-                                        {centre.informalVotes > 0 &&
-                                          ` · Inf ${formatNumber(centre.informalVotes)}`}
-                                        {centre.totalVotes === 0 &&
-                                          groupedSum === 0 &&
-                                          'No votes counted yet'}
-                                      </div>
-                                    </div>
-
-                                    {/* Thin Grouped-Party Horizontal Bar Chart (largest bar = 100% width, numbers only) */}
-                                    {groupedParties.length > 0 && (
-                                      <div className="space-y-0.5">
-                                        {groupedParties.map((item) => {
-                                          const barWidthPct =
-                                            maxPartyVotes > 0
-                                              ? (item.votes / maxPartyVotes) * 100
-                                              : 0;
-                                          return (
-                                            <div
-                                              key={item.partyCode}
-                                              title={`${item.party.name}: ${formatNumber(item.votes)} votes (${item.pct.toFixed(1)}%)`}
-                                              className="relative h-3.5 w-full bg-[#0D1117] rounded-xs overflow-hidden"
-                                            >
-                                              <div
-                                                className="absolute inset-y-0 left-0 transition-all duration-300"
-                                                style={{
-                                                  width: `${barWidthPct}%`,
-                                                  backgroundColor: item.party.color,
-                                                  borderRight: item.partyCode === 'VS' ? '1px solid #71717A' : undefined,
-                                                }}
-                                              />
-                                              <div className="relative z-10 h-full px-1.5 flex items-center justify-between gap-1 font-mono tabular-nums text-[9.5px] leading-none text-white [text-shadow:0_1px_2px_rgba(0,0,0,0.95)]">
-                                                <span className="font-medium">
-                                                  {formatNumber(item.votes)}
-                                                </span>
-                                                <span className="font-bold">
-                                                  {item.pct.toFixed(1)}%
-                                                </span>
-                                              </div>
-                                            </div>
-                                          );
-                                        })}
-                                      </div>
-                                    )}
-                                  </div>
-                                );
-                              })}
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    );
-                  })()
-                )}
-              </div>
-            );
-          })()
+          renderVotingCentresPanel({
+            scopeKey: `seat:${electorate.id}`,
+            scopeLabel: electorate.name,
+            seatsInScope: [electorate],
+            isSeatScope: true,
+            singleSeat: electorate,
+          })
         ) : activeTab === 'vec_live' ? (
           (() => {
             const liveSeat: LiveVecSeatData | undefined = liveVecSnapshot?.seats[electorate.id];
@@ -1675,51 +2065,66 @@ export const ElectorateDetail: React.FC<ElectorateDetailProps> = ({
           </div>
         </div>
 
-        {/* Profile Navigation Tabs (Remembers last selected tab) */}
-        {(() => {
-          const regionTab = activeTab === 'voting_centres' ? 'demographics' : activeTab;
-          return (
-            <>
-              <div className="flex border-b border-white/10 mb-4 text-xs font-sans shrink-0">
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('demographics')}
-                  id="tab-region-demographics"
-                  className={`flex-1 pb-2 px-1 text-center font-bold tracking-tight border-b-2 transition-all cursor-pointer whitespace-nowrap ${
-                    regionTab === 'demographics'
-                      ? 'text-white border-blue-500'
-                      : 'text-slate-400 border-transparent hover:text-slate-200'
-                  }`}
-                >
-                  Aggregated Demographics
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('election')}
-                  id="tab-region-electoral-outcomes"
-                  className={`flex-1 pb-2 px-1 text-center font-bold tracking-tight border-b-2 transition-all cursor-pointer whitespace-nowrap ${
-                    regionTab === 'election'
-                      ? 'text-white border-blue-500'
-                      : 'text-slate-400 border-transparent hover:text-slate-200'
-                  }`}
-                >
-                  Outcomes ({regionSeats.length})
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setActiveTab('vec_live')}
-                  id="tab-region-vec-live"
-                  className={`flex-1 pb-2 px-1 text-center font-bold tracking-tight border-b-2 transition-all cursor-pointer whitespace-nowrap ${
-                    regionTab === 'vec_live'
-                      ? 'text-white border-emerald-500'
-                      : 'text-slate-400 border-transparent hover:text-slate-200'
-                  }`}
-                >
-                  VEC Live Data
-                </button>
-              </div>
+        {/* Profile Navigation Tabs (Remembers last selected tab, Voting Centres always visible) */}
+        <div className="flex border-b border-white/10 mb-4 text-[11px] sm:text-xs font-sans shrink-0 overflow-x-auto">
+          <button
+            type="button"
+            onClick={() => setActiveTab('demographics')}
+            id="tab-region-demographics"
+            className={`flex-1 pb-2 px-1.5 text-center font-bold tracking-tight border-b-2 transition-all cursor-pointer whitespace-nowrap ${
+              activeTab === 'demographics'
+                ? 'text-white border-blue-500'
+                : 'text-slate-400 border-transparent hover:text-slate-200'
+            }`}
+          >
+            Demographics
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('election')}
+            id="tab-region-electoral-outcomes"
+            className={`flex-1 pb-2 px-1.5 text-center font-bold tracking-tight border-b-2 transition-all cursor-pointer whitespace-nowrap ${
+              activeTab === 'election'
+                ? 'text-white border-blue-500'
+                : 'text-slate-400 border-transparent hover:text-slate-200'
+            }`}
+          >
+            Outcomes ({regionSeats.length})
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('vec_live')}
+            id="tab-region-vec-live"
+            className={`flex-1 pb-2 px-1.5 text-center font-bold tracking-tight border-b-2 transition-all cursor-pointer whitespace-nowrap ${
+              activeTab === 'vec_live'
+                ? 'text-white border-emerald-500'
+                : 'text-slate-400 border-transparent hover:text-slate-200'
+            }`}
+          >
+            VEC Live
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('voting_centres')}
+            id="tab-region-voting-centres"
+            className={`flex-1 pb-2 px-1.5 text-center font-bold tracking-tight border-b-2 transition-all cursor-pointer whitespace-nowrap ${
+              activeTab === 'voting_centres'
+                ? 'text-white border-amber-400'
+                : 'text-slate-400 border-transparent hover:text-slate-200'
+            }`}
+          >
+            Voting Centres
+          </button>
+        </div>
 
-              {regionTab === 'vec_live' ? (
+        {activeTab === 'voting_centres' ? (
+          renderVotingCentresPanel({
+            scopeKey: `region:${selectedRegionId}`,
+            scopeLabel: `${regionInfo.name} Region`,
+            seatsInScope: regionSeats,
+            isSeatScope: false,
+          })
+        ) : activeTab === 'vec_live' ? (
           (() => {
             if (!liveVecSnapshot) {
               return (
@@ -1882,7 +2287,7 @@ export const ElectorateDetail: React.FC<ElectorateDetailProps> = ({
               </div>
             );
           })()
-        ) : regionTab === 'election' ? (
+        ) : activeTab === 'election' ? (
           <div className="flex-1 overflow-y-auto pr-1 space-y-2.5 font-sans text-xs scrollbar-thin">
             <div className="text-[10px] text-slate-400 uppercase tracking-wider font-bold mb-1 flex items-center justify-between">
               <span>All {regionSeats.length} Seats in {regionInfo.name}</span>
@@ -2087,14 +2492,34 @@ export const ElectorateDetail: React.FC<ElectorateDetailProps> = ({
             </div>
           </div>
         )}
-            </>
-          );
-        })()}
       </div>
     );
   }
 
-  // SCENARIO 3: Neither seat nor region selected
+  // SCENARIO 3: Statewide Overview (neither seat nor region selected)
+  const stateSeats =
+    electorates.length > 0
+      ? electorates
+      : ELECTORATES_DATA.map((e) => ({
+          ...e,
+          currentParty: e.originalParty,
+          margin: e.originalMargin,
+        }));
+  const totalStateVoters = stateSeats.reduce((sum, s) => sum + s.voters, 0);
+  const stateAggDemo = aggregateRegionDemographics(stateSeats);
+  const statePartySeatCounts: Record<PartyCode, number> = {
+    ALP: 0,
+    LIB: 0,
+    NAT: 0,
+    GRN: 0,
+    VS: 0,
+    ON: 0,
+    IND: 0,
+  };
+  stateSeats.forEach((s) => {
+    statePartySeatCounts[s.currentParty] = (statePartySeatCounts[s.currentParty] || 0) + 1;
+  });
+
   return (
     <div id="section-electorate-profile" className="flex flex-col bg-card rounded-lg border-subtle p-5 shadow-sm">
       <div className="flex items-start justify-between gap-3 mb-3 pb-3 border-b border-white/10">
@@ -2102,21 +2527,347 @@ export const ElectorateDetail: React.FC<ElectorateDetailProps> = ({
         {onOpenGuide && (
           <SectionHeaderActions
             elementId="section-electorate-profile"
-            sectionTitle="Electorate Profile"
+            sectionTitle="Electorate Profile — Victoria Statewide"
             guideTab="seats"
             onOpenGuide={onOpenGuide}
           />
         )}
       </div>
-      <div className="flex flex-col items-center justify-center py-8 text-center">
-        <div className="w-11 h-11 rounded-full bg-white/5 flex items-center justify-center mb-3 border border-white/10">
-          <Compass className="text-slate-400 stroke-[1.5]" size={22} />
+
+      {/* Statewide Header */}
+      <div className="flex flex-col gap-2.5 mb-4">
+        <div>
+          <div className="flex items-center gap-1.5 text-[11px] font-semibold text-amber-400 font-sans mb-0.5">
+            <Compass size={12} />
+            <span>Statewide Overview · {stateSeats.length} Seats</span>
+          </div>
+          <h4 className="font-sans font-bold text-white text-lg tracking-tight leading-tight">
+            Victoria (All Districts)
+          </h4>
+          <span className="text-[11px] text-slate-400 font-medium font-sans">
+            Victorian Legislative Assembly · {formatNumber(totalStateVoters)} Enrolled Voters
+          </span>
         </div>
-        <h4 className="font-sans font-medium text-white text-sm">No Electorate or Region Selected</h4>
-        <p className="text-xs text-slate-400 font-sans max-w-[260px] mt-1 leading-relaxed">
-          Select any district or region in the Electoral Cartogram, Parliament Chamber, or Electorate Directory to inspect demographics and margins.
-        </p>
+
+        {/* Statewide Seat Tally Pills */}
+        <div className="flex items-center gap-1.5 flex-wrap pt-0.5">
+          {(['VS', 'GRN', 'ALP', 'IND', 'LIB', 'NAT', 'ON'] as PartyCode[]).map((pCode) => {
+            const count = statePartySeatCounts[pCode];
+            if (!count) return null;
+            const party = PARTIES[pCode];
+            const isVs = pCode === 'VS';
+            return (
+              <span
+                key={pCode}
+                className="text-[10px] font-bold px-2 py-0.5 rounded border flex items-center gap-1"
+                style={{
+                  backgroundColor: isVs ? 'rgba(24, 24, 27, 0.9)' : `${party.color}20`,
+                  borderColor: isVs ? '#71717A' : `${party.color}50`,
+                  color: isVs ? '#E4E4E7' : party.color,
+                }}
+              >
+                <span>{party.name}</span>
+                <span className="text-white font-mono bg-black/40 px-1 rounded">{count}</span>
+              </span>
+            );
+          })}
+        </div>
       </div>
+
+      {/* Profile Navigation Tabs */}
+      <div className="flex border-b border-white/10 mb-4 text-[11px] sm:text-xs font-sans shrink-0 overflow-x-auto">
+        <button
+          type="button"
+          onClick={() => setActiveTab('demographics')}
+          id="tab-state-demographics"
+          className={`flex-1 pb-2 px-1.5 text-center font-bold tracking-tight border-b-2 transition-all cursor-pointer whitespace-nowrap ${
+            activeTab === 'demographics'
+              ? 'text-white border-blue-500'
+              : 'text-slate-400 border-transparent hover:text-slate-200'
+          }`}
+        >
+          Demographics
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveTab('election')}
+          id="tab-state-electoral-outcomes"
+          className={`flex-1 pb-2 px-1.5 text-center font-bold tracking-tight border-b-2 transition-all cursor-pointer whitespace-nowrap ${
+            activeTab === 'election'
+              ? 'text-white border-blue-500'
+              : 'text-slate-400 border-transparent hover:text-slate-200'
+          }`}
+        >
+          Outcomes ({stateSeats.length})
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveTab('vec_live')}
+          id="tab-state-vec-live"
+          className={`flex-1 pb-2 px-1.5 text-center font-bold tracking-tight border-b-2 transition-all cursor-pointer whitespace-nowrap ${
+            activeTab === 'vec_live'
+              ? 'text-white border-emerald-500'
+              : 'text-slate-400 border-transparent hover:text-slate-200'
+          }`}
+        >
+          VEC Live
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveTab('voting_centres')}
+          id="tab-state-voting-centres"
+          className={`flex-1 pb-2 px-1.5 text-center font-bold tracking-tight border-b-2 transition-all cursor-pointer whitespace-nowrap ${
+            activeTab === 'voting_centres'
+              ? 'text-white border-amber-400'
+              : 'text-slate-400 border-transparent hover:text-slate-200'
+          }`}
+        >
+          Voting Centres
+        </button>
+      </div>
+
+      {activeTab === 'voting_centres' ? (
+        renderVotingCentresPanel({
+          scopeKey: 'state:vic',
+          scopeLabel: 'Victoria',
+          seatsInScope: stateSeats,
+          isSeatScope: false,
+        })
+      ) : activeTab === 'vec_live' ? (
+        (() => {
+          if (!liveVecSnapshot) {
+            return (
+              <div className="flex flex-col items-center justify-center py-8 px-4 text-center border border-white/10 rounded bg-white/5 font-sans">
+                <Radio size={22} className="text-slate-400 mb-2.5" />
+                <h5 className="text-sm font-semibold text-white">No Live VEC Data Loaded Yet</h5>
+                <p className="text-xs text-slate-400 max-w-[300px] mt-1 leading-relaxed">
+                  Fetch the live 2026 VEC election count to view statewide vote totals and district-by-district live tallies across all {stateSeats.length} districts.
+                </p>
+                <div className="flex flex-wrap items-center justify-center gap-2.5 mt-4">
+                  {onFetchLiveVec && (
+                    <button
+                      type="button"
+                      onClick={onFetchLiveVec}
+                      disabled={liveVecFetching}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-emerald-600/80 hover:bg-emerald-600 disabled:opacity-60 border border-emerald-400/30 rounded transition-colors cursor-pointer"
+                    >
+                      <RefreshCw size={12} className={liveVecFetching ? 'animate-spin' : ''} />
+                      <span>{liveVecFetching ? 'Fetching VEC...' : 'Fetch Live VEC Data'}</span>
+                    </button>
+                  )}
+                  <a
+                    href={VEC_2026_INDEX_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium text-slate-200 hover:text-white bg-white/5 hover:bg-white/10 border border-white/15 rounded transition-colors"
+                  >
+                    <span>Open VEC Page</span>
+                    <ExternalLink size={11} />
+                  </a>
+                </div>
+              </div>
+            );
+          }
+
+          const stateLiveSeats = stateSeats.map((seat) => ({
+            seat,
+            live: liveVecSnapshot.seats[seat.id],
+          }));
+          const stEnrolled = stateLiveSeats.reduce(
+            (sum, item) => sum + (item.live?.enrolledVoters || item.seat.voters),
+            0
+          );
+          const stTotalVotes = stateLiveSeats.reduce(
+            (sum, item) => sum + (item.live?.totalVotes || 0),
+            0
+          );
+          const stFormalVotes = stateLiveSeats.reduce(
+            (sum, item) => sum + (item.live?.formalVotes || 0),
+            0
+          );
+          const stInformalVotes = stateLiveSeats.reduce(
+            (sum, item) => sum + (item.live?.informalVotes || 0),
+            0
+          );
+          const stCountedPct = stEnrolled > 0 ? (stTotalVotes / stEnrolled) * 100 : 0;
+
+          return (
+            <div className="flex-1 overflow-y-auto pr-1 space-y-3.5 font-sans text-xs text-slate-300 scrollbar-thin">
+              <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-white/10 text-[11px] text-slate-400">
+                <span>
+                  {liveVecSnapshot.reportingPrimaryCount}/{stateSeats.length} primaries ·{' '}
+                  {liveVecSnapshot.reportingTwoCandidateCount}/{stateSeats.length} 2CP ·{' '}
+                  {liveVecSnapshot.declaredCount} declared
+                </span>
+                {onFetchLiveVec && (
+                  <button
+                    type="button"
+                    onClick={onFetchLiveVec}
+                    disabled={liveVecFetching}
+                    className="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-medium text-emerald-300 hover:text-emerald-200 bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/25 rounded transition-colors cursor-pointer disabled:opacity-50"
+                  >
+                    <RefreshCw size={11} className={liveVecFetching ? 'animate-spin' : ''} />
+                    <span>{liveVecFetching ? 'Syncing...' : 'Refresh'}</span>
+                  </button>
+                )}
+              </div>
+
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                <div className="p-2 rounded bg-white/5 border border-white/10">
+                  <div className="text-[10px] text-slate-400">Counted</div>
+                  <div className="text-xs font-bold font-mono tabular-nums text-white">
+                    {stCountedPct.toFixed(1)}%
+                  </div>
+                </div>
+                <div className="p-2 rounded bg-white/5 border border-white/10">
+                  <div className="text-[10px] text-slate-400">Total Votes</div>
+                  <div className="text-xs font-bold font-mono tabular-nums text-white">
+                    {formatNumber(stTotalVotes)}
+                  </div>
+                </div>
+                <div className="p-2 rounded bg-white/5 border border-white/10">
+                  <div className="text-[10px] text-slate-400">Formal</div>
+                  <div className="text-xs font-bold font-mono tabular-nums text-white">
+                    {formatNumber(stFormalVotes)}
+                  </div>
+                </div>
+                <div className="p-2 rounded bg-white/5 border border-white/10">
+                  <div className="text-[10px] text-slate-400">Informal</div>
+                  <div className="text-xs font-bold font-mono tabular-nums text-white">
+                    {formatNumber(stInformalVotes)}
+                  </div>
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                {stateLiveSeats.map(({ seat, live }) => {
+                  const leaderParty = live?.leadingParty ? PARTIES[live.leadingParty] : null;
+                  return (
+                    <button
+                      key={seat.id}
+                      type="button"
+                      onClick={() => onSelectSeat && onSelectSeat(seat.id)}
+                      className="w-full p-2.5 rounded border border-white/10 bg-white/5 hover:bg-white/10 hover:border-white/20 flex items-center justify-between gap-2 text-left transition-colors cursor-pointer"
+                    >
+                      <div className="flex items-center gap-2 min-w-0">
+                        {leaderParty && (
+                          <span
+                            className="w-2.5 h-2.5 rounded-sm shrink-0"
+                            style={{
+                              backgroundColor: leaderParty.color,
+                              border: live?.leadingParty === 'VS' ? '1px solid #71717A' : undefined,
+                            }}
+                          />
+                        )}
+                        <span className="font-semibold text-white truncate">{seat.name}</span>
+                      </div>
+                      <div className="flex items-center gap-2 shrink-0 font-mono tabular-nums text-[10px] text-slate-300">
+                        <span>{live ? `${live.countedPct.toFixed(1)}%` : '—'}</span>
+                        <ChevronRight size={13} className="text-slate-500" />
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          );
+        })()
+      ) : activeTab === 'election' ? (
+        <div className="flex-1 overflow-y-auto pr-1 space-y-2.5 font-sans text-xs scrollbar-thin">
+          <div className="text-[10px] text-slate-400 uppercase tracking-wider font-bold mb-1 flex items-center justify-between">
+            <span>All {stateSeats.length} Victorian Districts</span>
+            <span className="text-slate-500 font-normal">Click any seat to inspect</span>
+          </div>
+          {stateSeats.map((seat) => {
+            const originalParty = PARTIES[seat.originalParty];
+            const currentParty = PARTIES[seat.currentParty];
+            const isOverridden = !!customOverrides[seat.id];
+            const marginTier = getMarginClass(seat.margin);
+            return (
+              <div
+                key={seat.id}
+                onClick={() => onSelectSeat && onSelectSeat(seat.id)}
+                className={`p-3 rounded-lg border transition-all cursor-pointer flex items-center justify-between gap-3 ${
+                  isOverridden
+                    ? 'bg-amber-500/10 border-amber-500/30 hover:border-amber-500/50'
+                    : 'bg-white/5 border-white/5 hover:border-white/20 hover:bg-white/10'
+                }`}
+              >
+                <div className="flex items-center gap-3 min-w-0">
+                  <div
+                    className="w-3 h-3 rounded-full shrink-0"
+                    style={{
+                      backgroundColor: currentParty.color,
+                      border: seat.currentParty === 'VS' ? '1px solid #71717A' : undefined,
+                    }}
+                  />
+                  <div className="flex flex-col min-w-0">
+                    <span className="font-bold text-white text-xs truncate">{seat.name}</span>
+                    <span className="text-[10px] text-slate-400 truncate">
+                      {REGIONS[seat.region]?.name || seat.region} · {baselineYear}: {originalParty.name} (+{seat.originalMargin.toFixed(1)}%)
+                    </span>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  <div className="flex flex-col items-end">
+                    <span
+                      className="font-bold text-xs"
+                      style={{ color: seat.currentParty === 'VS' ? '#E4E4E7' : currentParty.color }}
+                    >
+                      {currentParty.name} +{seat.margin.toFixed(1)}%
+                    </span>
+                    <span className={`text-[9px] px-1.5 py-0.5 rounded border ${marginTier.color}`}>
+                      {marginTier.text.split(' ')[0]}
+                    </span>
+                  </div>
+                  <ChevronRight size={14} className="text-slate-500" />
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      ) : (
+        <div className="flex-1 overflow-y-auto pr-1 space-y-4 font-sans text-xs text-slate-300 scrollbar-thin">
+          <div className="p-2.5 rounded bg-blue-500/10 border border-blue-500/20 text-blue-300 text-[10.5px] leading-relaxed">
+            Statewide demographic averages weighted across all <strong>{stateSeats.length} Legislative Assembly districts</strong>. Select any seat or region on the map to inspect local profiles.
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="p-3 bg-white/5 rounded border border-white/5">
+              <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-2 flex items-center gap-1">
+                <Calendar size={12} className="text-blue-400" />
+                <span>Age Distribution</span>
+              </div>
+              <div className="space-y-3">
+                <div className="flex justify-between items-center text-[10px]">
+                  <span>State Median Age</span>
+                  <span className="font-bold text-white">{stateAggDemo.age.median} yrs</span>
+                </div>
+                <StatBar label="Under 20" value={stateAggDemo.age.under20} stateAvg={24.0} colorClass="bg-blue-500" />
+                <StatBar label="20 – 34" value={stateAggDemo.age.twentyTo34} stateAvg={21.5} colorClass="bg-cyan-500" />
+                <StatBar label="35 – 54" value={stateAggDemo.age.thirtyFiveTo54} stateAvg={26.5} colorClass="bg-emerald-500" />
+                <StatBar label="55+" value={stateAggDemo.age.fiftyFivePlus} stateAvg={28.0} colorClass="bg-amber-500" />
+              </div>
+            </div>
+
+            <div className="p-3 bg-white/5 rounded border border-white/5">
+              <div className="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-2 flex items-center gap-1">
+                <DollarSign size={12} className="text-emerald-400" />
+                <span>Household Income</span>
+              </div>
+              <div className="space-y-3">
+                <div className="flex justify-between items-center text-[10px]">
+                  <span>Median Weekly</span>
+                  <span className="font-bold text-white">${stateAggDemo.income.medianWeekly.toLocaleString()}</span>
+                </div>
+                <StatBar label="Low (<$1k/wk)" value={stateAggDemo.income.ranges.low} stateAvg={22.0} colorClass="bg-rose-500/80" />
+                <StatBar label="Mid ($1k–$3k/wk)" value={stateAggDemo.income.ranges.mid} stateAvg={58.0} colorClass="bg-blue-500/80" />
+                <StatBar label="High (>$3k/wk)" value={stateAggDemo.income.ranges.high} stateAvg={20.0} colorClass="bg-emerald-500/80" />
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

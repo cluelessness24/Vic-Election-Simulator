@@ -492,7 +492,7 @@ let bundledVotingCentresPromise: Promise<
   Record<string, LiveVecDistrictVotingCentresData>
 > | null = null;
 
-async function loadBundled2026VotingCentres(): Promise<
+export async function loadBundled2026VotingCentres(): Promise<
   Record<string, LiveVecDistrictVotingCentresData>
 > {
   if (!bundledVotingCentresPromise) {
@@ -511,9 +511,9 @@ async function loadBundled2026VotingCentres(): Promise<
 
 let bundledDistrictBoundariesPromise: Promise<Record<string, DistrictBoundaryData>> | null = null;
 
-export async function loadBundledDistrictBoundary(
-  seatId: string
-): Promise<DistrictBoundaryData | null> {
+export async function loadAllBundledDistrictBoundaries(): Promise<
+  Record<string, DistrictBoundaryData>
+> {
   if (!bundledDistrictBoundariesPromise) {
     bundledDistrictBoundariesPromise = import('../data/districtBoundaries2026.json')
       .then((mod) => {
@@ -523,7 +523,13 @@ export async function loadBundledDistrictBoundary(
       })
       .catch(() => ({}));
   }
-  const all = await bundledDistrictBoundariesPromise;
+  return bundledDistrictBoundariesPromise;
+}
+
+export async function loadBundledDistrictBoundary(
+  seatId: string
+): Promise<DistrictBoundaryData | null> {
+  const all = await loadAllBundledDistrictBoundaries();
   return all[seatId] || null;
 }
 

@@ -4,7 +4,7 @@
  */
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { BarChart3, Minus, Plus } from 'lucide-react';
+import { BarChart3, Table2 } from 'lucide-react';
 import { PARTIES, PartyCode } from '../data';
 import { LiveVecVotingCentreRow } from '../services/vecLiveScraper';
 
@@ -22,7 +22,7 @@ const VOTE_TYPES: VoteTypeMeta[] = [
   { key: 'ordinary', label: 'Ordinary', shortLabel: 'Ordinary', color: '#38BDF8' },
   { key: 'early', label: 'Early', shortLabel: 'Early', color: '#F59E0B' },
   { key: 'postal', label: 'Postal', shortLabel: 'Postal', color: '#A78BFA' },
-  { key: 'absent_other', label: 'Absent & Other', shortLabel: 'Absent/Oth', color: '#34D399' },
+  { key: 'absent_other', label: 'Absent & Other', shortLabel: 'Abs/Other', color: '#34D399' },
 ];
 
 interface VoteTypePartyChartProps {
@@ -47,7 +47,7 @@ interface ChartSegment {
   pct: number;
 }
 
-interface ChartColumn {
+interface ChartRow {
   key: string;
   label: string;
   shortLabel: string;
@@ -58,16 +58,12 @@ interface ChartColumn {
   segments: ChartSegment[];
 }
 
-const DEFAULT_CHART_HEIGHT = 220;
-const MIN_CHART_HEIGHT = 150;
-const MAX_CHART_HEIGHT = 560;
-const CHART_HEIGHT_KEY = 'vic_sim_vc_chart_height_v1';
-
 const formatNumber = (num: number) =>
   Math.round(num).toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 
 const formatCompact = (num: number) => {
-  if (num >= 10000) return `${(num / 1000).toFixed(0)}k`;
+  if (num >= 1_000_000) return `${(num / 1_000_000).toFixed(2).replace(/\.?0+$/, '')}M`;
+  if (num >= 10_000) return `${(num / 1000).toFixed(0)}k`;
   if (num >= 1000) return `${(num / 1000).toFixed(1).replace(/\.0$/, '')}k`;
   return `${Math.round(num)}`;
 };
@@ -124,38 +120,16 @@ export const VoteTypePartyChart: React.FC<VoteTypePartyChartProps> = ({
 }) => {
   const [stackBy, setStackBy] = useState<StackByMode>('party');
   const [hoveredCell, setHoveredCell] = useState<{
-    columnKey: string;
+    rowKey: string;
     segmentKey: string;
   } | null>(null);
   const [pinnedSegmentKey, setPinnedSegmentKey] = useState<string | null>(null);
   const [hoveredLegendKey, setHoveredLegendKey] = useState<string | null>(null);
-
-  const [chartHeight, setChartHeight] = useState<number>(() => {
-    try {
-      const saved = window.localStorage.getItem(CHART_HEIGHT_KEY);
-      if (saved) {
-        const parsed = Number.parseInt(saved, 10);
-        if (!Number.isNaN(parsed)) {
-          return Math.max(MIN_CHART_HEIGHT, Math.min(MAX_CHART_HEIGHT, parsed));
-        }
-      }
-    } catch {
-      // Ignore storage failures
-    }
-    return DEFAULT_CHART_HEIGHT;
-  });
-  const [isResizingHeight, setIsResizingHeight] = useState(false);
+  const [showTable, setShowTable] = useState<boolean>(false);
+  const [is100Percent, setIs100Percent] = useState<boolean>(false);
 
   const svgContainerRef = useRef<HTMLDivElement | null>(null);
   const [svgWidth, setSvgWidth] = useState<number>(420);
-
-  useEffect(() => {
-    try {
-      window.localStorage.setItem(CHART_HEIGHT_KEY, String(chartHeight));
-    } catch {
-      // Ignore storage failures
-    }
-  }, [chartHeight]);
 
   useEffect(() => {
     const el = svgContainerRef.current;
@@ -173,40 +147,12 @@ export const VoteTypePartyChart: React.FC<VoteTypePartyChartProps> = ({
     return () => ro.disconnect();
   }, []);
 
-  // Reset hovered/pinned segment when toggling stack axis so stale keys don't linger
+  // Reset hovered/pinned segment when toggling stack axis
   useEffect(() => {
     setHoveredCell(null);
     setPinnedSegmentKey(null);
     setHoveredLegendKey(null);
   }, [stackBy]);
-
-  const handleHeightPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    e.preventDefault();
-    const startY = e.clientY;
-    const startHeight = chartHeight;
-    setIsResizingHeight(true);
-
-    const onMove = (moveEvt: PointerEvent) => {
-      const next = Math.round(
-        Math.max(
-          MIN_CHART_HEIGHT,
-          Math.min(MAX_CHART_HEIGHT, startHeight + (moveEvt.clientY - startY))
-        )
-      );
-      setChartHeight(next);
-    };
-
-    const onUp = () => {
-      setIsResizingHeight(false);
-      window.removeEventListener('pointermove', onMove);
-      window.removeEventListener('pointerup', onUp);
-      window.removeEventListener('pointercancel', onUp);
-    };
-
-    window.addEventListener('pointermove', onMove);
-    window.addEventListener('pointerup', onUp);
-    window.addEventListener('pointercancel', onUp);
-  };
 
   const { partyRows, activeVoteTypes, totalAllVotes } = useMemo(() => {
     const map = new Map<PartyCode, PartyVoteBreakdown>();
@@ -263,8 +209,8 @@ export const VoteTypePartyChart: React.FC<VoteTypePartyChartProps> = ({
     };
   }, [centres, mode]);
 
-  const { columns, legendItems } = useMemo<{
-    columns: ChartColumn[];
+  const { rows, legendItems } = useMemo<{
+    rows: ChartRow[];
     legendItems: Array<{
       key: string;
       label: string;
@@ -273,11 +219,11 @@ export const VoteTypePartyChart: React.FC<VoteTypePartyChartProps> = ({
     }>;
   }>(() => {
     if (partyRows.length === 0 || totalAllVotes === 0) {
-      return { columns: [], legendItems: [] };
+      return { rows: [], legendItems: [] };
     }
 
     if (stackBy === 'party') {
-      const cols: ChartColumn[] = partyRows.map((party) => ({
+      const chartRows: ChartRow[] = partyRows.map((party) => ({
         key: party.partyCode,
         label: party.partyName,
         shortLabel: party.partyCode,
@@ -303,11 +249,11 @@ export const VoteTypePartyChart: React.FC<VoteTypePartyChartProps> = ({
         color: vt.color,
       }));
 
-      return { columns: cols, legendItems: legend };
+      return { rows: chartRows, legendItems: legend };
     }
 
-    // stackBy === 'vote_type': Columns = Vote Types, Stacked Segments = Parties
-    const cols: ChartColumn[] = activeVoteTypes.map((vt) => {
+    // stackBy === 'vote_type': Rows = Vote Types, Stacked Segments = Parties
+    const chartRows: ChartRow[] = activeVoteTypes.map((vt) => {
       const typeTotal = partyRows.reduce((s, p) => s + p.byType[vt.key], 0);
       return {
         key: vt.key,
@@ -337,18 +283,18 @@ export const VoteTypePartyChart: React.FC<VoteTypePartyChartProps> = ({
       hasLightBorder: p.partyCode === 'VS',
     }));
 
-    return { columns: cols, legendItems: legend };
+    return { rows: chartRows, legendItems: legend };
   }, [partyRows, activeVoteTypes, totalAllVotes, stackBy]);
 
-  if (columns.length === 0 || totalAllVotes === 0) {
+  if (rows.length === 0 || totalAllVotes === 0) {
     return null;
   }
 
-  const maxStackedValue = Math.max(...columns.map((c) => c.totalVotes), 1);
-  const tickGoal = chartHeight >= 320 ? 5 : 4;
-  const { niceMax, ticks } = getNiceScale(maxStackedValue, tickGoal);
+  const maxStackedValue = Math.max(...rows.map((r) => r.totalVotes), 1);
+  const { niceMax: rawNiceMax, ticks: rawTicks } = getNiceScale(maxStackedValue, 4);
+  const axisMax = is100Percent ? 100 : rawNiceMax;
+  const ticks = is100Percent ? [0, 25, 50, 75, 100] : rawTicks;
 
-  // Active segment across all columns (hovering a segment, hovering a legend item, or pinned legend item)
   const activeSegmentKey =
     hoveredCell?.segmentKey || hoveredLegendKey || pinnedSegmentKey || null;
 
@@ -356,428 +302,528 @@ export const VoteTypePartyChart: React.FC<VoteTypePartyChartProps> = ({
     ? legendItems.find((item) => item.key === activeSegmentKey) || null
     : null;
 
-  const hoveredCol = hoveredCell
-    ? columns.find((c) => c.key === hoveredCell.columnKey) || null
+  const hoveredRow = hoveredCell
+    ? rows.find((r) => r.key === hoveredCell.rowKey) || null
     : null;
   const hoveredSeg =
-    hoveredCol && hoveredCell
-      ? hoveredCol.segments.find((s) => s.key === hoveredCell.segmentKey) || null
+    hoveredRow && hoveredCell
+      ? hoveredRow.segments.find((s) => s.key === hoveredCell.segmentKey) || null
       : null;
 
-  // Responsive SVG geometry
+  // Horizontal Stacked Bar SVG geometry
   const svgW = Math.max(280, svgWidth);
-  const svgH = chartHeight;
-  const padLeft = 40;
-  const padRight = 10;
-  const padTop = 18;
-  const padBottom = 38;
-  const plotW = Math.max(120, svgW - padLeft - padRight);
-  const plotH = Math.max(60, svgH - padTop - padBottom);
-
-  const slotW = plotW / columns.length;
-  const barW = Math.min(48, Math.max(16, slotW * 0.56));
-  const baselineY = padTop + plotH;
+  const padLeft = 108;
+  const padRight = 48;
+  const padTop = 8;
+  const padBottom = 24;
+  const rowStep = 33;
+  const barH = 21;
+  const svgH = padTop + rows.length * rowStep + padBottom;
+  const plotW = Math.max(110, svgW - padLeft - padRight);
+  const baselineBottomY = padTop + rows.length * rowStep;
 
   return (
     <div
       id="vote-type-party-chart"
-      className="rounded border border-white/10 bg-[#0D1117]/70 flex flex-col"
+      className="rounded border border-white/10 bg-[#0D1117]/70 p-3 space-y-2.5"
     >
-      <div className="p-3 pb-2 space-y-2">
-        {/* Header: Title + Stack-By Toggle + Height Controls */}
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-1.5 min-w-0">
-            <BarChart3 size={13} className="text-sky-400 shrink-0" />
-            <h5 className="text-[11px] font-semibold text-white tracking-tight truncate">
-              {stackBy === 'party' ? 'Vote Type by Party' : 'Party Share by Vote Type'} ({mode === '2cp' ? '2CP' : '1st Pref'})
-            </h5>
-          </div>
-
-          <div className="flex items-center gap-1.5 shrink-0">
-            {/* Stack-By Axis Toggle */}
-            <div
-              role="group"
-              aria-label="Stack bars by"
-              className="inline-flex rounded border border-white/10 bg-white/5 p-0.5 text-[9.5px]"
-            >
-              <button
-                type="button"
-                id="toggle-stack-by-party"
-                onClick={() => setStackBy('party')}
-                aria-pressed={stackBy === 'party'}
-                title="Stack vote types inside each party column"
-                className={`px-2 py-0.5 rounded-sm font-semibold transition-colors cursor-pointer whitespace-nowrap ${
-                  stackBy === 'party'
-                    ? 'bg-sky-500/25 text-sky-200 border border-sky-400/30'
-                    : 'text-slate-400 hover:text-slate-200 border border-transparent'
-                }`}
-              >
-                By Party
-              </button>
-              <button
-                type="button"
-                id="toggle-stack-by-vote-type"
-                onClick={() => setStackBy('vote_type')}
-                aria-pressed={stackBy === 'vote_type'}
-                title="Stack parties inside each vote type column"
-                className={`px-2 py-0.5 rounded-sm font-semibold transition-colors cursor-pointer whitespace-nowrap ${
-                  stackBy === 'vote_type'
-                    ? 'bg-sky-500/25 text-sky-200 border border-sky-400/30'
-                    : 'text-slate-400 hover:text-slate-200 border border-transparent'
-                }`}
-              >
-                By Vote Type
-              </button>
-            </div>
-
-            {/* Chart Height Stepper */}
-            <div className="inline-flex items-center rounded border border-white/10 bg-white/5 p-0.5 text-[9.5px]">
-              <button
-                type="button"
-                onClick={() => setChartHeight((h) => Math.max(MIN_CHART_HEIGHT, h - 40))}
-                disabled={chartHeight <= MIN_CHART_HEIGHT}
-                title="Decrease chart height"
-                aria-label="Decrease chart height"
-                className="px-1 py-0.5 rounded-sm text-slate-300 hover:text-white hover:bg-white/10 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors"
-              >
-                <Minus size={10} />
-              </button>
-              <button
-                type="button"
-                onClick={() => setChartHeight(DEFAULT_CHART_HEIGHT)}
-                title="Reset chart height"
-                className="px-1.5 py-0.5 font-mono tabular-nums text-[9.5px] text-slate-300 hover:text-sky-300 cursor-pointer transition-colors"
-              >
-                {chartHeight}px
-              </button>
-              <button
-                type="button"
-                onClick={() => setChartHeight((h) => Math.min(MAX_CHART_HEIGHT, h + 40))}
-                disabled={chartHeight >= MAX_CHART_HEIGHT}
-                title="Increase chart height"
-                aria-label="Increase chart height"
-                className="px-1 py-0.5 rounded-sm text-slate-300 hover:text-white hover:bg-white/10 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors"
-              >
-                <Plus size={10} />
-              </button>
-            </div>
-          </div>
+      {/* Header: Title + Stack-By Toggle */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-1.5 min-w-0">
+          <BarChart3 size={15} className="text-sky-400 shrink-0" />
+          <h5 className="text-[13px] font-semibold text-white tracking-tight truncate">
+            {stackBy === 'party' ? 'Vote Type by Party' : 'Party Share by Vote Type'} ({mode === '2cp' ? '2CP' : '1st Pref'})
+          </h5>
         </div>
 
-        {/* Live Readout Strip */}
-        <p className="text-[10px] text-slate-400 tabular-nums truncate">
-          {hoveredCol && hoveredSeg ? (
-            <span>
-              <span className="font-semibold text-white">{hoveredCol.label}</span>
-              {' · '}
-              <span className="font-semibold text-sky-300">{hoveredSeg.label}</span>
-              {': '}
-              <span className="font-mono font-bold text-slate-100">
-                {formatNumber(hoveredSeg.votes)}
-              </span>
-              {' votes ('}
-              <span className="font-mono font-semibold text-white">
-                {hoveredSeg.pct.toFixed(1)}%
-              </span>
-              {` of ${hoveredCol.shortLabel})`}
-            </span>
-          ) : activeLegendMeta ? (
-            <span>
-              Showing <span className="font-semibold text-white">{activeLegendMeta.label}</span> percentage across all columns
-            </span>
-          ) : (
-            <span>
-              Hover a segment to compare its percentage across all columns.
-            </span>
-          )}
-        </p>
+        <div className="flex items-center gap-1.5 shrink-0">
+          {/* Stack-By Axis Toggle */}
+          <div
+            role="group"
+            aria-label="Stack bars by"
+            className="inline-flex rounded border border-white/10 bg-white/5 p-0.5 text-[11px]"
+          >
+            <button
+              type="button"
+              id="toggle-stack-by-party"
+              onClick={() => setStackBy('party')}
+              aria-pressed={stackBy === 'party'}
+              title="Stack vote types across each party bar"
+              className={`px-2.5 py-0.5 rounded-sm font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+                stackBy === 'party'
+                  ? 'bg-sky-500/25 text-sky-200 border border-sky-400/30'
+                  : 'text-slate-400 hover:text-slate-200 border border-transparent'
+              }`}
+            >
+              By Party
+            </button>
+            <button
+              type="button"
+              id="toggle-stack-by-vote-type"
+              onClick={() => setStackBy('vote_type')}
+              aria-pressed={stackBy === 'vote_type'}
+              title="Stack parties across each vote type bar"
+              className={`px-2.5 py-0.5 rounded-sm font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+                stackBy === 'vote_type'
+                  ? 'bg-sky-500/25 text-sky-200 border border-sky-400/30'
+                  : 'text-slate-400 hover:text-slate-200 border border-transparent'
+              }`}
+            >
+              By Vote Type
+            </button>
+          </div>
 
-        {/* Segment Legend */}
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px]">
-          {legendItems.map((item) => {
-            const isActive = activeSegmentKey === item.key;
-            const isDimmed = activeSegmentKey !== null && !isActive;
+          {/* Toggle 100% Stacked Scale */}
+          <button
+            type="button"
+            id="toggle-vote-type-100pct"
+            onClick={() => setIs100Percent((prev) => !prev)}
+            aria-pressed={is100Percent}
+            title="Switch between vote count scale and 100% stacked bars"
+            className={`px-2 py-1 rounded border text-[11px] font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+              is100Percent
+                ? 'bg-emerald-500/20 border-emerald-400/40 text-emerald-200 hover:bg-emerald-500/30'
+                : 'bg-white/5 border-white/10 text-slate-300 hover:bg-white/10 hover:text-white'
+            }`}
+          >
+            100%
+          </button>
+
+          {/* Toggle Percentages & Numbers Table */}
+          <button
+            type="button"
+            id="toggle-vote-type-table"
+            onClick={() => setShowTable((prev) => !prev)}
+            aria-pressed={showTable}
+            title="Show or hide table of percentages and vote numbers"
+            className={`inline-flex items-center gap-1 px-2 py-1 rounded border text-[11px] font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+              showTable
+                ? 'bg-amber-500/20 border-amber-400/40 text-amber-200 hover:bg-amber-500/30'
+                : 'bg-white/5 border-white/10 text-slate-300 hover:bg-white/10 hover:text-white'
+            }`}
+          >
+            <Table2 size={12} className={showTable ? 'text-amber-300' : 'text-slate-400'} />
+            <span>Table</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Live Readout Strip */}
+      <p className="text-[11.5px] text-slate-400 tabular-nums truncate">
+        {hoveredRow && hoveredSeg ? (
+          <span>
+            <span className="font-semibold text-white">{hoveredRow.label}</span>
+            {' · '}
+            <span className="font-semibold text-sky-300">{hoveredSeg.label}</span>
+            {': '}
+            <span className="font-mono font-bold text-slate-100">
+              {formatNumber(hoveredSeg.votes)}
+            </span>
+            {' votes ('}
+            <span className="font-mono font-semibold text-white">
+              {hoveredSeg.pct.toFixed(1)}%
+            </span>
+            {` of ${hoveredRow.shortLabel})`}
+          </span>
+        ) : activeLegendMeta ? (
+          <span>
+            Showing <span className="font-semibold text-white">{activeLegendMeta.label}</span> percentage across all bars
+          </span>
+        ) : (
+          <span>
+            Hover a segment to compare its percentage across all bars.
+          </span>
+        )}
+      </p>
+
+      {/* Segment Legend */}
+      <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1.5 text-[11.5px]">
+        {legendItems.map((item) => {
+          const isActive = activeSegmentKey === item.key;
+          const isDimmed = activeSegmentKey !== null && !isActive;
+          return (
+            <button
+              key={item.key}
+              type="button"
+              onMouseEnter={() => setHoveredLegendKey(item.key)}
+              onMouseLeave={() => setHoveredLegendKey(null)}
+              onClick={() =>
+                setPinnedSegmentKey((prev) => (prev === item.key ? null : item.key))
+              }
+              className={`inline-flex items-center gap-1.5 transition-opacity cursor-pointer ${
+                isDimmed ? 'opacity-40' : 'opacity-100'
+              }`}
+              title={`Compare ${item.label} across all bars`}
+            >
+              <span
+                className="w-3 h-3 rounded-xs shrink-0"
+                style={{
+                  backgroundColor: item.color,
+                  border: item.hasLightBorder ? '1px solid #71717A' : undefined,
+                }}
+              />
+              <span className={isActive ? 'text-white font-semibold' : 'text-slate-300'}>
+                {item.label}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Horizontal Stacked SVG Bar Chart */}
+      <div ref={svgContainerRef} className="w-full">
+        <svg
+          width={svgW}
+          height={svgH}
+          viewBox={`0 0 ${svgW} ${svgH}`}
+          className="w-full block select-none overflow-visible"
+          role="img"
+          aria-label={`Horizontal stacked bar chart grouped ${stackBy === 'party' ? 'by party' : 'by vote type'}`}
+        >
+          {/* Vertical Gridlines & X-Axis Ticks */}
+          {ticks.map((tickVal) => {
+            const x = padLeft + (tickVal / axisMax) * plotW;
             return (
-              <button
-                key={item.key}
-                type="button"
-                onMouseEnter={() => setHoveredLegendKey(item.key)}
-                onMouseLeave={() => setHoveredLegendKey(null)}
-                onClick={() =>
-                  setPinnedSegmentKey((prev) => (prev === item.key ? null : item.key))
-                }
-                className={`inline-flex items-center gap-1.5 transition-opacity cursor-pointer ${
-                  isDimmed ? 'opacity-40' : 'opacity-100'
-                }`}
-                title={`Compare ${item.label} across all columns`}
-              >
-                <span
-                  className="w-2.5 h-2.5 rounded-xs shrink-0"
-                  style={{
-                    backgroundColor: item.color,
-                    border: item.hasLightBorder ? '1px solid #71717A' : undefined,
-                  }}
+              <g key={tickVal}>
+                <line
+                  x1={x}
+                  y1={padTop}
+                  x2={x}
+                  y2={baselineBottomY}
+                  stroke={tickVal === 0 ? 'rgba(255,255,255,0.22)' : 'rgba(255,255,255,0.08)'}
+                  strokeDasharray={tickVal === 0 ? undefined : '2.5 3'}
+                  strokeWidth={1}
                 />
-                <span className={isActive ? 'text-white font-semibold' : 'text-slate-300'}>
-                  {item.label}
-                </span>
-              </button>
+                <text
+                  x={x}
+                  y={baselineBottomY + 15}
+                  textAnchor="middle"
+                  fill="#94A3B8"
+                  fontSize="10.5"
+                  fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace"
+                >
+                  {is100Percent ? `${tickVal}%` : formatCompact(tickVal)}
+                </text>
+              </g>
             );
           })}
-        </div>
 
-        {/* Responsive Stacked SVG Chart */}
-        <div ref={svgContainerRef} className="w-full">
-          <svg
-            width={svgW}
-            height={svgH}
-            viewBox={`0 0 ${svgW} ${svgH}`}
-            className="w-full block select-none overflow-visible"
-            role="img"
-            aria-label={`Stacked bar chart grouped ${stackBy === 'party' ? 'by party' : 'by vote type'}`}
-          >
-            {/* Horizontal Gridlines & Y-Axis Ticks */}
-            {ticks.map((tickVal) => {
-              const y = padTop + plotH - (tickVal / niceMax) * plotH;
-              return (
-                <g key={tickVal}>
-                  <line
-                    x1={padLeft}
-                    y1={y}
-                    x2={svgW - padRight}
-                    y2={y}
-                    stroke={tickVal === 0 ? 'rgba(255,255,255,0.22)' : 'rgba(255,255,255,0.08)'}
-                    strokeDasharray={tickVal === 0 ? undefined : '2.5 3'}
-                    strokeWidth={1}
+          {/* Horizontal Stacked Rows */}
+          {rows.map((row, idx) => {
+            const rowTopY = padTop + idx * rowStep + (rowStep - barH) / 2;
+            const rowCenterY = rowTopY + barH / 2;
+            let cursorX = padLeft;
+
+            const segBoxes: Array<{
+              seg: ChartSegment;
+              segX: number;
+              segW: number;
+            }> = [];
+
+            row.segments.forEach((seg) => {
+              if (seg.votes <= 0) {
+                segBoxes.push({ seg, segX: cursorX, segW: 0 });
+                return;
+              }
+              const rawW = is100Percent
+                ? (seg.pct / 100) * plotW
+                : (seg.votes / axisMax) * plotW;
+              const segW = is100Percent ? rawW : Math.max(rawW, 1.2);
+              const segX = cursorX;
+              cursorX += segW;
+              segBoxes.push({ seg, segX, segW });
+            });
+
+            return (
+              <g key={row.key}>
+                {/* Subtle row track */}
+                <rect
+                  x={padLeft}
+                  y={rowTopY}
+                  width={plotW}
+                  height={barH}
+                  fill="rgba(255,255,255,0.03)"
+                  rx={2}
+                />
+
+                {/* Left Y-Axis Row Label */}
+                <g>
+                  <circle
+                    cx={6}
+                    cy={rowCenterY}
+                    r={3.5}
+                    fill={row.accentColor}
+                    stroke={row.hasLightBorder ? '#71717A' : 'rgba(255,255,255,0.25)'}
+                    strokeWidth={0.7}
                   />
                   <text
+                    x={15}
+                    y={rowCenterY + 4}
+                    fill="#F1F5F9"
+                    fontSize="11.5"
+                    fontWeight="700"
+                    fontFamily="ui-sans-serif, system-ui, sans-serif"
+                  >
+                    {row.shortLabel}
+                  </text>
+                  <text
                     x={padLeft - 6}
-                    y={y + 3}
+                    y={rowCenterY + 3.8}
                     textAnchor="end"
                     fill="#94A3B8"
-                    fontSize="9"
+                    fontSize="10.5"
                     fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace"
                   >
-                    {formatCompact(tickVal)}
+                    {row.shareOfAllPct.toFixed(0)}%
                   </text>
                 </g>
-              );
-            })}
 
-            {/* Stacked Columns */}
-            {columns.map((col, idx) => {
-              const centerX = padLeft + slotW * idx + slotW / 2;
-              let stackTopY = baselineY;
+                {/* Horizontal Segments */}
+                {segBoxes.map(({ seg, segX, segW }) => {
+                  if (seg.votes <= 0) return null;
+                  const isSameItemActive = activeSegmentKey === seg.key;
+                  const isExactHovered =
+                    hoveredCell?.rowKey === row.key &&
+                    hoveredCell?.segmentKey === seg.key;
+                  const isDimmed = activeSegmentKey !== null && !isSameItemActive;
 
-              const segmentBoxes: Array<{
-                seg: ChartSegment;
-                segY: number;
-                segH: number;
-              }> = [];
+                  return (
+                    <rect
+                      key={seg.key}
+                      x={segX}
+                      y={rowTopY}
+                      width={segW}
+                      height={barH}
+                      fill={seg.color}
+                      fillOpacity={isDimmed ? 0.25 : 0.94}
+                      stroke={
+                        isExactHovered
+                          ? '#FFFFFF'
+                          : isSameItemActive
+                          ? 'rgba(255,255,255,0.85)'
+                          : '#0D1117'
+                      }
+                      strokeWidth={isExactHovered ? 1.5 : isSameItemActive ? 1.1 : 0.7}
+                      rx={1}
+                      className="transition-opacity duration-150 cursor-pointer"
+                      onMouseEnter={() =>
+                        setHoveredCell({ rowKey: row.key, segmentKey: seg.key })
+                      }
+                      onMouseLeave={() => setHoveredCell(null)}
+                    >
+                      <title>
+                        {`${row.label} · ${seg.label}: ${formatNumber(seg.votes)} votes (${seg.pct.toFixed(1)}% of ${row.shortLabel})`}
+                      </title>
+                    </rect>
+                  );
+                })}
 
-              col.segments.forEach((seg) => {
+                {/* Right-End Total Vote Count */}
+                <text
+                  x={Math.min(svgW - 2, cursorX + 6)}
+                  y={rowCenterY + 3.8}
+                  textAnchor="start"
+                  fill="#CBD5E1"
+                  fontSize="10.5"
+                  fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace"
+                >
+                  {formatCompact(row.totalVotes)}
+                </text>
+              </g>
+            );
+          })}
+
+          {/* Top Layer: Percentage Badges Across ALL Horizontal Bars for Hovered/Active Item */}
+          {activeSegmentKey &&
+            rows.map((row, idx) => {
+              const rowTopY = padTop + idx * rowStep + (rowStep - barH) / 2;
+              const rowCenterY = rowTopY + barH / 2;
+              let cursorX = padLeft;
+              let targetSeg: ChartSegment | null = null;
+              let targetCenterX = padLeft;
+
+              row.segments.forEach((seg) => {
                 if (seg.votes <= 0) {
-                  segmentBoxes.push({
-                    seg,
-                    segY: stackTopY,
-                    segH: 0,
-                  });
-                  return;
-                }
-                const segH = Math.max((seg.votes / niceMax) * plotH, 1.2);
-                const segY = stackTopY - segH;
-                stackTopY = segY;
-                segmentBoxes.push({
-                  seg,
-                  segY,
-                  segH,
-                });
-              });
-
-              return (
-                <g key={col.key}>
-                  {segmentBoxes.map(({ seg, segY, segH }) => {
-                    if (seg.votes <= 0) return null;
-                    const isSameItemActive = activeSegmentKey === seg.key;
-                    const isExactHovered =
-                      hoveredCell?.columnKey === col.key &&
-                      hoveredCell?.segmentKey === seg.key;
-                    const isDimmed = activeSegmentKey !== null && !isSameItemActive;
-
-                    return (
-                      <rect
-                        key={seg.key}
-                        x={centerX - barW / 2}
-                        y={segY}
-                        width={barW}
-                        height={segH}
-                        fill={seg.color}
-                        fillOpacity={isDimmed ? 0.25 : 0.94}
-                        stroke={
-                          isExactHovered
-                            ? '#FFFFFF'
-                            : isSameItemActive
-                            ? 'rgba(255,255,255,0.85)'
-                            : '#0D1117'
-                        }
-                        strokeWidth={isExactHovered ? 1.6 : isSameItemActive ? 1.2 : 0.8}
-                        rx={1}
-                        className="transition-opacity duration-150 cursor-pointer"
-                        onMouseEnter={() =>
-                          setHoveredCell({ columnKey: col.key, segmentKey: seg.key })
-                        }
-                        onMouseLeave={() => setHoveredCell(null)}
-                      >
-                        <title>
-                          {`${col.label} · ${seg.label}: ${formatNumber(seg.votes)} votes (${seg.pct.toFixed(1)}% of ${col.shortLabel})`}
-                        </title>
-                      </rect>
-                    );
-                  })}
-
-                  {/* Total Votes Above Column */}
-                  <text
-                    x={centerX}
-                    y={Math.max(11, stackTopY - 4)}
-                    textAnchor="middle"
-                    fill="#CBD5E1"
-                    fontSize="8.5"
-                    fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace"
-                  >
-                    {formatCompact(col.totalVotes)}
-                  </text>
-
-                  {/* X-Axis Column Indicator + Label */}
-                  <g>
-                    <circle
-                      cx={centerX - Math.min(20, col.shortLabel.length * 3.1 + 6)}
-                      cy={baselineY + 13}
-                      r={3}
-                      fill={col.accentColor}
-                      stroke={col.hasLightBorder ? '#71717A' : 'rgba(255,255,255,0.25)'}
-                      strokeWidth={0.7}
-                    />
-                    <text
-                      x={centerX + 4}
-                      y={baselineY + 16}
-                      textAnchor="middle"
-                      fill="#F1F5F9"
-                      fontSize="9.5"
-                      fontWeight="700"
-                      fontFamily="ui-sans-serif, system-ui, sans-serif"
-                    >
-                      {col.shortLabel}
-                    </text>
-                    <text
-                      x={centerX}
-                      y={baselineY + 28}
-                      textAnchor="middle"
-                      fill="#94A3B8"
-                      fontSize="8.5"
-                      fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace"
-                    >
-                      {col.shareOfAllPct.toFixed(0)}%
-                    </text>
-                  </g>
-                </g>
-              );
-            })}
-
-            {/* Top Layer: Percentage Badges Across ALL Columns for the Hovered/Active Item */}
-            {activeSegmentKey &&
-              columns.map((col, idx) => {
-                const centerX = padLeft + slotW * idx + slotW / 2;
-                let stackTopY = baselineY;
-                let targetSeg: ChartSegment | null = null;
-                let targetAnchorY = baselineY;
-
-                col.segments.forEach((seg) => {
-                  if (seg.votes <= 0) {
-                    if (seg.key === activeSegmentKey) {
-                      targetSeg = seg;
-                      targetAnchorY = stackTopY;
-                    }
-                    return;
-                  }
-                  const segH = Math.max((seg.votes / niceMax) * plotH, 1.2);
-                  const segY = stackTopY - segH;
                   if (seg.key === activeSegmentKey) {
                     targetSeg = seg;
-                    targetAnchorY = segY + segH / 2;
+                    targetCenterX = cursorX;
                   }
-                  stackTopY = segY;
-                });
+                  return;
+                }
+                const rawW = is100Percent
+                  ? (seg.pct / 100) * plotW
+                  : (seg.votes / axisMax) * plotW;
+                const segW = is100Percent ? rawW : Math.max(rawW, 1.2);
+                const segX = cursorX;
+                if (seg.key === activeSegmentKey) {
+                  targetSeg = seg;
+                  targetCenterX = segX + segW / 2;
+                }
+                cursorX += segW;
+              });
 
-                if (!targetSeg) return null;
-                const matched: ChartSegment = targetSeg;
-                const compactMode = slotW < 40;
-                const pctLabel = compactMode
-                  ? `${matched.pct.toFixed(0)}%`
-                  : `${matched.pct.toFixed(1)}%`;
-                const badgeFontSize = compactMode ? 8 : 9;
-                const badgeW = Math.min(
-                  Math.max(24, slotW - 3),
-                  Math.max(28, pctLabel.length * (compactMode ? 4.8 : 5.5) + 7)
-                );
-                const badgeH = compactMode ? 13 : 15;
-                const clampedCenterY = Math.max(
-                  padTop + badgeH / 2,
-                  Math.min(baselineY - badgeH / 2, targetAnchorY)
-                );
-                const isZero = matched.votes <= 0;
+              if (!targetSeg) return null;
+              const matched: ChartSegment = targetSeg;
+              const pctLabel = `${matched.pct.toFixed(1)}%`;
+              const badgeW = Math.max(38, pctLabel.length * 6.4 + 10);
+              const badgeH = 17;
+              const clampedCenterX = Math.max(
+                padLeft + badgeW / 2 + 1,
+                Math.min(svgW - padRight - badgeW / 2 - 1, targetCenterX)
+              );
+              const isZero = matched.votes <= 0;
 
-                return (
-                  <g key={`pct-${col.key}`} className="pointer-events-none">
-                    <rect
-                      x={centerX - badgeW / 2}
-                      y={clampedCenterY - badgeH / 2}
-                      width={badgeW}
-                      height={badgeH}
-                      rx={3.5}
-                      fill={isZero ? 'rgba(13, 17, 23, 0.88)' : 'rgba(9, 13, 20, 0.94)'}
-                      stroke={isZero ? 'rgba(148, 163, 184, 0.45)' : matched.color}
-                      strokeWidth={1.1}
-                    />
-                    <text
-                      x={centerX}
-                      y={clampedCenterY + (compactMode ? 2.8 : 3.2)}
-                      textAnchor="middle"
-                      fill={isZero ? '#94A3B8' : '#FFFFFF'}
-                      fontSize={badgeFontSize}
-                      fontWeight="700"
-                      fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace"
+              return (
+                <g key={`pct-${row.key}`} className="pointer-events-none">
+                  <rect
+                    x={clampedCenterX - badgeW / 2}
+                    y={rowCenterY - badgeH / 2}
+                    width={badgeW}
+                    height={badgeH}
+                    rx={4}
+                    fill={isZero ? 'rgba(13, 17, 23, 0.88)' : 'rgba(9, 13, 20, 0.94)'}
+                    stroke={isZero ? 'rgba(148, 163, 184, 0.45)' : matched.color}
+                    strokeWidth={1.1}
+                  />
+                  <text
+                    x={clampedCenterX}
+                    y={rowCenterY + 3.6}
+                    textAnchor="middle"
+                    fill={isZero ? '#94A3B8' : '#FFFFFF'}
+                    fontSize="10.5"
+                    fontWeight="700"
+                    fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace"
+                  >
+                    {pctLabel}
+                  </text>
+                </g>
+              );
+            })}
+        </svg>
+      </div>
+
+      {/* Percentages & Numbers Breakdown Table */}
+      {showTable && (
+        <div className="overflow-x-auto rounded border border-white/10 bg-[#090D14]/85">
+          <table className="w-full border-collapse text-[11px] font-sans tabular-nums">
+            <thead>
+              <tr className="border-b border-white/10 bg-white/[0.04] text-slate-300">
+                <th className="sticky left-0 z-10 bg-[#0E131B] px-2.5 py-1.5 text-left font-semibold whitespace-nowrap">
+                  {stackBy === 'party' ? 'Party' : 'Vote Type'}
+                </th>
+                {legendItems.map((colItem) => (
+                  <th
+                    key={colItem.key}
+                    className="px-2 py-1.5 text-right font-semibold whitespace-nowrap"
+                  >
+                    <span className="inline-flex items-center justify-end gap-1.5">
+                      <span
+                        className="w-2 h-2 rounded-xs shrink-0"
+                        style={{
+                          backgroundColor: colItem.color,
+                          border: colItem.hasLightBorder ? '1px solid #71717A' : undefined,
+                        }}
+                      />
+                      <span>{colItem.label}</span>
+                    </span>
+                  </th>
+                ))}
+                <th className="px-2.5 py-1.5 text-right font-semibold text-white whitespace-nowrap border-l border-white/10">
+                  Total
+                </th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-white/5">
+              {rows.map((row) => (
+                <tr
+                  key={row.key}
+                  className="hover:bg-white/[0.04] transition-colors"
+                >
+                  <td
+                    className="sticky left-0 z-10 bg-[#090D14] px-2.5 py-1.5 font-semibold text-white whitespace-nowrap"
+                    title={row.label}
+                  >
+                    <span className="inline-flex items-center gap-1.5">
+                      <span
+                        className="w-2.5 h-2.5 rounded-xs shrink-0"
+                        style={{
+                          backgroundColor: row.accentColor,
+                          border: row.hasLightBorder ? '1px solid #71717A' : undefined,
+                        }}
+                      />
+                      <span>{row.shortLabel}</span>
+                    </span>
+                  </td>
+                  {legendItems.map((colItem) => {
+                    const seg = row.segments.find((s) => s.key === colItem.key);
+                    const votes = seg?.votes ?? 0;
+                    const pct = seg?.pct ?? 0;
+                    const isHighlighted = activeSegmentKey === colItem.key;
+                    return (
+                      <td
+                        key={colItem.key}
+                        onMouseEnter={() =>
+                          setHoveredCell({ rowKey: row.key, segmentKey: colItem.key })
+                        }
+                        onMouseLeave={() => setHoveredCell(null)}
+                        className={`px-2 py-1.5 text-right font-mono leading-tight whitespace-nowrap transition-colors ${
+                          isHighlighted ? 'bg-white/[0.06]' : ''
+                        }`}
+                      >
+                        <div className="font-semibold text-white">
+                          {pct.toFixed(1)}%
+                        </div>
+                        <div className="text-[10px] text-slate-400">
+                          {formatNumber(votes)}
+                        </div>
+                      </td>
+                    );
+                  })}
+                  <td className="px-2.5 py-1.5 text-right font-mono leading-tight whitespace-nowrap border-l border-white/10 bg-white/[0.02]">
+                    <div className="font-semibold text-slate-100">
+                      {row.shareOfAllPct.toFixed(1)}%
+                    </div>
+                    <div className="text-[10px] text-slate-400">
+                      {formatNumber(row.totalVotes)}
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+            <tfoot>
+              <tr className="border-t border-white/15 bg-white/[0.04] font-semibold">
+                <td className="sticky left-0 z-10 bg-[#0E131B] px-2.5 py-1.5 text-slate-200 whitespace-nowrap">
+                  Total
+                </td>
+                {legendItems.map((colItem) => {
+                  const colVotes = rows.reduce((sum, r) => {
+                    const seg = r.segments.find((s) => s.key === colItem.key);
+                    return sum + (seg?.votes ?? 0);
+                  }, 0);
+                  const colPct = totalAllVotes > 0 ? (colVotes / totalAllVotes) * 100 : 0;
+                  return (
+                    <td
+                      key={colItem.key}
+                      className="px-2 py-1.5 text-right font-mono leading-tight whitespace-nowrap"
                     >
-                      {pctLabel}
-                    </text>
-                  </g>
-                );
-              })}
-          </svg>
+                      <div className="text-slate-100">{colPct.toFixed(1)}%</div>
+                      <div className="text-[10px] text-slate-400">
+                        {formatNumber(colVotes)}
+                      </div>
+                    </td>
+                  );
+                })}
+                <td className="px-2.5 py-1.5 text-right font-mono leading-tight whitespace-nowrap border-l border-white/10">
+                  <div className="text-white">100.0%</div>
+                  <div className="text-[10px] text-slate-300">
+                    {formatNumber(totalAllVotes)}
+                  </div>
+                </td>
+              </tr>
+            </tfoot>
+          </table>
         </div>
-      </div>
-
-      {/* Bottom Drag-to-Resize Handle */}
-      <div
-        role="separator"
-        aria-orientation="horizontal"
-        aria-label="Resize vote type chart height"
-        title="Drag vertically to resize chart height · Double-click to reset"
-        onPointerDown={handleHeightPointerDown}
-        onDoubleClick={() => setChartHeight(DEFAULT_CHART_HEIGHT)}
-        className={`group h-3 rounded-b border-t border-white/10 flex items-center justify-center cursor-row-resize select-none touch-none transition-colors ${
-          isResizingHeight
-            ? 'bg-sky-500/20'
-            : 'bg-white/[0.03] hover:bg-sky-500/15'
-        }`}
-      >
-        <span
-          className={`w-10 h-1 rounded-full transition-colors ${
-            isResizingHeight
-              ? 'bg-sky-400'
-              : 'bg-white/20 group-hover:bg-sky-400/80'
-          }`}
-        />
-      </div>
+      )}
     </div>
   );
 };
