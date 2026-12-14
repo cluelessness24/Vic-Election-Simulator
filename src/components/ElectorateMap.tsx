@@ -6,12 +6,13 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Electorate, REGIONS, PARTIES, PartyCode } from '../data';
 import { animate, motion, useMotionValue, useMotionValueEvent } from 'motion/react';
-import { Maximize2, ZoomIn } from 'lucide-react';
+import { Maximize2, Minus, Plus, ZoomIn } from 'lucide-react';
 
 import { SectionHeaderActions } from './SectionHeaderActions';
 import { GuideTab } from './UserGuideModal';
+import { BaselineYear } from '../types/simulator';
 
-const PARTY_SPECTRUM: PartyCode[] = ['GRN', 'ALP', 'IND', 'LIB', 'NAT', 'ON'];
+const PARTY_SPECTRUM: PartyCode[] = ['VS', 'GRN', 'ALP', 'IND', 'LIB', 'NAT', 'ON'];
 
 function describePieSlice(
   cx: number,
@@ -48,6 +49,7 @@ type SimulatedSeat = Electorate & {
 
 interface ElectorateMapProps {
   electorates: SimulatedSeat[];
+  baselineYear?: BaselineYear;
   selectedId: string | null;
   onSelect: (id: string) => void;
   hoveredId: string | null;
@@ -61,6 +63,7 @@ interface ElectorateMapProps {
 
 export const ElectorateMap: React.FC<ElectorateMapProps> = ({
   electorates,
+  baselineYear = '2022',
   selectedId,
   onSelect,
   hoveredId,
@@ -73,6 +76,63 @@ export const ElectorateMap: React.FC<ElectorateMapProps> = ({
 }) => {
   const [seatFillMode, setSeatFillMode] = useState<'winner' | 'primary' | '2cp'>('winner');
   const [isZoomedOut, setIsZoomedOut] = useState(false);
+
+  const DEFAULT_CARTOGRAM_HEIGHT = 480;
+  const MIN_CARTOGRAM_HEIGHT = 280;
+  const MAX_CARTOGRAM_HEIGHT = 960;
+  const CARTOGRAM_HEIGHT_KEY = 'vic_sim_cartogram_height_v1';
+
+  const [cartogramHeight, setCartogramHeight] = useState<number>(() => {
+    try {
+      const saved = window.localStorage.getItem(CARTOGRAM_HEIGHT_KEY);
+      if (saved) {
+        const parsed = Number.parseInt(saved, 10);
+        if (!Number.isNaN(parsed)) {
+          return Math.max(MIN_CARTOGRAM_HEIGHT, Math.min(MAX_CARTOGRAM_HEIGHT, parsed));
+        }
+      }
+    } catch {
+      // Ignore storage failures
+    }
+    return DEFAULT_CARTOGRAM_HEIGHT;
+  });
+  const [isResizingHeight, setIsResizingHeight] = useState(false);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(CARTOGRAM_HEIGHT_KEY, String(cartogramHeight));
+    } catch {
+      // Ignore storage failures
+    }
+  }, [cartogramHeight]);
+
+  const handleHeightPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    const startY = e.clientY;
+    const startHeight = cartogramHeight;
+    setIsResizingHeight(true);
+
+    const onMove = (moveEvt: PointerEvent) => {
+      const next = Math.round(
+        Math.max(
+          MIN_CARTOGRAM_HEIGHT,
+          Math.min(MAX_CARTOGRAM_HEIGHT, startHeight + (moveEvt.clientY - startY))
+        )
+      );
+      setCartogramHeight(next);
+    };
+
+    const onUp = () => {
+      setIsResizingHeight(false);
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onUp);
+    };
+
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onUp);
+  };
 
   // Group electorates by region
   const electoratesByRegion = useMemo(() => {
@@ -233,7 +293,7 @@ export const ElectorateMap: React.FC<ElectorateMapProps> = ({
         </div>
         <div className="flex flex-col items-start md:items-end gap-2">
           <div className="flex flex-wrap gap-1 text-[10px] font-sans font-medium">
-            {(Object.keys(PARTIES) as PartyCode[]).map((pCode) => {
+            {PARTY_SPECTRUM.map((pCode) => {
               const party = PARTIES[pCode];
               const isSelected = paintBrushParty === pCode;
               return (
@@ -249,14 +309,53 @@ export const ElectorateMap: React.FC<ElectorateMapProps> = ({
                 >
                   <span
                     className="w-2.5 h-2.5 rounded-sm inline-block"
-                    style={{ backgroundColor: party.color }}
+                    style={{
+                      backgroundColor: party.color,
+                      border: pCode === 'VS' ? '1px solid #71717A' : undefined,
+                    }}
                   />
-                  <span>{party.name === 'Independent' ? 'Ind / Other' : party.name}</span>
+                  <span>{party.name}</span>
                 </button>
               );
             })}
           </div>
-          <div className="flex items-center gap-2 text-[10px] font-sans">
+          <div className="flex flex-wrap items-center justify-end gap-2 text-[10px] font-sans">
+            <span className="text-slate-400 font-medium">Height:</span>
+            <div className="inline-flex items-center rounded border border-white/10 bg-white/5 p-0.5">
+              <button
+                type="button"
+                onClick={() =>
+                  setCartogramHeight((h) => Math.max(MIN_CARTOGRAM_HEIGHT, h - 40))
+                }
+                disabled={cartogramHeight <= MIN_CARTOGRAM_HEIGHT}
+                title="Decrease cartogram height"
+                aria-label="Decrease cartogram height"
+                className="px-1.5 py-0.5 rounded-sm text-slate-300 hover:text-white hover:bg-white/10 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors"
+              >
+                <Minus size={11} />
+              </button>
+              <button
+                type="button"
+                onClick={() => setCartogramHeight(DEFAULT_CARTOGRAM_HEIGHT)}
+                title="Reset cartogram height to default"
+                className="px-1.5 py-0.5 font-mono tabular-nums text-[10px] text-slate-300 hover:text-amber-300 cursor-pointer transition-colors"
+              >
+                {cartogramHeight}px
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  setCartogramHeight((h) => Math.min(MAX_CARTOGRAM_HEIGHT, h + 40))
+                }
+                disabled={cartogramHeight >= MAX_CARTOGRAM_HEIGHT}
+                title="Increase cartogram height"
+                aria-label="Increase cartogram height"
+                className="px-1.5 py-0.5 rounded-sm text-slate-300 hover:text-white hover:bg-white/10 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors"
+              >
+                <Plus size={11} />
+              </button>
+            </div>
+
             <span className="text-slate-400 font-medium">Seat Fill:</span>
             <div className="inline-flex rounded border border-white/10 bg-white/5 p-0.5">
               <button
@@ -298,27 +397,31 @@ export const ElectorateMap: React.FC<ElectorateMapProps> = ({
         </div>
       </div>
 
-      {/* Interactive SVG Cartogram canvas */}
-      <div className="relative flex-1 bg-[#0D1117] rounded-lg border border-white/10 overflow-auto flex items-center min-h-[460px] p-2">
-        {activeFocusRegionId && (
-          <div className="absolute top-3 right-3 z-10 flex items-center gap-1.5">
-            <button
-              type="button"
-              onClick={() => setIsZoomedOut((prev) => !prev)}
-              className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#161B22]/90 hover:bg-[#1F2937] text-slate-200 border border-white/15 shadow-lg text-[11px] font-sans font-semibold backdrop-blur-sm transition-colors cursor-pointer"
-              title={isZoomedOut ? `Zoom back into ${REGIONS[activeFocusRegionId]?.name}` : 'Zoom out to full Victoria map'}
-            >
-              {isZoomedOut ? <ZoomIn size={13} className="text-amber-400" /> : <Maximize2 size={13} className="text-amber-400" />}
-              <span>{isZoomedOut ? 'Zoom to Region' : 'Full Map'}</span>
-            </button>
-          </div>
-        )}
-
-        <svg
-          viewBox="0 0 800 520"
-          className="w-full min-w-[700px] h-auto drop-shadow-sm max-h-[500px] mx-auto overflow-hidden"
+      {/* Interactive SVG Cartogram canvas + Bottom Drag-to-Resize Handle */}
+      <div className="flex flex-col">
+        <div
+          className="relative bg-[#0D1117] rounded-t-lg border border-white/10 overflow-auto flex items-center justify-center p-2"
+          style={{ height: `${cartogramHeight}px` }}
         >
-          <g ref={zoomGroupRef} transform="translate(0, 0) scale(1)">
+          {activeFocusRegionId && (
+            <div className="absolute top-3 right-3 z-10 flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => setIsZoomedOut((prev) => !prev)}
+                className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-[#161B22]/90 hover:bg-[#1F2937] text-slate-200 border border-white/15 shadow-lg text-[11px] font-sans font-semibold backdrop-blur-sm transition-colors cursor-pointer"
+                title={isZoomedOut ? `Zoom back into ${REGIONS[activeFocusRegionId]?.name}` : 'Zoom out to full Victoria map'}
+              >
+                {isZoomedOut ? <ZoomIn size={13} className="text-amber-400" /> : <Maximize2 size={13} className="text-amber-400" />}
+                <span>{isZoomedOut ? 'Zoom to Region' : 'Full Map'}</span>
+              </button>
+            </div>
+          )}
+
+          <svg
+            viewBox="0 0 800 520"
+            className="w-full h-full min-w-[560px] drop-shadow-sm mx-auto overflow-hidden"
+          >
+            <g ref={zoomGroupRef} transform="translate(0, 0) scale(1)">
           {/* 1. Abstract Victoria State Background Outline */}
           <path
             d={victoriaOutlinePath}
@@ -340,12 +443,157 @@ export const ElectorateMap: React.FC<ElectorateMapProps> = ({
             const isRegionSelected = selectedRegionId === regId;
             const isRegionFocused = activeFocusRegionId === regId;
 
+            // Compute voter-weighted regional primary vote share for background radial pie chart
+            const regionPrimaryTotals: Record<PartyCode, number> = {
+              VS: 0,
+              GRN: 0,
+              ALP: 0,
+              IND: 0,
+              LIB: 0,
+              NAT: 0,
+              ON: 0,
+            };
+            let regionTotalWeight = 0;
+            seats.forEach((s) => {
+              if (!s.primaryShares) return;
+              const weight = s.voters > 0 ? s.voters : 1;
+              regionTotalWeight += weight;
+              PARTY_SPECTRUM.forEach((pCode) => {
+                regionPrimaryTotals[pCode] += (s.primaryShares?.[pCode] || 0) * weight;
+              });
+            });
+
+            const regionPrimaryShares: Record<PartyCode, number> = {
+              VS: 0,
+              GRN: 0,
+              ALP: 0,
+              IND: 0,
+              LIB: 0,
+              NAT: 0,
+              ON: 0,
+            };
+            if (regionTotalWeight > 0) {
+              PARTY_SPECTRUM.forEach((pCode) => {
+                regionPrimaryShares[pCode] = regionPrimaryTotals[pCode] / regionTotalWeight;
+              });
+            }
+
+            const regionTotalShare = PARTY_SPECTRUM.reduce(
+              (sum, pCode) => sum + regionPrimaryShares[pCode],
+              0
+            );
+            const sortedRegionParties =
+              regionTotalShare > 0
+                ? [...PARTY_SPECTRUM]
+                    .filter((pCode) => regionPrimaryShares[pCode] > 0)
+                    .sort((a, b) => regionPrimaryShares[b] - regionPrimaryShares[a])
+                : [];
+
+            const regionPieCenterX = reg.mapX + panelWidth / 2;
+            const regionPieCenterY = reg.mapY + panelHeight / 2;
+            const regionPieRadius = Math.hypot(panelWidth / 2, panelHeight / 2) + 2;
+
+            const regionPieSlices: {
+              key: string;
+              party: PartyCode;
+              d: string;
+              isFull: boolean;
+            }[] = [];
+            if (seatFillMode === 'primary' && regionTotalShare > 0) {
+              let currentAngle = -Math.PI / 2;
+              sortedRegionParties.forEach((pCode) => {
+                const ratio = regionPrimaryShares[pCode] / regionTotalShare;
+                const sliceAngle = ratio * Math.PI * 2;
+                const nextAngle = currentAngle + sliceAngle;
+                regionPieSlices.push({
+                  key: pCode,
+                  party: pCode,
+                  d: describePieSlice(
+                    regionPieCenterX,
+                    regionPieCenterY,
+                    regionPieRadius,
+                    currentAngle,
+                    nextAngle
+                  ),
+                  isFull: ratio >= 0.999,
+                });
+                currentAngle = nextAngle;
+              });
+            }
+
+            const hasRegionRadialBg = seatFillMode === 'primary' && regionPieSlices.length > 0;
+            const regionPrimaryTooltip =
+              sortedRegionParties.length > 0
+                ? `${reg.name} — Regional Primary: ${sortedRegionParties
+                    .map(
+                      (p) =>
+                        `${p === 'IND' ? 'OTH' : p} ${regionPrimaryShares[p].toFixed(1)}%`
+                    )
+                    .join(' · ')}`
+                : `${reg.name} (${seats.length} seats)`;
+
             return (
               <g
                 key={regId}
                 className="group/region transition-opacity duration-200"
                 opacity={activeFocusRegionId && !isZoomedOut && !isRegionFocused ? 0.72 : 1}
               >
+                {/* Regional Primary Share radial pie background when Primary Share mode is active */}
+                {hasRegionRadialBg && (
+                  <>
+                    <defs>
+                      <clipPath id={`region-bg-clip-${regId}`}>
+                        <rect
+                          x={reg.mapX}
+                          y={reg.mapY}
+                          width={panelWidth}
+                          height={panelHeight}
+                          rx="10"
+                        />
+                      </clipPath>
+                    </defs>
+                    <g clipPath={`url(#region-bg-clip-${regId})`} className="pointer-events-none">
+                      <rect
+                        x={reg.mapX}
+                        y={reg.mapY}
+                        width={panelWidth}
+                        height={panelHeight}
+                        fill="#161B22"
+                      />
+                      <g opacity={isRegionSelected ? 0.65 : 0.55}>
+                        {regionPieSlices.map((slice) =>
+                          slice.isFull ? (
+                            <circle
+                              key={slice.key}
+                              cx={regionPieCenterX}
+                              cy={regionPieCenterY}
+                              r={regionPieRadius}
+                              fill={PARTIES[slice.party].color}
+                            />
+                          ) : (
+                            <path
+                              key={slice.key}
+                              d={slice.d}
+                              fill={PARTIES[slice.party].color}
+                              stroke="rgba(10, 12, 16, 0.75)"
+                              strokeWidth="1.1"
+                            />
+                          )
+                        )}
+                      </g>
+                      {isRegionSelected && (
+                        <rect
+                          x={reg.mapX}
+                          y={reg.mapY}
+                          width={panelWidth}
+                          height={panelHeight}
+                          fill="rgba(245, 158, 11, 0.08)"
+                        />
+                      )}
+                    </g>
+                  </>
+                )}
+
                 {/* Region boundary panel card */}
                 <rect
                   x={reg.mapX}
@@ -353,12 +601,20 @@ export const ElectorateMap: React.FC<ElectorateMapProps> = ({
                   width={panelWidth}
                   height={panelHeight}
                   rx="10"
-                  fill={isRegionSelected ? "rgba(245, 158, 11, 0.08)" : "#161B22"}
+                  fill={
+                    hasRegionRadialBg
+                      ? 'transparent'
+                      : isRegionSelected
+                      ? 'rgba(245, 158, 11, 0.08)'
+                      : '#161B22'
+                  }
                   stroke={isRegionSelected || isRegionFocused ? "#F59E0B" : "rgba(255, 255, 255, 0.15)"}
                   strokeWidth={isRegionSelected ? "2.5" : isRegionFocused ? "2" : "1.5"}
                   className="transition-all duration-200 cursor-pointer group-hover/region:stroke-white/40"
                   onClick={() => handleRegionClick(regId)}
-                />
+                >
+                  <title>{regionPrimaryTooltip}</title>
+                </rect>
 
                 {/* Sub-label for region inside panel */}
                 <text
@@ -367,6 +623,10 @@ export const ElectorateMap: React.FC<ElectorateMapProps> = ({
                   fill={isRegionSelected || isRegionFocused ? "#F59E0B" : "#E0E0E0"}
                   fontSize="10"
                   fontWeight="bold"
+                  stroke={hasRegionRadialBg ? "rgba(10, 12, 16, 0.88)" : undefined}
+                  strokeWidth={hasRegionRadialBg ? 2.6 : undefined}
+                  strokeLinejoin={hasRegionRadialBg ? "round" : undefined}
+                  paintOrder={hasRegionRadialBg ? "stroke" : undefined}
                   className="font-sans tracking-wide cursor-pointer select-none"
                   onClick={() => handleRegionClick(regId)}
                 >
@@ -380,14 +640,20 @@ export const ElectorateMap: React.FC<ElectorateMapProps> = ({
                   width="18"
                   height="12"
                   rx="3"
-                  fill={isRegionSelected || isRegionFocused ? "rgba(245, 158, 11, 0.2)" : "rgba(255, 255, 255, 0.05)"}
+                  fill={
+                    isRegionSelected || isRegionFocused
+                      ? "rgba(245, 158, 11, 0.28)"
+                      : hasRegionRadialBg
+                      ? "rgba(10, 12, 16, 0.65)"
+                      : "rgba(255, 255, 255, 0.05)"
+                  }
                   className="cursor-pointer"
                   onClick={() => handleRegionClick(regId)}
                 />
                 <text
                   x={reg.mapX + panelWidth - 19}
                   y={reg.mapY + 17}
-                  fill={isRegionSelected || isRegionFocused ? "#F59E0B" : "#A0A0A0"}
+                  fill={isRegionSelected || isRegionFocused ? "#F59E0B" : hasRegionRadialBg ? "#E2E8F0" : "#A0A0A0"}
                   fontSize="8"
                   fontWeight="bold"
                   textAnchor="middle"
@@ -472,13 +738,13 @@ export const ElectorateMap: React.FC<ElectorateMapProps> = ({
                   const primaryTooltipSummary =
                     sortedShareParties.length > 0 && shares
                       ? sortedShareParties
-                          .map((p) => `${p} ${shares[p].toFixed(1)}%`)
+                          .map((p) => `${p === 'IND' ? 'OTH' : p} ${shares[p].toFixed(1)}%`)
                           .join(' · ')
                       : `Incumbent: ${incumbentName}`;
 
                   const twoCpTooltipSummary =
                     twoCpItems.length > 0
-                      ? twoCpItems.map((item) => `${item.party} ${item.pct.toFixed(1)}%`).join(' vs ')
+                      ? twoCpItems.map((item) => `${item.party === 'IND' ? 'OTH' : item.party} ${item.pct.toFixed(1)}%`).join(' vs ')
                       : `Incumbent: ${incumbentName}`;
 
                   const liveTooltipSuffix = seat.liveSummary ? ` | ${seat.liveSummary}` : '';
@@ -613,7 +879,15 @@ export const ElectorateMap: React.FC<ElectorateMapProps> = ({
                           height={seatSize}
                           rx="5"
                           fill="none"
-                          stroke={isSelected ? '#ffffff' : isHovered ? 'rgba(255,255,255,0.85)' : 'rgba(255,255,255,0.18)'}
+                          stroke={
+                            isSelected
+                              ? '#ffffff'
+                              : isHovered
+                              ? 'rgba(255,255,255,0.85)'
+                              : seat.currentParty === 'VS'
+                              ? 'rgba(255,255,255,0.34)'
+                              : 'rgba(255,255,255,0.18)'
+                          }
                           strokeWidth={isSelected ? 2 : 1}
                         />
 
@@ -670,7 +944,7 @@ export const ElectorateMap: React.FC<ElectorateMapProps> = ({
             <rect
               x="-8"
               y="-14"
-              width={seatFillMode === '2cp' ? 430 : seatFillMode === 'primary' ? 406 : 316}
+              width={seatFillMode === '2cp' ? 430 : seatFillMode === 'primary' ? 446 : 316}
               height="22"
               rx="6"
               fill="rgba(13, 17, 23, 0.88)"
@@ -721,13 +995,35 @@ export const ElectorateMap: React.FC<ElectorateMapProps> = ({
             <rect x="0" y="-9" width="14" height="12" rx="2.5" fill="none" stroke="rgba(255,255,255,0.25)" strokeWidth="0.8" />
             <text x="20" y="0.5" fill="#94A3B8" fontSize="9.5" className="font-sans">
               {seatFillMode === 'primary'
-                ? 'Square = Primary vote share (radial) · Bottom bar = Incumbent (left) / Projected (right)'
+                ? 'Square & Region = Primary vote share (radial) · Bottom bar = Incumbent / Projected'
                 : seatFillMode === '2cp'
                 ? 'Square = Two-candidate preferred (radial) · Bottom bar = Incumbent (left) / Projected (right)'
-                : 'Square = Projected winner · Thick bottom bar = 2022 incumbent party'}
+                : `Square = Projected winner · Thick bottom bar = ${baselineYear} incumbent party`}
             </text>
           </g>
         </svg>
+        </div>
+        <div
+          role="separator"
+          aria-orientation="horizontal"
+          aria-label="Resize cartogram map height"
+          title="Drag vertically to resize cartogram height · Double-click to reset"
+          onPointerDown={handleHeightPointerDown}
+          onDoubleClick={() => setCartogramHeight(DEFAULT_CARTOGRAM_HEIGHT)}
+          className={`group h-3 rounded-b-lg border-x border-b border-white/10 flex items-center justify-center cursor-row-resize select-none touch-none transition-colors ${
+            isResizingHeight
+              ? 'bg-amber-500/20'
+              : 'bg-white/[0.03] hover:bg-amber-500/15'
+          }`}
+        >
+          <span
+            className={`w-10 h-1 rounded-full transition-colors ${
+              isResizingHeight
+                ? 'bg-amber-400'
+                : 'bg-white/20 group-hover:bg-amber-400/80'
+            }`}
+          />
+        </div>
       </div>
     </div>
   );

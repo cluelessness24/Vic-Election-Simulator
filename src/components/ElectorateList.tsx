@@ -26,12 +26,13 @@ interface ElectorateListProps {
 
 type ButtonColorMode = 'winner' | 'primary_lead' | 'primary';
 type ColumnMode = 'baseline' | 'primary_lead' | 'winner';
-type ColumnKey = 'greens' | 'labor' | 'other' | 'coalition' | 'one_nation';
+type ColumnKey = 'vic_socialists' | 'greens' | 'labor' | 'other' | 'coalition' | 'one_nation';
 
-const PARTY_ORDER: PartyCode[] = ['ALP', 'LIB', 'NAT', 'GRN', 'ON', 'IND'];
+const PARTY_ORDER: PartyCode[] = ['VS', 'GRN', 'ALP', 'IND', 'LIB', 'NAT', 'ON'];
 
 function getPartyColumn(party: PartyCode): ColumnKey {
   if (party === 'GRN') return 'greens';
+  if (party === 'VS') return 'vic_socialists';
   if (party === 'ALP') return 'labor';
   if (party === 'LIB' || party === 'NAT') return 'coalition';
   if (party === 'ON') return 'one_nation';
@@ -109,6 +110,7 @@ export const ElectorateList: React.FC<ElectorateListProps> = ({
     });
 
     const grouped: Record<ColumnKey, DirectorySeat[]> = {
+      vic_socialists: [],
       greens: [],
       labor: [],
       other: [],
@@ -129,6 +131,7 @@ export const ElectorateList: React.FC<ElectorateListProps> = ({
     const byBaselineMarginAsc = (a: DirectorySeat, b: DirectorySeat) =>
       a.originalMargin - b.originalMargin || a.name.localeCompare(b.name);
 
+    grouped.vic_socialists.sort(byBaselineMarginAsc);
     grouped.greens.sort(byBaselineMarginAsc);
     grouped.labor.sort(byBaselineMarginAsc);
     grouped.other.sort(byBaselineMarginAsc);
@@ -148,6 +151,12 @@ export const ElectorateList: React.FC<ElectorateListProps> = ({
     seats: DirectorySeat[];
   }[] = [
     {
+      key: 'vic_socialists',
+      label: 'Vic Socialists',
+      accentColor: '#71717A',
+      seats: columns.vic_socialists,
+    },
+    {
       key: 'greens',
       label: 'Greens',
       accentColor: PARTIES.GRN.color,
@@ -161,13 +170,13 @@ export const ElectorateList: React.FC<ElectorateListProps> = ({
     },
     {
       key: 'other',
-      label: 'Other',
+      label: 'OTH',
       accentColor: PARTIES.IND.color,
       seats: columns.other,
     },
     {
       key: 'coalition',
-      label: 'Coalition',
+      label: 'LNP',
       accentColor: PARTIES.LIB.color,
       seats: columns.coalition,
     },
@@ -204,7 +213,7 @@ export const ElectorateList: React.FC<ElectorateListProps> = ({
             )}
           </div>
           <p className="text-xs text-slate-400 font-sans">
-            Greens, Labor, Other, Coalition, and One Nation columns grouped by{' '}
+            Vic Socialists, Greens, Labor, OTH, LNP, and One Nation columns grouped by{' '}
             {columnMode === 'baseline'
               ? 'baseline party'
               : columnMode === 'primary_lead'
@@ -357,7 +366,7 @@ export const ElectorateList: React.FC<ElectorateListProps> = ({
         </div>
       </div>
 
-      {/* 5-COLUMN DISTRICT PENDULUM */}
+      {/* 6-COLUMN DISTRICT PENDULUM */}
       {filteredCount === 0 ? (
         <div className="flex flex-col items-center justify-center gap-2 py-12 border border-white/10 rounded bg-[#0D1117]/60 text-slate-400">
           <span className="text-xs font-sans">No matching electorates found.</span>
@@ -371,9 +380,9 @@ export const ElectorateList: React.FC<ElectorateListProps> = ({
         </div>
       ) : (
         <div className="border border-white/10 rounded bg-[#0D1117]/60 overflow-x-auto shadow-inner">
-          <div className="min-w-[560px] flex flex-col">
+          <div className="min-w-[660px] flex flex-col">
             {/* Dedicated List Header Row pinned completely above the scrollable buttons */}
-            <div className="grid grid-cols-5 gap-2 px-3 py-2.5 bg-[#12171F] border-b border-white/10 overflow-y-hidden [scrollbar-gutter:stable]">
+            <div className="grid grid-cols-6 gap-2 px-3 py-2.5 bg-[#12171F] border-b border-white/10 overflow-y-hidden [scrollbar-gutter:stable]">
               {columnDefs.map((col) => {
                 const deltaCount =
                   columnMode === 'baseline'
@@ -415,7 +424,7 @@ export const ElectorateList: React.FC<ElectorateListProps> = ({
 
             {/* Vertically Scrollable District Buttons Area */}
             <div className="max-h-[500px] overflow-y-auto [scrollbar-gutter:stable] px-3 py-2.5">
-              <div className="grid grid-cols-5 gap-2 items-start">
+              <div className="grid grid-cols-6 gap-2 items-start">
                 {columnDefs.map((col) => (
                   <div key={col.key} className="flex flex-col min-w-0">
                     {col.seats.length === 0 ? (
@@ -452,16 +461,18 @@ export const ElectorateList: React.FC<ElectorateListProps> = ({
                           if (primarySlices.length > 0) {
                             tooltipLines.push(
                               `Primary: ${primarySlices
-                                .map((s) => `${s.party} ${s.pct.toFixed(1)}%`)
+                                .map((s) => `${s.party === 'IND' ? 'OTH' : s.party} ${s.pct.toFixed(1)}%`)
                                 .join(' · ')}`
                             );
                           }
 
+                          const currentDisplayCode = elec.currentParty === 'IND' ? 'OTH' : elec.currentParty;
+                          const primaryLeadDisplayCode = primaryLeadInfo.party === 'IND' ? 'OTH' : primaryLeadInfo.party;
                           const rightLabel =
                             colorMode === 'winner' && hasFlipped
-                              ? `${elec.currentParty} · ${elec.originalMargin.toFixed(1)}%`
+                              ? `${currentDisplayCode} · ${elec.originalMargin.toFixed(1)}%`
                               : colorMode === 'primary_lead' && hasPrimaryLeadDiff
-                              ? `${primaryLeadInfo.party} · ${elec.originalMargin.toFixed(1)}%`
+                              ? `${primaryLeadDisplayCode} · ${elec.originalMargin.toFixed(1)}%`
                               : `${elec.originalMargin.toFixed(1)}%`;
 
                           return (
@@ -541,7 +552,10 @@ export const ElectorateList: React.FC<ElectorateListProps> = ({
             <span key={code} className="inline-flex items-center gap-1.5 whitespace-nowrap">
               <span
                 className="w-2.5 h-2.5 rounded-sm inline-block shrink-0"
-                style={{ backgroundColor: PARTIES[code].color }}
+                style={{
+                  backgroundColor: PARTIES[code].color,
+                  border: code === 'VS' ? '1px solid #71717A' : undefined,
+                }}
               />
               <span>{PARTIES[code].name}</span>
             </span>

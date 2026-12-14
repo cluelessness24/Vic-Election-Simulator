@@ -9,9 +9,12 @@ import { motion, AnimatePresence } from 'motion/react';
 import { RefreshCw, CheckCircle2, ChevronDown, ChevronUp } from 'lucide-react';
 import { SectionHeaderActions } from './SectionHeaderActions';
 import { GuideTab } from './UserGuideModal';
+import { BaselineYear } from '../types/simulator';
+import { getBaselineElectorates } from '../utils/preferenceEngine';
 
 interface ParliamentHemicycleProps {
   electorates: (Electorate & { currentParty: PartyCode; margin: number })[];
+  baselineYear?: BaselineYear;
   selectedId: string | null;
   onSelect: (id: string) => void;
   hoveredId: string | null;
@@ -30,6 +33,7 @@ interface DotCoordinate {
 
 export const ParliamentHemicycle: React.FC<ParliamentHemicycleProps> = ({
   electorates,
+  baselineYear = '2022' as BaselineYear,
   selectedId,
   onSelect,
   hoveredId,
@@ -83,14 +87,15 @@ export const ParliamentHemicycle: React.FC<ParliamentHemicycleProps> = ({
   }, [cx, cy]);
 
   // 2. Sort the electorates by political spectrum (Left to Right)
-  // Greens -> Labor -> Independent -> Liberal -> National -> One Nation
+  // Vic Socialists -> Greens -> Labor -> OTH -> Liberal -> National -> One Nation
   const partySpectrumWeight: Record<PartyCode, number> = {
-    GRN: 1,
-    ALP: 2,
-    IND: 3,
-    LIB: 4,
-    NAT: 5,
-    ON: 6,
+    VS: 1,
+    GRN: 2,
+    ALP: 3,
+    IND: 4,
+    LIB: 5,
+    NAT: 6,
+    ON: 7,
   };
 
   const sortedElectoratesWithCoords = useMemo(() => {
@@ -121,6 +126,7 @@ export const ParliamentHemicycle: React.FC<ParliamentHemicycleProps> = ({
       LIB: 0,
       NAT: 0,
       GRN: 0,
+      VS: 0,
       ON: 0,
       IND: 0,
     };
@@ -133,22 +139,23 @@ export const ParliamentHemicycle: React.FC<ParliamentHemicycleProps> = ({
   // Determine government status
   const govStatus = useMemo(() => {
     const alpSeats = partyCounts.ALP;
-    const coalitionSeats = partyCounts.LIB + partyCounts.NAT;
+    const lnpSeats = partyCounts.LIB + partyCounts.NAT;
     const grnSeats = partyCounts.GRN;
+    const vsSeats = partyCounts.VS;
     const indSeats = partyCounts.IND;
     const onSeats = partyCounts.ON;
 
     if (alpSeats >= 45) {
       return {
         text: `Labor Majority Government (${alpSeats} seats)`,
-        sub: `Premier Jacinta Allan holds a stable majority (45+ seats required).`,
+        sub: `Labor holds a stable majority (45+ seats required).`,
         colorClass: 'text-[#E61E2B]',
         bgClass: 'bg-[#E61E2B]/10 border-[#E61E2B]/30',
       };
-    } else if (coalitionSeats >= 45) {
+    } else if (lnpSeats >= 45) {
       return {
-        text: `Coalition Majority Government (${coalitionSeats} seats)`,
-        sub: `Opposition Leader John Pesutto commands a stable Liberal-National majority.`,
+        text: `LNP Majority Government (${lnpSeats} seats)`,
+        sub: `The Liberal-National LNP commands a stable majority (45+ seats required).`,
         colorClass: 'text-[#60A5FA]',
         bgClass: 'bg-[#0047AB]/15 border-[#0047AB]/30',
       };
@@ -161,27 +168,28 @@ export const ParliamentHemicycle: React.FC<ParliamentHemicycleProps> = ({
       };
     } else {
       // Hung Parliament (Minority Government formatted by most seats)
-      const maxSeats = Math.max(alpSeats, coalitionSeats, onSeats);
+      const maxSeats = Math.max(alpSeats, lnpSeats, onSeats);
       const shortCount = 45 - maxSeats;
+      const vsNote = vsSeats > 0 ? `, Vic Socialists (${vsSeats})` : '';
 
-      if (maxSeats === coalitionSeats) {
+      if (maxSeats === lnpSeats) {
         return {
-          text: `Coalition Minority (+${shortCount} seats required)`,
-          sub: `The Coalition is ${shortCount} seats short of a majority. Balance of Power: Greens (${grnSeats}), Independents (${indSeats}), One Nation (${onSeats}).`,
+          text: `LNP Minority (+${shortCount} seats required)`,
+          sub: `LNP is ${shortCount} seats short of a majority. Balance of Power: Greens (${grnSeats})${vsNote}, OTH (${indSeats}), One Nation (${onSeats}).`,
           colorClass: 'text-[#60A5FA]',
           bgClass: 'bg-slate-500/10 border-slate-500/20',
         };
       } else if (maxSeats === alpSeats) {
         return {
           text: `Labor Minority (+${shortCount} seats required)`,
-          sub: `Labor is ${shortCount} seats short of a majority. Balance of Power: Greens (${grnSeats}), Independents (${indSeats}), One Nation (${onSeats}).`,
+          sub: `Labor is ${shortCount} seats short of a majority. Balance of Power: Greens (${grnSeats})${vsNote}, OTH (${indSeats}), One Nation (${onSeats}).`,
           colorClass: 'text-[#E61E2B]',
           bgClass: 'bg-slate-500/10 border-slate-500/20',
         };
       } else {
         return {
           text: `One Nation Minority (+${shortCount} seats required)`,
-          sub: `One Nation is ${shortCount} seats short of a majority. Balance of Power: Greens (${grnSeats}), Independents (${indSeats}).`,
+          sub: `One Nation is ${shortCount} seats short of a majority. Balance of Power: Greens (${grnSeats})${vsNote}, OTH (${indSeats}).`,
           colorClass: 'text-[#FF6600]',
           bgClass: 'bg-slate-500/10 border-slate-500/20',
         };
@@ -300,8 +308,18 @@ export const ParliamentHemicycle: React.FC<ParliamentHemicycleProps> = ({
                       cy={elec.coord.y}
                       r={isSelected ? 7 : isHovered ? 7 : 5}
                       fill={partyInfo.color}
-                      stroke={isSelected ? '#ffffff' : isHovered ? 'rgba(255,255,255,0.7)' : 'none'}
-                      strokeWidth={isSelected ? 2 : isHovered ? 1.5 : 0}
+                      stroke={
+                        isSelected
+                          ? '#ffffff'
+                          : isHovered
+                          ? 'rgba(255,255,255,0.7)'
+                          : elec.currentParty === 'VS'
+                          ? '#71717A'
+                          : 'none'
+                      }
+                      strokeWidth={
+                        isSelected ? 2 : isHovered ? 1.5 : elec.currentParty === 'VS' ? 0.9 : 0
+                      }
                       className="cursor-pointer transition-all duration-150"
                       onMouseEnter={() => onHover(elec.id)}
                       onMouseLeave={() => onHover(null)}
@@ -328,7 +346,13 @@ export const ParliamentHemicycle: React.FC<ParliamentHemicycleProps> = ({
                   <div className="flex items-center gap-1.5 mt-0.5">
                     <span
                       className="w-2.5 h-2.5 rounded-full inline-block"
-                      style={{ backgroundColor: PARTIES[activeHoveredElectorate.currentParty].color }}
+                      style={{
+                        backgroundColor: PARTIES[activeHoveredElectorate.currentParty].color,
+                        border:
+                          activeHoveredElectorate.currentParty === 'VS'
+                            ? '1px solid #71717A'
+                            : undefined,
+                      }}
                     />
                     <span className="text-[10px] uppercase tracking-wider font-semibold opacity-95">
                       {PARTIES[activeHoveredElectorate.currentParty].name} ({activeHoveredElectorate.margin.toFixed(1)}%)
@@ -354,35 +378,41 @@ export const ParliamentHemicycle: React.FC<ParliamentHemicycleProps> = ({
             </div>
 
             {/* Prominent Multi-Way Representation */}
-            <div className="grid grid-cols-5 gap-1.5 @[560px]:grid-cols-1 @[560px]:gap-0 @[560px]:divide-y @[560px]:divide-white/5 bg-black/40 p-3 @[560px]:p-0 rounded border border-white/5 text-center @[560px]:text-left font-sans items-stretch">
-              <div className="flex flex-col items-center justify-between @[560px]:flex-row @[560px]:px-3 @[560px]:py-2">
-                <span className="text-[9px] @[560px]:text-[10px] uppercase tracking-wider text-slate-400 font-bold leading-tight">Labor</span>
-                <span style={{ color: '#E61E2B' }} className="text-xl @[560px]:text-lg font-black mt-1.5 @[560px]:mt-0 tabular-nums">
-                  {partyCounts.ALP}
+            <div className="grid grid-cols-3 sm:grid-cols-6 gap-1.5 @[560px]:grid-cols-1 @[560px]:gap-0 @[560px]:divide-y @[560px]:divide-white/5 bg-black/40 p-3 @[560px]:p-0 rounded border border-white/5 text-center @[560px]:text-left font-sans items-stretch">
+              <div className="flex flex-col items-center justify-between @[560px]:flex-row @[560px]:px-3 @[560px]:py-1.5">
+                <span className="text-[9px] @[560px]:text-[10px] uppercase tracking-wider text-slate-400 font-bold leading-tight">Vic Soc</span>
+                <span className="text-xl @[560px]:text-lg font-black mt-1 @[560px]:mt-0 tabular-nums text-zinc-200">
+                  {partyCounts.VS}
                 </span>
               </div>
-              <div className="flex flex-col items-center justify-between border-l border-white/5 pl-1 @[560px]:border-l-0 @[560px]:pl-3 @[560px]:flex-row @[560px]:px-3 @[560px]:py-2">
+              <div className="flex flex-col items-center justify-between border-l border-white/5 pl-1 @[560px]:border-l-0 @[560px]:pl-3 @[560px]:flex-row @[560px]:px-3 @[560px]:py-1.5">
                 <span className="text-[9px] @[560px]:text-[10px] uppercase tracking-wider text-slate-400 font-bold leading-tight">Greens</span>
-                <span style={{ color: '#00A651' }} className="text-xl @[560px]:text-lg font-black mt-1.5 @[560px]:mt-0 tabular-nums">
+                <span style={{ color: '#00A651' }} className="text-xl @[560px]:text-lg font-black mt-1 @[560px]:mt-0 tabular-nums">
                   {partyCounts.GRN}
                 </span>
               </div>
-              <div className="flex flex-col items-center justify-between border-l border-white/5 pl-1 @[560px]:border-l-0 @[560px]:pl-3 @[560px]:flex-row @[560px]:px-3 @[560px]:py-2">
-                <span className="text-[9px] @[560px]:text-[10px] uppercase tracking-wider text-slate-400 font-bold leading-tight">Coalition</span>
-                <span style={{ color: '#60A5FA' }} className="text-xl @[560px]:text-lg font-black mt-1.5 @[560px]:mt-0 tabular-nums">
+              <div className="flex flex-col items-center justify-between border-l border-white/5 pl-1 @[560px]:border-l-0 @[560px]:pl-3 @[560px]:flex-row @[560px]:px-3 @[560px]:py-1.5">
+                <span className="text-[9px] @[560px]:text-[10px] uppercase tracking-wider text-slate-400 font-bold leading-tight">Labor</span>
+                <span style={{ color: '#E61E2B' }} className="text-xl @[560px]:text-lg font-black mt-1 @[560px]:mt-0 tabular-nums">
+                  {partyCounts.ALP}
+                </span>
+              </div>
+              <div className="flex flex-col items-center justify-between sm:border-l border-white/5 pl-1 @[560px]:border-l-0 @[560px]:pl-3 @[560px]:flex-row @[560px]:px-3 @[560px]:py-1.5">
+                <span className="text-[9px] @[560px]:text-[10px] uppercase tracking-wider text-slate-400 font-bold leading-tight">OTH</span>
+                <span style={{ color: '#A0A0A0' }} className="text-xl @[560px]:text-lg font-black mt-1 @[560px]:mt-0 tabular-nums">
+                  {partyCounts.IND}
+                </span>
+              </div>
+              <div className="flex flex-col items-center justify-between border-l border-white/5 pl-1 @[560px]:border-l-0 @[560px]:pl-3 @[560px]:flex-row @[560px]:px-3 @[560px]:py-1.5">
+                <span className="text-[9px] @[560px]:text-[10px] uppercase tracking-wider text-slate-400 font-bold leading-tight">LNP</span>
+                <span style={{ color: '#60A5FA' }} className="text-xl @[560px]:text-lg font-black mt-1 @[560px]:mt-0 tabular-nums">
                   {partyCounts.LIB + partyCounts.NAT}
                 </span>
               </div>
-              <div className="flex flex-col items-center justify-between border-l border-white/5 pl-1 @[560px]:border-l-0 @[560px]:pl-3 @[560px]:flex-row @[560px]:px-3 @[560px]:py-2">
+              <div className="flex flex-col items-center justify-between border-l border-white/5 pl-1 @[560px]:border-l-0 @[560px]:pl-3 @[560px]:flex-row @[560px]:px-3 @[560px]:py-1.5">
                 <span className="text-[9px] @[560px]:text-[10px] uppercase tracking-wider text-slate-400 font-bold leading-tight">One Nation</span>
-                <span style={{ color: '#FF6600' }} className="text-xl @[560px]:text-lg font-black mt-1.5 @[560px]:mt-0 tabular-nums">
+                <span style={{ color: '#FF6600' }} className="text-xl @[560px]:text-lg font-black mt-1 @[560px]:mt-0 tabular-nums">
                   {partyCounts.ON}
-                </span>
-              </div>
-              <div className="flex flex-col items-center justify-between border-l border-white/5 pl-1 @[560px]:border-l-0 @[560px]:pl-3 @[560px]:flex-row @[560px]:px-3 @[560px]:py-2">
-                <span className="text-[9px] @[560px]:text-[10px] uppercase tracking-wider text-slate-400 font-bold leading-tight">Independent</span>
-                <span style={{ color: '#A0A0A0' }} className="text-xl @[560px]:text-lg font-black mt-1.5 @[560px]:mt-0 tabular-nums">
-                  {partyCounts.IND}
                 </span>
               </div>
             </div>
@@ -392,20 +422,26 @@ export const ParliamentHemicycle: React.FC<ParliamentHemicycleProps> = ({
 
       {/* Seat Tally & Shift Table */}
       {(() => {
+        const baselineSeats = getBaselineElectorates(baselineYear);
         const baseline: Record<PartyCode, number> = {
-          ALP: 54,
-          LIB: 19,
-          NAT: 11,
-          GRN: 4,
+          ALP: 0,
+          LIB: 0,
+          NAT: 0,
+          GRN: 0,
+          VS: 0,
           ON: 0,
           IND: 0,
         };
+        baselineSeats.forEach((s) => {
+          baseline[s.originalParty] = (baseline[s.originalParty] || 0) + 1;
+        });
 
         const gainsLosses: Record<PartyCode, number> = {
           ALP: partyCounts.ALP - baseline.ALP,
           LIB: partyCounts.LIB - baseline.LIB,
           NAT: partyCounts.NAT - baseline.NAT,
           GRN: partyCounts.GRN - baseline.GRN,
+          VS: partyCounts.VS - baseline.VS,
           ON: partyCounts.ON - baseline.ON,
           IND: partyCounts.IND - baseline.IND,
         };
@@ -438,7 +474,8 @@ export const ParliamentHemicycle: React.FC<ParliamentHemicycleProps> = ({
               <div className="flex items-center gap-2">
                 {!isSeatTallyExpanded && (
                   <span className="text-[10px] text-slate-500 font-sans">
-                    ALP {partyCounts.ALP} · COAL {partyCounts.LIB + partyCounts.NAT} · GRN {partyCounts.GRN}
+                    {(partyCounts.VS > 0 || baselineYear === '2026') ? `VS ${partyCounts.VS} · ` : ''}
+                    GRN {partyCounts.GRN} · ALP {partyCounts.ALP} · LNP {partyCounts.LIB + partyCounts.NAT}
                   </span>
                 )}
                 {customOverridesCount > 0 && (
@@ -463,11 +500,13 @@ export const ParliamentHemicycle: React.FC<ParliamentHemicycleProps> = ({
                       <th className="py-2.5 px-3">Party</th>
                       <th className="py-2.5 px-3 text-center">Seat Share</th>
                       <th className="py-2.5 px-3 text-center">Tally</th>
-                      <th className="py-2.5 px-3 text-right">Swing vs '22</th>
+                      <th className="py-2.5 px-3 text-right">
+                        {baselineYear === '2026' ? "Swing vs '26" : "Swing vs '22"}
+                      </th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-white/5 text-xs text-slate-300">
-                    {(['ALP', 'LIB', 'NAT', 'GRN', 'ON', 'IND'] as PartyCode[]).map((partyCode) => {
+                    {(['VS', 'GRN', 'ALP', 'IND', 'LIB', 'NAT', 'ON'] as PartyCode[]).map((partyCode) => {
                       const party = PARTIES[partyCode];
                       const count = partyCounts[partyCode];
                       const change = gainsLosses[partyCode];
@@ -481,7 +520,10 @@ export const ParliamentHemicycle: React.FC<ParliamentHemicycleProps> = ({
                           <td className="py-2 px-3 font-medium text-white flex items-center gap-1.5">
                             <span
                               className="w-2.5 h-2.5 rounded-full inline-block shrink-0"
-                              style={{ backgroundColor: party.color }}
+                              style={{
+                                backgroundColor: party.color,
+                                border: partyCode === 'VS' ? '1px solid #71717A' : undefined,
+                              }}
                             />
                             <span>{party.name}</span>
                             {isWinner && (

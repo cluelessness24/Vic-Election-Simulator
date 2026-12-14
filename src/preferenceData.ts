@@ -1,14 +1,33 @@
 // Generated 2022 Victorian Election + 2023-2026 By-Elections Full Preference & Primary Vote Dataset
 // Sources: Victorian Electoral Commission (VEC) official distribution & results tables
 
-export type PartyGroup = 'ALP' | 'COALITION' | 'GRN' | 'ON' | 'OTH';
+export type PartyGroup = 'ALP' | 'COALITION' | 'GRN' | 'VS' | 'ON' | 'OTH';
 
 export interface PartyTransferFlow {
   toALP: number;
   toCoalition: number;
   toGreens: number;
+  toVicSocialists: number;
   toOneNation: number;
   toOther: number;
+}
+
+export interface ElectorateCandidateRow {
+  name: string;
+  rawName?: string;
+  party: string;
+  group: PartyGroup;
+  votes: number;
+  pct: number;
+}
+
+export interface ElectorateFinalTwoRow {
+  name: string;
+  party: string;
+  code: string;
+  group: PartyGroup;
+  votes: number;
+  pct: number;
 }
 
 export interface ElectoratePreferenceData {
@@ -20,6 +39,10 @@ export interface ElectoratePreferenceData {
   primaryVotes: Record<PartyGroup, number>;
   primaryPercentages: Record<PartyGroup, number>;
   transferFlows: Record<PartyGroup, PartyTransferFlow>;
+  minorOtherFlow?: PartyTransferFlow;
+  topOtherFlow?: PartyTransferFlow;
+  finalTwo?: ElectorateFinalTwoRow[];
+  candidates?: ElectorateCandidateRow[];
   twoPartyPreferred: {
     alp: number;
     coalition: number;
@@ -31,38 +54,51 @@ export interface ElectoratePreferenceData {
 export const STATE_DEFAULT_TRANSFERS: Record<PartyGroup, PartyTransferFlow> = {
   "ALP": {
     "toALP": 0,
-    "toCoalition": 22.2,
-    "toGreens": 15.9,
-    "toOneNation": 24,
-    "toOther": 37.9
+    "toCoalition": 29.3,
+    "toGreens": 20.9,
+    "toVicSocialists": 0,
+    "toOneNation": 0,
+    "toOther": 49.9
   },
   "COALITION": {
-    "toALP": 21,
-    "toCoalition": 3.3,
-    "toGreens": 14.1,
-    "toOneNation": 42,
-    "toOther": 19.6
+    "toALP": 36.1,
+    "toCoalition": 5.7,
+    "toGreens": 24.3,
+    "toVicSocialists": 0,
+    "toOneNation": 0,
+    "toOther": 33.8
   },
   "GRN": {
-    "toALP": 66.2,
-    "toCoalition": 17.1,
+    "toALP": 70.4,
+    "toCoalition": 18.2,
     "toGreens": 0,
-    "toOneNation": 6,
-    "toOther": 10.7
+    "toVicSocialists": 0,
+    "toOneNation": 0.1,
+    "toOther": 11.3
   },
   "ON": {
-    "toALP": 17.6,
-    "toCoalition": 68.2,
-    "toGreens": 6.2,
+    "toALP": 19.1,
+    "toCoalition": 74.1,
+    "toGreens": 6.8,
+    "toVicSocialists": 0,
     "toOneNation": 0,
-    "toOther": 8
+    "toOther": 0
   },
   "OTH": {
-    "toALP": 12.1,
-    "toCoalition": 17.1,
-    "toGreens": 13.1,
-    "toOneNation": 38,
-    "toOther": 19.7
+    "toALP": 19.3,
+    "toCoalition": 27.4,
+    "toGreens": 20.9,
+    "toVicSocialists": 0,
+    "toOneNation": 1,
+    "toOther": 31.5
+  },
+  "VS": {
+    "toALP": 11,
+    "toCoalition": 6,
+    "toGreens": 74,
+    "toVicSocialists": 0,
+    "toOneNation": 3.5,
+    "toOther": 5.5
   }
 };
 
@@ -77,6 +113,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 13033,
         "COALITION": 7522,
         "GRN": 15855,
+        "VS": 0,
         "ON": 0,
         "OTH": 6109
     },
@@ -84,6 +121,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 30.7,
         "COALITION": 17.7,
         "GRN": 37.3,
+        "VS": 0,
         "ON": 0,
         "OTH": 14.4
     },
@@ -92,6 +130,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 0,
             "toCoalition": 29.5,
             "toGreens": 20.7,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 49.8
         },
@@ -99,6 +138,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 31.8,
             "toCoalition": 0,
             "toGreens": 68.2,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 0
         },
@@ -106,20 +146,31 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 67.2,
             "toCoalition": 18.6,
             "toGreens": 0,
+            "toVicSocialists": 0,
             "toOneNation": 0.1,
             "toOther": 14.1
         },
+        "VS": {
+            "toALP": 11,
+            "toCoalition": 6,
+            "toGreens": 74,
+            "toVicSocialists": 0,
+            "toOneNation": 3.5,
+            "toOther": 5.5
+        },
         "ON": {
-            "toALP": 17.8,
-            "toCoalition": 66.7,
-            "toGreens": 7.5,
+            "toALP": 19.3,
+            "toCoalition": 72.5,
+            "toGreens": 8.2,
+            "toVicSocialists": 0,
             "toOneNation": 0,
-            "toOther": 8
+            "toOther": 0
         },
         "OTH": {
             "toALP": 15.1,
             "toCoalition": 13.6,
             "toGreens": 50.3,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 21
         }
@@ -141,6 +192,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 12392,
         "COALITION": 4723,
         "GRN": 18959,
+        "VS": 0,
         "ON": 0,
         "OTH": 7371
     },
@@ -148,6 +200,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 28.5,
         "COALITION": 10.9,
         "GRN": 43.6,
+        "VS": 0,
         "ON": 0,
         "OTH": 17
     },
@@ -156,6 +209,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 0,
             "toCoalition": 29.5,
             "toGreens": 20.7,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 49.8
         },
@@ -163,6 +217,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 39.1,
             "toCoalition": 0,
             "toGreens": 25,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 35.9
         },
@@ -170,20 +225,31 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 67.2,
             "toCoalition": 18.6,
             "toGreens": 0,
+            "toVicSocialists": 0,
             "toOneNation": 0.1,
             "toOther": 14.1
         },
+        "VS": {
+            "toALP": 11,
+            "toCoalition": 6,
+            "toGreens": 74,
+            "toVicSocialists": 0,
+            "toOneNation": 3.5,
+            "toOther": 5.5
+        },
         "ON": {
-            "toALP": 17.8,
-            "toCoalition": 66.7,
-            "toGreens": 7.5,
+            "toALP": 19.3,
+            "toCoalition": 72.5,
+            "toGreens": 8.2,
+            "toVicSocialists": 0,
             "toOneNation": 0,
-            "toOther": 8
+            "toOther": 0
         },
         "OTH": {
             "toALP": 16.4,
             "toCoalition": 10.2,
             "toGreens": 56,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 17.4
         }
@@ -205,6 +271,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 13037,
         "COALITION": 7456,
         "GRN": 13771,
+        "VS": 0,
         "ON": 0,
         "OTH": 5467
     },
@@ -212,6 +279,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 32.8,
         "COALITION": 18.8,
         "GRN": 34.7,
+        "VS": 0,
         "ON": 0,
         "OTH": 13.8
     },
@@ -220,6 +288,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 0,
             "toCoalition": 29.5,
             "toGreens": 20.7,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 49.8
         },
@@ -227,6 +296,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 0,
             "toCoalition": 0,
             "toGreens": 68.1,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 31.9
         },
@@ -234,20 +304,31 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 67.2,
             "toCoalition": 18.6,
             "toGreens": 0,
+            "toVicSocialists": 0,
             "toOneNation": 0.1,
             "toOther": 14.1
         },
+        "VS": {
+            "toALP": 11,
+            "toCoalition": 6,
+            "toGreens": 74,
+            "toVicSocialists": 0,
+            "toOneNation": 3.5,
+            "toOther": 5.5
+        },
         "ON": {
-            "toALP": 17.8,
-            "toCoalition": 66.7,
-            "toGreens": 7.5,
+            "toALP": 19.3,
+            "toCoalition": 72.5,
+            "toGreens": 8.2,
+            "toVicSocialists": 0,
             "toOneNation": 0,
-            "toOther": 8
+            "toOther": 0
         },
         "OTH": {
             "toALP": 0,
             "toCoalition": 13.3,
             "toGreens": 47.9,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 38.8
         }
@@ -269,6 +350,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 17303,
         "COALITION": 5205,
         "GRN": 12797,
+        "VS": 0,
         "ON": 0,
         "OTH": 7337
     },
@@ -276,6 +358,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 40.6,
         "COALITION": 12.2,
         "GRN": 30,
+        "VS": 0,
         "ON": 0,
         "OTH": 17.2
     },
@@ -284,6 +367,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 0,
             "toCoalition": 29.5,
             "toGreens": 20.7,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 49.8
         },
@@ -291,6 +375,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 39.1,
             "toCoalition": 0,
             "toGreens": 60.9,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 0
         },
@@ -298,20 +383,31 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 67.2,
             "toCoalition": 18.6,
             "toGreens": 0,
+            "toVicSocialists": 0,
             "toOneNation": 0.1,
             "toOther": 14.1
         },
+        "VS": {
+            "toALP": 11,
+            "toCoalition": 6,
+            "toGreens": 74,
+            "toVicSocialists": 0,
+            "toOneNation": 3.5,
+            "toOther": 5.5
+        },
         "ON": {
-            "toALP": 17.8,
-            "toCoalition": 66.7,
-            "toGreens": 7.5,
+            "toALP": 19.3,
+            "toCoalition": 72.5,
+            "toGreens": 8.2,
+            "toVicSocialists": 0,
             "toOneNation": 0,
-            "toOther": 8
+            "toOther": 0
         },
         "OTH": {
             "toALP": 28.3,
             "toCoalition": 0,
             "toGreens": 71.7,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 0
         }
@@ -333,6 +429,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 14999,
         "COALITION": 6883,
         "GRN": 6027,
+        "VS": 0,
         "ON": 0,
         "OTH": 11948
     },
@@ -340,6 +437,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 37.6,
         "COALITION": 17.3,
         "GRN": 15.1,
+        "VS": 0,
         "ON": 0,
         "OTH": 30
     },
@@ -348,6 +446,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 0,
             "toCoalition": 29.5,
             "toGreens": 20.7,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 49.8
         },
@@ -355,6 +454,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 32.7,
             "toCoalition": 0,
             "toGreens": 67.3,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 0
         },
@@ -362,20 +462,31 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 67.2,
             "toCoalition": 18.6,
             "toGreens": 0,
+            "toVicSocialists": 0,
             "toOneNation": 0.1,
             "toOther": 14.1
         },
+        "VS": {
+            "toALP": 11,
+            "toCoalition": 6,
+            "toGreens": 74,
+            "toVicSocialists": 0,
+            "toOneNation": 3.5,
+            "toOther": 5.5
+        },
         "ON": {
-            "toALP": 17.8,
-            "toCoalition": 66.7,
-            "toGreens": 7.5,
+            "toALP": 19.3,
+            "toCoalition": 72.5,
+            "toGreens": 8.2,
+            "toVicSocialists": 0,
             "toOneNation": 0,
-            "toOther": 8
+            "toOther": 0
         },
         "OTH": {
             "toALP": 16.8,
             "toCoalition": 17.4,
             "toGreens": 42.5,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 23.3
         }
@@ -397,6 +508,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 15611,
         "COALITION": 8461,
         "GRN": 9034,
+        "VS": 0,
         "ON": 0,
         "OTH": 7167
     },
@@ -404,6 +516,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 38.8,
         "COALITION": 21,
         "GRN": 22.4,
+        "VS": 0,
         "ON": 0,
         "OTH": 17.8
     },
@@ -412,6 +525,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 0,
             "toCoalition": 29.5,
             "toGreens": 20.7,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 49.8
         },
@@ -419,6 +533,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 38,
             "toCoalition": 0,
             "toGreens": 62,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 0
         },
@@ -426,20 +541,31 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 67.2,
             "toCoalition": 18.6,
             "toGreens": 0,
+            "toVicSocialists": 0,
             "toOneNation": 0.1,
             "toOther": 14.1
         },
+        "VS": {
+            "toALP": 11,
+            "toCoalition": 6,
+            "toGreens": 74,
+            "toVicSocialists": 0,
+            "toOneNation": 3.5,
+            "toOther": 5.5
+        },
         "ON": {
-            "toALP": 17.8,
-            "toCoalition": 66.7,
-            "toGreens": 7.5,
+            "toALP": 19.3,
+            "toCoalition": 72.5,
+            "toGreens": 8.2,
+            "toVicSocialists": 0,
             "toOneNation": 0,
-            "toOther": 8
+            "toOther": 0
         },
         "OTH": {
             "toALP": 15.2,
             "toCoalition": 17.3,
             "toGreens": 40.8,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 26.7
         }
@@ -461,6 +587,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 15899,
         "COALITION": 8044,
         "GRN": 2908,
+        "VS": 0,
         "ON": 0,
         "OTH": 7929
     },
@@ -468,6 +595,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 45.7,
         "COALITION": 23.1,
         "GRN": 8.4,
+        "VS": 0,
         "ON": 0,
         "OTH": 22.8
     },
@@ -476,6 +604,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 0,
             "toCoalition": 29.5,
             "toGreens": 20.7,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 49.8
         },
@@ -483,6 +612,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 39.1,
             "toCoalition": 0,
             "toGreens": 25,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 35.9
         },
@@ -490,20 +620,31 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 67.2,
             "toCoalition": 18.6,
             "toGreens": 0,
+            "toVicSocialists": 0,
             "toOneNation": 0.1,
             "toOther": 14.1
         },
+        "VS": {
+            "toALP": 11,
+            "toCoalition": 6,
+            "toGreens": 74,
+            "toVicSocialists": 0,
+            "toOneNation": 3.5,
+            "toOther": 5.5
+        },
         "ON": {
-            "toALP": 17.8,
-            "toCoalition": 66.7,
-            "toGreens": 7.5,
+            "toALP": 19.3,
+            "toCoalition": 72.5,
+            "toGreens": 8.2,
+            "toVicSocialists": 0,
             "toOneNation": 0,
-            "toOther": 8
+            "toOther": 0
         },
         "OTH": {
             "toALP": 20.3,
             "toCoalition": 22.2,
             "toGreens": 31.8,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 25.7
         }
@@ -525,6 +666,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 19396,
         "COALITION": 9003,
         "GRN": 2557,
+        "VS": 0,
         "ON": 0,
         "OTH": 6520
     },
@@ -532,6 +674,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 51.8,
         "COALITION": 24,
         "GRN": 6.8,
+        "VS": 0,
         "ON": 0,
         "OTH": 17.4
     },
@@ -540,6 +683,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 0,
             "toCoalition": 29.5,
             "toGreens": 20.7,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 49.8
         },
@@ -547,6 +691,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 39.1,
             "toCoalition": 0,
             "toGreens": 25,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 35.9
         },
@@ -554,20 +699,31 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 67.2,
             "toCoalition": 18.6,
             "toGreens": 0,
+            "toVicSocialists": 0,
             "toOneNation": 0.1,
             "toOther": 14.1
         },
+        "VS": {
+            "toALP": 11,
+            "toCoalition": 6,
+            "toGreens": 74,
+            "toVicSocialists": 0,
+            "toOneNation": 3.5,
+            "toOther": 5.5
+        },
         "ON": {
-            "toALP": 17.8,
-            "toCoalition": 66.7,
-            "toGreens": 7.5,
+            "toALP": 19.3,
+            "toCoalition": 72.5,
+            "toGreens": 8.2,
+            "toVicSocialists": 0,
             "toOneNation": 0,
-            "toOther": 8
+            "toOther": 0
         },
         "OTH": {
             "toALP": 26.9,
             "toCoalition": 40.4,
             "toGreens": 31.3,
+            "toVicSocialists": 0,
             "toOneNation": 1.4,
             "toOther": 0
         }
@@ -589,6 +745,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 15628,
         "COALITION": 9568,
         "GRN": 2194,
+        "VS": 0,
         "ON": 0,
         "OTH": 10296
     },
@@ -596,6 +753,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 41.5,
         "COALITION": 25.4,
         "GRN": 5.8,
+        "VS": 0,
         "ON": 0,
         "OTH": 27.3
     },
@@ -604,6 +762,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 0,
             "toCoalition": 29.5,
             "toGreens": 20.7,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 49.8
         },
@@ -611,6 +770,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 39.1,
             "toCoalition": 0,
             "toGreens": 25,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 35.9
         },
@@ -618,20 +778,31 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 45.3,
             "toCoalition": 10.4,
             "toGreens": 0,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 44.3
         },
+        "VS": {
+            "toALP": 11,
+            "toCoalition": 6,
+            "toGreens": 74,
+            "toVicSocialists": 0,
+            "toOneNation": 3.5,
+            "toOther": 5.5
+        },
         "ON": {
-            "toALP": 17.8,
-            "toCoalition": 66.7,
-            "toGreens": 7.5,
+            "toALP": 19.3,
+            "toCoalition": 72.5,
+            "toGreens": 8.2,
+            "toVicSocialists": 0,
             "toOneNation": 0,
-            "toOther": 8
+            "toOther": 0
         },
         "OTH": {
             "toALP": 25.6,
             "toCoalition": 30.3,
             "toGreens": 6.5,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 37.6
         }
@@ -653,6 +824,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 17196,
         "COALITION": 12331,
         "GRN": 6344,
+        "VS": 0,
         "ON": 0,
         "OTH": 5996
     },
@@ -660,6 +832,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 41.1,
         "COALITION": 29.5,
         "GRN": 15.2,
+        "VS": 0,
         "ON": 0,
         "OTH": 14.3
     },
@@ -668,6 +841,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 0,
             "toCoalition": 29.5,
             "toGreens": 20.7,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 49.8
         },
@@ -675,6 +849,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 39.1,
             "toCoalition": 0,
             "toGreens": 25,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 35.9
         },
@@ -682,20 +857,31 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 81.2,
             "toCoalition": 18.8,
             "toGreens": 0,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 0
         },
+        "VS": {
+            "toALP": 11,
+            "toCoalition": 6,
+            "toGreens": 74,
+            "toVicSocialists": 0,
+            "toOneNation": 3.5,
+            "toOther": 5.5
+        },
         "ON": {
-            "toALP": 17.8,
-            "toCoalition": 66.7,
-            "toGreens": 7.5,
+            "toALP": 19.3,
+            "toCoalition": 72.5,
+            "toGreens": 8.2,
+            "toVicSocialists": 0,
             "toOneNation": 0,
-            "toOther": 8
+            "toOther": 0
         },
         "OTH": {
             "toALP": 14.7,
             "toCoalition": 20.5,
             "toGreens": 42.6,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 22.2
         }
@@ -717,6 +903,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 21531,
         "COALITION": 9154,
         "GRN": 2116,
+        "VS": 0,
         "ON": 0,
         "OTH": 7179
     },
@@ -724,6 +911,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 53.9,
         "COALITION": 22.9,
         "GRN": 5.3,
+        "VS": 0,
         "ON": 0,
         "OTH": 18
     },
@@ -732,6 +920,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 0,
             "toCoalition": 29.5,
             "toGreens": 20.7,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 49.8
         },
@@ -739,6 +928,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 39.1,
             "toCoalition": 0,
             "toGreens": 25,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 35.9
         },
@@ -746,20 +936,31 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 67.2,
             "toCoalition": 18.6,
             "toGreens": 0,
+            "toVicSocialists": 0,
             "toOneNation": 0.1,
             "toOther": 14.1
         },
+        "VS": {
+            "toALP": 11,
+            "toCoalition": 6,
+            "toGreens": 74,
+            "toVicSocialists": 0,
+            "toOneNation": 3.5,
+            "toOther": 5.5
+        },
         "ON": {
-            "toALP": 17.8,
-            "toCoalition": 66.7,
-            "toGreens": 7.5,
+            "toALP": 19.3,
+            "toCoalition": 72.5,
+            "toGreens": 8.2,
+            "toVicSocialists": 0,
             "toOneNation": 0,
-            "toOther": 8
+            "toOther": 0
         },
         "OTH": {
             "toALP": 26.9,
             "toCoalition": 40.4,
             "toGreens": 31.3,
+            "toVicSocialists": 0,
             "toOneNation": 1.4,
             "toOther": 0
         }
@@ -781,6 +982,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 14052,
         "COALITION": 20645,
         "GRN": 4576,
+        "VS": 0,
         "ON": 0,
         "OTH": 3686
     },
@@ -788,6 +990,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 32.7,
         "COALITION": 48.1,
         "GRN": 10.7,
+        "VS": 0,
         "ON": 0,
         "OTH": 8.6
     },
@@ -796,6 +999,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 0,
             "toCoalition": 29.5,
             "toGreens": 20.7,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 49.8
         },
@@ -803,6 +1007,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 39.1,
             "toCoalition": 0,
             "toGreens": 25,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 35.9
         },
@@ -810,20 +1015,31 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 67.2,
             "toCoalition": 18.6,
             "toGreens": 0,
+            "toVicSocialists": 0,
             "toOneNation": 0.1,
             "toOther": 14.1
         },
+        "VS": {
+            "toALP": 11,
+            "toCoalition": 6,
+            "toGreens": 74,
+            "toVicSocialists": 0,
+            "toOneNation": 3.5,
+            "toOther": 5.5
+        },
         "ON": {
-            "toALP": 17.8,
-            "toCoalition": 66.7,
-            "toGreens": 7.5,
+            "toALP": 19.3,
+            "toCoalition": 72.5,
+            "toGreens": 8.2,
+            "toVicSocialists": 0,
             "toOneNation": 0,
-            "toOther": 8
+            "toOther": 0
         },
         "OTH": {
             "toALP": 16,
             "toCoalition": 35.5,
             "toGreens": 24.3,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 24.2
         }
@@ -845,6 +1061,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 15564,
         "COALITION": 19605,
         "GRN": 4940,
+        "VS": 0,
         "ON": 0,
         "OTH": 5530
     },
@@ -852,6 +1069,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 34.1,
         "COALITION": 43,
         "GRN": 10.8,
+        "VS": 0,
         "ON": 0,
         "OTH": 12.1
     },
@@ -860,6 +1078,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 0,
             "toCoalition": 29.5,
             "toGreens": 20.7,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 49.8
         },
@@ -867,6 +1086,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 39.1,
             "toCoalition": 0,
             "toGreens": 25,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 35.9
         },
@@ -874,20 +1094,31 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 76.3,
             "toCoalition": 23.7,
             "toGreens": 0,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 0
         },
+        "VS": {
+            "toALP": 11,
+            "toCoalition": 6,
+            "toGreens": 74,
+            "toVicSocialists": 0,
+            "toOneNation": 3.5,
+            "toOther": 5.5
+        },
         "ON": {
-            "toALP": 17.8,
-            "toCoalition": 66.7,
-            "toGreens": 7.5,
+            "toALP": 19.3,
+            "toCoalition": 72.5,
+            "toGreens": 8.2,
+            "toVicSocialists": 0,
             "toOneNation": 0,
-            "toOther": 8
+            "toOther": 0
         },
         "OTH": {
             "toALP": 24.7,
             "toCoalition": 35,
             "toGreens": 25.2,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 15
         }
@@ -909,6 +1140,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 0,
         "COALITION": 21921,
         "GRN": 7130,
+        "VS": 0,
         "ON": 0,
         "OTH": 9228
     },
@@ -916,6 +1148,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 0,
         "COALITION": 57.3,
         "GRN": 18.6,
+        "VS": 0,
         "ON": 0,
         "OTH": 24.1
     },
@@ -924,6 +1157,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 0,
             "toCoalition": 29.5,
             "toGreens": 20.7,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 49.8
         },
@@ -931,6 +1165,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 39.1,
             "toCoalition": 0,
             "toGreens": 25,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 35.9
         },
@@ -938,20 +1173,31 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 67.2,
             "toCoalition": 18.6,
             "toGreens": 0,
+            "toVicSocialists": 0,
             "toOneNation": 0.1,
             "toOther": 14.1
         },
+        "VS": {
+            "toALP": 11,
+            "toCoalition": 6,
+            "toGreens": 74,
+            "toVicSocialists": 0,
+            "toOneNation": 3.5,
+            "toOther": 5.5
+        },
         "ON": {
-            "toALP": 17.8,
-            "toCoalition": 66.7,
-            "toGreens": 7.5,
+            "toALP": 19.3,
+            "toCoalition": 72.5,
+            "toGreens": 8.2,
+            "toVicSocialists": 0,
             "toOneNation": 0,
-            "toOther": 8
+            "toOther": 0
         },
         "OTH": {
             "toALP": 0,
             "toCoalition": 57,
             "toGreens": 43,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 0
         }
@@ -973,6 +1219,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 18340,
         "COALITION": 15593,
         "GRN": 6267,
+        "VS": 0,
         "ON": 0,
         "OTH": 4156
     },
@@ -980,6 +1227,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 41.3,
         "COALITION": 35.2,
         "GRN": 14.1,
+        "VS": 0,
         "ON": 0,
         "OTH": 9.4
     },
@@ -988,6 +1236,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 0,
             "toCoalition": 29.5,
             "toGreens": 20.7,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 49.8
         },
@@ -995,6 +1244,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 39.1,
             "toCoalition": 0,
             "toGreens": 25,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 35.9
         },
@@ -1002,20 +1252,31 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 82.2,
             "toCoalition": 17.8,
             "toGreens": 0,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 0
         },
+        "VS": {
+            "toALP": 11,
+            "toCoalition": 6,
+            "toGreens": 74,
+            "toVicSocialists": 0,
+            "toOneNation": 3.5,
+            "toOther": 5.5
+        },
         "ON": {
-            "toALP": 17.8,
-            "toCoalition": 66.7,
-            "toGreens": 7.5,
+            "toALP": 19.3,
+            "toCoalition": 72.5,
+            "toGreens": 8.2,
+            "toVicSocialists": 0,
             "toOneNation": 0,
-            "toOther": 8
+            "toOther": 0
         },
         "OTH": {
             "toALP": 15,
             "toCoalition": 34.3,
             "toGreens": 20.4,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 30.3
         }
@@ -1037,6 +1298,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 17851,
         "COALITION": 15467,
         "GRN": 7105,
+        "VS": 0,
         "ON": 0,
         "OTH": 5330
     },
@@ -1044,6 +1306,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 39,
         "COALITION": 33.8,
         "GRN": 15.5,
+        "VS": 0,
         "ON": 0,
         "OTH": 11.6
     },
@@ -1052,6 +1315,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 0,
             "toCoalition": 29.5,
             "toGreens": 20.7,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 49.8
         },
@@ -1059,6 +1323,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 39.1,
             "toCoalition": 0,
             "toGreens": 25,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 35.9
         },
@@ -1066,20 +1331,31 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 80.6,
             "toCoalition": 19.4,
             "toGreens": 0,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 0
         },
+        "VS": {
+            "toALP": 11,
+            "toCoalition": 6,
+            "toGreens": 74,
+            "toVicSocialists": 0,
+            "toOneNation": 3.5,
+            "toOther": 5.5
+        },
         "ON": {
-            "toALP": 17.8,
-            "toCoalition": 66.7,
-            "toGreens": 7.5,
+            "toALP": 19.3,
+            "toCoalition": 72.5,
+            "toGreens": 8.2,
+            "toVicSocialists": 0,
             "toOneNation": 0,
-            "toOther": 8
+            "toOther": 0
         },
         "OTH": {
             "toALP": 22.1,
             "toCoalition": 34,
             "toGreens": 23.6,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 20.3
         }
@@ -1101,6 +1377,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 17609,
         "COALITION": 15174,
         "GRN": 3151,
+        "VS": 0,
         "ON": 0,
         "OTH": 6665
     },
@@ -1108,6 +1385,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 41.3,
         "COALITION": 35.6,
         "GRN": 7.4,
+        "VS": 0,
         "ON": 0,
         "OTH": 15.6
     },
@@ -1116,6 +1394,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 0,
             "toCoalition": 29.5,
             "toGreens": 20.7,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 49.8
         },
@@ -1123,6 +1402,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 39.1,
             "toCoalition": 0,
             "toGreens": 25,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 35.9
         },
@@ -1130,20 +1410,31 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 74.3,
             "toCoalition": 25.7,
             "toGreens": 0,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 0
         },
+        "VS": {
+            "toALP": 11,
+            "toCoalition": 6,
+            "toGreens": 74,
+            "toVicSocialists": 0,
+            "toOneNation": 3.5,
+            "toOther": 5.5
+        },
         "ON": {
-            "toALP": 17.8,
-            "toCoalition": 66.7,
-            "toGreens": 7.5,
+            "toALP": 19.3,
+            "toCoalition": 72.5,
+            "toGreens": 8.2,
+            "toVicSocialists": 0,
             "toOneNation": 0,
-            "toOther": 8
+            "toOther": 0
         },
         "OTH": {
             "toALP": 17.1,
             "toCoalition": 32.4,
             "toGreens": 23.3,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 27.1
         }
@@ -1165,6 +1456,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 18153,
         "COALITION": 17941,
         "GRN": 4279,
+        "VS": 0,
         "ON": 0,
         "OTH": 4294
     },
@@ -1172,6 +1464,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 40.6,
         "COALITION": 40.2,
         "GRN": 9.6,
+        "VS": 0,
         "ON": 0,
         "OTH": 9.6
     },
@@ -1180,6 +1473,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 0,
             "toCoalition": 29.5,
             "toGreens": 20.7,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 49.8
         },
@@ -1187,6 +1481,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 39.1,
             "toCoalition": 0,
             "toGreens": 25,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 35.9
         },
@@ -1194,20 +1489,31 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 80.6,
             "toCoalition": 19.4,
             "toGreens": 0,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 0
         },
+        "VS": {
+            "toALP": 11,
+            "toCoalition": 6,
+            "toGreens": 74,
+            "toVicSocialists": 0,
+            "toOneNation": 3.5,
+            "toOther": 5.5
+        },
         "ON": {
-            "toALP": 17.8,
-            "toCoalition": 66.7,
-            "toGreens": 7.5,
+            "toALP": 19.3,
+            "toCoalition": 72.5,
+            "toGreens": 8.2,
+            "toVicSocialists": 0,
             "toOneNation": 0,
-            "toOther": 8
+            "toOther": 0
         },
         "OTH": {
             "toALP": 16.9,
             "toCoalition": 32.4,
             "toGreens": 29.1,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 21.6
         }
@@ -1229,6 +1535,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 19509,
         "COALITION": 15615,
         "GRN": 5897,
+        "VS": 0,
         "ON": 0,
         "OTH": 2823
     },
@@ -1236,6 +1543,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 44.5,
         "COALITION": 35.6,
         "GRN": 13.4,
+        "VS": 0,
         "ON": 0,
         "OTH": 6.4
     },
@@ -1244,6 +1552,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 0,
             "toCoalition": 29.5,
             "toGreens": 20.7,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 49.8
         },
@@ -1251,6 +1560,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 39.1,
             "toCoalition": 0,
             "toGreens": 25,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 35.9
         },
@@ -1258,20 +1568,31 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 85,
             "toCoalition": 15,
             "toGreens": 0,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 0
         },
+        "VS": {
+            "toALP": 11,
+            "toCoalition": 6,
+            "toGreens": 74,
+            "toVicSocialists": 0,
+            "toOneNation": 3.5,
+            "toOther": 5.5
+        },
         "ON": {
-            "toALP": 17.8,
-            "toCoalition": 66.7,
-            "toGreens": 7.5,
+            "toALP": 19.3,
+            "toCoalition": 72.5,
+            "toGreens": 8.2,
+            "toVicSocialists": 0,
             "toOneNation": 0,
-            "toOther": 8
+            "toOther": 0
         },
         "OTH": {
             "toALP": 16.1,
             "toCoalition": 39.4,
             "toGreens": 27.9,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 16.5
         }
@@ -1293,6 +1614,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 17333,
         "COALITION": 12566,
         "GRN": 7808,
+        "VS": 0,
         "ON": 0,
         "OTH": 2892
     },
@@ -1300,6 +1622,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 42.7,
         "COALITION": 31,
         "GRN": 19.2,
+        "VS": 0,
         "ON": 0,
         "OTH": 7.1
     },
@@ -1308,6 +1631,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 0,
             "toCoalition": 29.5,
             "toGreens": 20.7,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 49.8
         },
@@ -1315,6 +1639,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 39.1,
             "toCoalition": 0,
             "toGreens": 25,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 35.9
         },
@@ -1322,20 +1647,31 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 85.2,
             "toCoalition": 14.8,
             "toGreens": 0,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 0
         },
+        "VS": {
+            "toALP": 11,
+            "toCoalition": 6,
+            "toGreens": 74,
+            "toVicSocialists": 0,
+            "toOneNation": 3.5,
+            "toOther": 5.5
+        },
         "ON": {
-            "toALP": 17.8,
-            "toCoalition": 66.7,
-            "toGreens": 7.5,
+            "toALP": 19.3,
+            "toCoalition": 72.5,
+            "toGreens": 8.2,
+            "toVicSocialists": 0,
             "toOneNation": 0,
-            "toOther": 8
+            "toOther": 0
         },
         "OTH": {
             "toALP": 17.7,
             "toCoalition": 36.9,
             "toGreens": 30.8,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 14.7
         }
@@ -1357,6 +1693,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 19288,
         "COALITION": 11167,
         "GRN": 5311,
+        "VS": 0,
         "ON": 0,
         "OTH": 4570
     },
@@ -1364,6 +1701,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 47.8,
         "COALITION": 27.7,
         "GRN": 13.2,
+        "VS": 0,
         "ON": 0,
         "OTH": 11.3
     },
@@ -1372,6 +1710,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 0,
             "toCoalition": 29.5,
             "toGreens": 20.7,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 49.8
         },
@@ -1379,6 +1718,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 39.1,
             "toCoalition": 0,
             "toGreens": 25,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 35.9
         },
@@ -1386,20 +1726,31 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 67.2,
             "toCoalition": 18.6,
             "toGreens": 0,
+            "toVicSocialists": 0,
             "toOneNation": 0.1,
             "toOther": 14.1
         },
+        "VS": {
+            "toALP": 11,
+            "toCoalition": 6,
+            "toGreens": 74,
+            "toVicSocialists": 0,
+            "toOneNation": 3.5,
+            "toOther": 5.5
+        },
         "ON": {
-            "toALP": 17.8,
-            "toCoalition": 66.7,
-            "toGreens": 7.5,
+            "toALP": 19.3,
+            "toCoalition": 72.5,
+            "toGreens": 8.2,
+            "toVicSocialists": 0,
             "toOneNation": 0,
-            "toOther": 8
+            "toOther": 0
         },
         "OTH": {
             "toALP": 16.5,
             "toCoalition": 34.2,
             "toGreens": 0,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 49.3
         }
@@ -1421,6 +1772,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 18857,
         "COALITION": 9797,
         "GRN": 2761,
+        "VS": 0,
         "ON": 0,
         "OTH": 6383
     },
@@ -1428,6 +1780,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 49.9,
         "COALITION": 25.9,
         "GRN": 7.3,
+        "VS": 0,
         "ON": 0,
         "OTH": 16.9
     },
@@ -1436,6 +1789,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 0,
             "toCoalition": 29.5,
             "toGreens": 20.7,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 49.8
         },
@@ -1443,6 +1797,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 39.1,
             "toCoalition": 0,
             "toGreens": 25,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 35.9
         },
@@ -1450,20 +1805,31 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 67.2,
             "toCoalition": 18.6,
             "toGreens": 0,
+            "toVicSocialists": 0,
             "toOneNation": 0.1,
             "toOther": 14.1
         },
+        "VS": {
+            "toALP": 11,
+            "toCoalition": 6,
+            "toGreens": 74,
+            "toVicSocialists": 0,
+            "toOneNation": 3.5,
+            "toOther": 5.5
+        },
         "ON": {
-            "toALP": 17.8,
-            "toCoalition": 66.7,
-            "toGreens": 7.5,
+            "toALP": 19.3,
+            "toCoalition": 72.5,
+            "toGreens": 8.2,
+            "toVicSocialists": 0,
             "toOneNation": 0,
-            "toOther": 8
+            "toOther": 0
         },
         "OTH": {
             "toALP": 0,
             "toCoalition": 26.8,
             "toGreens": 21.9,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 51.3
         }
@@ -1485,6 +1851,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 10164,
         "COALITION": 18791,
         "GRN": 5680,
+        "VS": 0,
         "ON": 0,
         "OTH": 6561
     },
@@ -1492,6 +1859,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 24.7,
         "COALITION": 45.6,
         "GRN": 13.8,
+        "VS": 0,
         "ON": 0,
         "OTH": 15.9
     },
@@ -1500,6 +1868,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 0,
             "toCoalition": 29.5,
             "toGreens": 20.7,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 49.8
         },
@@ -1507,6 +1876,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 39.1,
             "toCoalition": 0,
             "toGreens": 25,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 35.9
         },
@@ -1514,20 +1884,31 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 67.2,
             "toCoalition": 18.6,
             "toGreens": 0,
+            "toVicSocialists": 0,
             "toOneNation": 0.1,
             "toOther": 14.1
         },
+        "VS": {
+            "toALP": 11,
+            "toCoalition": 6,
+            "toGreens": 74,
+            "toVicSocialists": 0,
+            "toOneNation": 3.5,
+            "toOther": 5.5
+        },
         "ON": {
-            "toALP": 17.8,
-            "toCoalition": 66.7,
-            "toGreens": 7.5,
+            "toALP": 19.3,
+            "toCoalition": 72.5,
+            "toGreens": 8.2,
+            "toVicSocialists": 0,
             "toOneNation": 0,
-            "toOther": 8
+            "toOther": 0
         },
         "OTH": {
             "toALP": 21.5,
             "toCoalition": 24.7,
             "toGreens": 37.4,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 16.4
         }
@@ -1549,6 +1930,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 11301,
         "COALITION": 18088,
         "GRN": 6447,
+        "VS": 0,
         "ON": 0,
         "OTH": 4847
     },
@@ -1556,6 +1938,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 27.8,
         "COALITION": 44.5,
         "GRN": 15.8,
+        "VS": 0,
         "ON": 0,
         "OTH": 11.9
     },
@@ -1564,6 +1947,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 0,
             "toCoalition": 29.5,
             "toGreens": 20.7,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 49.8
         },
@@ -1571,6 +1955,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 39.1,
             "toCoalition": 0,
             "toGreens": 25,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 35.9
         },
@@ -1578,20 +1963,31 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 82.5,
             "toCoalition": 17.5,
             "toGreens": 0,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 0
         },
+        "VS": {
+            "toALP": 11,
+            "toCoalition": 6,
+            "toGreens": 74,
+            "toVicSocialists": 0,
+            "toOneNation": 3.5,
+            "toOther": 5.5
+        },
         "ON": {
-            "toALP": 17.8,
-            "toCoalition": 66.7,
-            "toGreens": 7.5,
+            "toALP": 19.3,
+            "toCoalition": 72.5,
+            "toGreens": 8.2,
+            "toVicSocialists": 0,
             "toOneNation": 0,
-            "toOther": 8
+            "toOther": 0
         },
         "OTH": {
             "toALP": 21.3,
             "toCoalition": 28.9,
             "toGreens": 36.6,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 13.2
         }
@@ -1613,6 +2009,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 9799,
         "COALITION": 18728,
         "GRN": 4927,
+        "VS": 0,
         "ON": 0,
         "OTH": 10856
     },
@@ -1620,6 +2017,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 22.1,
         "COALITION": 42.3,
         "GRN": 11.1,
+        "VS": 0,
         "ON": 0,
         "OTH": 24.5
     },
@@ -1628,6 +2026,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 0,
             "toCoalition": 29.5,
             "toGreens": 20.7,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 49.8
         },
@@ -1635,6 +2034,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 39.1,
             "toCoalition": 0,
             "toGreens": 25,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 35.9
         },
@@ -1642,20 +2042,31 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 37,
             "toCoalition": 9.3,
             "toGreens": 0,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 53.7
         },
+        "VS": {
+            "toALP": 11,
+            "toCoalition": 6,
+            "toGreens": 74,
+            "toVicSocialists": 0,
+            "toOneNation": 3.5,
+            "toOther": 5.5
+        },
         "ON": {
-            "toALP": 17.8,
-            "toCoalition": 66.7,
-            "toGreens": 7.5,
+            "toALP": 19.3,
+            "toCoalition": 72.5,
+            "toGreens": 8.2,
+            "toVicSocialists": 0,
             "toOneNation": 0,
-            "toOther": 8
+            "toOther": 0
         },
         "OTH": {
             "toALP": 66.9,
             "toCoalition": 25.8,
             "toGreens": 2.5,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 4.8
         }
@@ -1677,6 +2088,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 9896,
         "COALITION": 19321,
         "GRN": 3612,
+        "VS": 0,
         "ON": 0,
         "OTH": 10763
     },
@@ -1684,6 +2096,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 22.7,
         "COALITION": 44.3,
         "GRN": 8.3,
+        "VS": 0,
         "ON": 0,
         "OTH": 24.7
     },
@@ -1692,6 +2105,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 0,
             "toCoalition": 29.5,
             "toGreens": 20.7,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 49.8
         },
@@ -1699,6 +2113,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 39.1,
             "toCoalition": 0,
             "toGreens": 25,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 35.9
         },
@@ -1706,20 +2121,31 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 40.7,
             "toCoalition": 11.3,
             "toGreens": 0,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 47.9
         },
+        "VS": {
+            "toALP": 11,
+            "toCoalition": 6,
+            "toGreens": 74,
+            "toVicSocialists": 0,
+            "toOneNation": 3.5,
+            "toOther": 5.5
+        },
         "ON": {
-            "toALP": 17.8,
-            "toCoalition": 66.7,
-            "toGreens": 7.5,
+            "toALP": 19.3,
+            "toCoalition": 72.5,
+            "toGreens": 8.2,
+            "toVicSocialists": 0,
             "toOneNation": 0,
-            "toOther": 8
+            "toOther": 0
         },
         "OTH": {
             "toALP": 65,
             "toCoalition": 28.5,
             "toGreens": 2.4,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 4.1
         }
@@ -1741,6 +2167,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 10686,
         "COALITION": 21438,
         "GRN": 6390,
+        "VS": 0,
         "ON": 0,
         "OTH": 2287
     },
@@ -1748,6 +2175,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 26.2,
         "COALITION": 52.5,
         "GRN": 15.7,
+        "VS": 0,
         "ON": 0,
         "OTH": 5.6
     },
@@ -1756,6 +2184,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 0,
             "toCoalition": 29.5,
             "toGreens": 20.7,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 49.8
         },
@@ -1763,6 +2192,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 39.1,
             "toCoalition": 0,
             "toGreens": 25,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 35.9
         },
@@ -1770,20 +2200,31 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 67.2,
             "toCoalition": 18.6,
             "toGreens": 0,
+            "toVicSocialists": 0,
             "toOneNation": 0.1,
             "toOther": 14.1
         },
+        "VS": {
+            "toALP": 11,
+            "toCoalition": 6,
+            "toGreens": 74,
+            "toVicSocialists": 0,
+            "toOneNation": 3.5,
+            "toOther": 5.5
+        },
         "ON": {
-            "toALP": 17.8,
-            "toCoalition": 66.7,
-            "toGreens": 7.5,
+            "toALP": 19.3,
+            "toCoalition": 72.5,
+            "toGreens": 8.2,
+            "toVicSocialists": 0,
             "toOneNation": 0,
-            "toOther": 8
+            "toOther": 0
         },
         "OTH": {
             "toALP": 26.9,
             "toCoalition": 40.4,
             "toGreens": 31.3,
+            "toVicSocialists": 0,
             "toOneNation": 1.4,
             "toOther": 0
         }
@@ -1805,6 +2246,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 10426,
         "COALITION": 18783,
         "GRN": 5949,
+        "VS": 0,
         "ON": 0,
         "OTH": 5354
     },
@@ -1812,6 +2254,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 25.7,
         "COALITION": 46.4,
         "GRN": 14.7,
+        "VS": 0,
         "ON": 0,
         "OTH": 13.2
     },
@@ -1820,6 +2263,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 0,
             "toCoalition": 29.5,
             "toGreens": 20.7,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 49.8
         },
@@ -1827,6 +2271,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 39.1,
             "toCoalition": 0,
             "toGreens": 25,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 35.9
         },
@@ -1834,20 +2279,31 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 67.2,
             "toCoalition": 18.6,
             "toGreens": 0,
+            "toVicSocialists": 0,
             "toOneNation": 0.1,
             "toOther": 14.1
         },
+        "VS": {
+            "toALP": 11,
+            "toCoalition": 6,
+            "toGreens": 74,
+            "toVicSocialists": 0,
+            "toOneNation": 3.5,
+            "toOther": 5.5
+        },
         "ON": {
-            "toALP": 17.8,
-            "toCoalition": 66.7,
-            "toGreens": 7.5,
+            "toALP": 19.3,
+            "toCoalition": 72.5,
+            "toGreens": 8.2,
+            "toVicSocialists": 0,
             "toOneNation": 0,
-            "toOther": 8
+            "toOther": 0
         },
         "OTH": {
             "toALP": 22.2,
             "toCoalition": 31,
             "toGreens": 31.7,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 15.1
         }
@@ -1869,6 +2325,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 0,
         "COALITION": 11443,
         "GRN": 11442,
+        "VS": 0,
         "ON": 0,
         "OTH": 8730
     },
@@ -1876,6 +2333,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 0,
         "COALITION": 36.2,
         "GRN": 36.2,
+        "VS": 0,
         "ON": 0,
         "OTH": 27.6
     },
@@ -1884,6 +2342,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 0,
             "toCoalition": 17.1,
             "toGreens": 82.9,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 0
         },
@@ -1891,6 +2350,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 39.1,
             "toCoalition": 0,
             "toGreens": 25,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 35.9
         },
@@ -1898,20 +2358,31 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 67.2,
             "toCoalition": 18.6,
             "toGreens": 0,
+            "toVicSocialists": 0,
             "toOneNation": 0.1,
             "toOther": 14.1
         },
+        "VS": {
+            "toALP": 11,
+            "toCoalition": 6,
+            "toGreens": 74,
+            "toVicSocialists": 0,
+            "toOneNation": 3.5,
+            "toOther": 5.5
+        },
         "ON": {
-            "toALP": 17.8,
-            "toCoalition": 66.7,
-            "toGreens": 7.5,
+            "toALP": 19.3,
+            "toCoalition": 72.5,
+            "toGreens": 8.2,
+            "toVicSocialists": 0,
             "toOneNation": 0,
-            "toOther": 8
+            "toOther": 0
         },
         "OTH": {
             "toALP": 0,
             "toCoalition": 54.9,
             "toGreens": 45.1,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 0
         }
@@ -1933,6 +2404,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 14254,
         "COALITION": 11659,
         "GRN": 8178,
+        "VS": 0,
         "ON": 0,
         "OTH": 5019
     },
@@ -1940,6 +2412,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 36.4,
         "COALITION": 29.8,
         "GRN": 20.9,
+        "VS": 0,
         "ON": 0,
         "OTH": 12.8
     },
@@ -1948,6 +2421,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 0,
             "toCoalition": 29.5,
             "toGreens": 20.7,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 49.8
         },
@@ -1955,6 +2429,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 39.1,
             "toCoalition": 0,
             "toGreens": 25,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 35.9
         },
@@ -1962,20 +2437,31 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 83.8,
             "toCoalition": 16.2,
             "toGreens": 0,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 0
         },
+        "VS": {
+            "toALP": 11,
+            "toCoalition": 6,
+            "toGreens": 74,
+            "toVicSocialists": 0,
+            "toOneNation": 3.5,
+            "toOther": 5.5
+        },
         "ON": {
-            "toALP": 17.8,
-            "toCoalition": 66.7,
-            "toGreens": 7.5,
+            "toALP": 19.3,
+            "toCoalition": 72.5,
+            "toGreens": 8.2,
+            "toVicSocialists": 0,
             "toOneNation": 0,
-            "toOther": 8
+            "toOther": 0
         },
         "OTH": {
             "toALP": 19,
             "toCoalition": 30.6,
             "toGreens": 31.5,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 18.9
         }
@@ -1997,6 +2483,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 18014,
         "COALITION": 16618,
         "GRN": 6612,
+        "VS": 0,
         "ON": 0,
         "OTH": 3466
     },
@@ -2004,6 +2491,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 40.3,
         "COALITION": 37.2,
         "GRN": 14.8,
+        "VS": 0,
         "ON": 0,
         "OTH": 7.8
     },
@@ -2012,6 +2500,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 0,
             "toCoalition": 29.5,
             "toGreens": 20.7,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 49.8
         },
@@ -2019,6 +2508,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 39.1,
             "toCoalition": 0,
             "toGreens": 25,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 35.9
         },
@@ -2026,20 +2516,31 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 83.6,
             "toCoalition": 16.4,
             "toGreens": 0,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 0
         },
+        "VS": {
+            "toALP": 11,
+            "toCoalition": 6,
+            "toGreens": 74,
+            "toVicSocialists": 0,
+            "toOneNation": 3.5,
+            "toOther": 5.5
+        },
         "ON": {
-            "toALP": 17.8,
-            "toCoalition": 66.7,
-            "toGreens": 7.5,
+            "toALP": 19.3,
+            "toCoalition": 72.5,
+            "toGreens": 8.2,
+            "toVicSocialists": 0,
             "toOneNation": 0,
-            "toOther": 8
+            "toOther": 0
         },
         "OTH": {
             "toALP": 12.3,
             "toCoalition": 36.3,
             "toGreens": 25,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 26.3
         }
@@ -2061,6 +2562,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 20656,
         "COALITION": 16401,
         "GRN": 4845,
+        "VS": 0,
         "ON": 0,
         "OTH": 3218
     },
@@ -2068,6 +2570,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 45.8,
         "COALITION": 36.3,
         "GRN": 10.7,
+        "VS": 0,
         "ON": 0,
         "OTH": 7.1
     },
@@ -2076,6 +2579,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 0,
             "toCoalition": 29.5,
             "toGreens": 20.7,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 49.8
         },
@@ -2083,6 +2587,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 39.1,
             "toCoalition": 0,
             "toGreens": 25,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 35.9
         },
@@ -2090,20 +2595,31 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 81,
             "toCoalition": 19,
             "toGreens": 0,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 0
         },
+        "VS": {
+            "toALP": 11,
+            "toCoalition": 6,
+            "toGreens": 74,
+            "toVicSocialists": 0,
+            "toOneNation": 3.5,
+            "toOther": 5.5
+        },
         "ON": {
-            "toALP": 17.8,
-            "toCoalition": 66.7,
-            "toGreens": 7.5,
+            "toALP": 19.3,
+            "toCoalition": 72.5,
+            "toGreens": 8.2,
+            "toVicSocialists": 0,
             "toOneNation": 0,
-            "toOther": 8
+            "toOther": 0
         },
         "OTH": {
             "toALP": 17.2,
             "toCoalition": 36.7,
             "toGreens": 31.4,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 14.7
         }
@@ -2125,6 +2641,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 19778,
         "COALITION": 12848,
         "GRN": 7278,
+        "VS": 0,
         "ON": 0,
         "OTH": 4006
     },
@@ -2132,6 +2649,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 45,
         "COALITION": 29.3,
         "GRN": 16.6,
+        "VS": 0,
         "ON": 0,
         "OTH": 9.1
     },
@@ -2140,6 +2658,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 0,
             "toCoalition": 29.5,
             "toGreens": 20.7,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 49.8
         },
@@ -2147,6 +2666,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 39.1,
             "toCoalition": 0,
             "toGreens": 25,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 35.9
         },
@@ -2154,20 +2674,31 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 84,
             "toCoalition": 16,
             "toGreens": 0,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 0
         },
+        "VS": {
+            "toALP": 11,
+            "toCoalition": 6,
+            "toGreens": 74,
+            "toVicSocialists": 0,
+            "toOneNation": 3.5,
+            "toOther": 5.5
+        },
         "ON": {
-            "toALP": 17.8,
-            "toCoalition": 66.7,
-            "toGreens": 7.5,
+            "toALP": 19.3,
+            "toCoalition": 72.5,
+            "toGreens": 8.2,
+            "toVicSocialists": 0,
             "toOneNation": 0,
-            "toOther": 8
+            "toOther": 0
         },
         "OTH": {
             "toALP": 15.7,
             "toCoalition": 32.2,
             "toGreens": 23.5,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 28.7
         }
@@ -2189,6 +2720,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 17387,
         "COALITION": 7214,
         "GRN": 9045,
+        "VS": 0,
         "ON": 0,
         "OTH": 6694
     },
@@ -2196,6 +2728,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 43.1,
         "COALITION": 17.9,
         "GRN": 22.4,
+        "VS": 0,
         "ON": 0,
         "OTH": 16.6
     },
@@ -2204,6 +2737,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 0,
             "toCoalition": 29.5,
             "toGreens": 20.7,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 49.8
         },
@@ -2211,6 +2745,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 37,
             "toCoalition": 0,
             "toGreens": 63,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 0
         },
@@ -2218,20 +2753,31 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 67.2,
             "toCoalition": 18.6,
             "toGreens": 0,
+            "toVicSocialists": 0,
             "toOneNation": 0.1,
             "toOther": 14.1
         },
+        "VS": {
+            "toALP": 11,
+            "toCoalition": 6,
+            "toGreens": 74,
+            "toVicSocialists": 0,
+            "toOneNation": 3.5,
+            "toOther": 5.5
+        },
         "ON": {
-            "toALP": 17.8,
-            "toCoalition": 66.7,
-            "toGreens": 7.5,
+            "toALP": 19.3,
+            "toCoalition": 72.5,
+            "toGreens": 8.2,
+            "toVicSocialists": 0,
             "toOneNation": 0,
-            "toOther": 8
+            "toOther": 0
         },
         "OTH": {
             "toALP": 17.7,
             "toCoalition": 16.8,
             "toGreens": 53.1,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 12.3
         }
@@ -2253,6 +2799,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 17468,
         "COALITION": 9801,
         "GRN": 2650,
+        "VS": 0,
         "ON": 0,
         "OTH": 10454
     },
@@ -2260,6 +2807,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 43.3,
         "COALITION": 24.3,
         "GRN": 6.6,
+        "VS": 0,
         "ON": 0,
         "OTH": 25.9
     },
@@ -2268,6 +2816,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 0,
             "toCoalition": 29.5,
             "toGreens": 20.7,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 49.8
         },
@@ -2275,6 +2824,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 39.1,
             "toCoalition": 0,
             "toGreens": 25,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 35.9
         },
@@ -2282,20 +2832,31 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 42.8,
             "toCoalition": 16.4,
             "toGreens": 0,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 40.9
         },
+        "VS": {
+            "toALP": 11,
+            "toCoalition": 6,
+            "toGreens": 74,
+            "toVicSocialists": 0,
+            "toOneNation": 3.5,
+            "toOther": 5.5
+        },
         "ON": {
-            "toALP": 17.8,
-            "toCoalition": 66.7,
-            "toGreens": 7.5,
+            "toALP": 19.3,
+            "toCoalition": 72.5,
+            "toGreens": 8.2,
+            "toVicSocialists": 0,
             "toOneNation": 0,
-            "toOther": 8
+            "toOther": 0
         },
         "OTH": {
             "toALP": 25.3,
             "toCoalition": 21.4,
             "toGreens": 5.5,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 47.7
         }
@@ -2317,6 +2878,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 17026,
         "COALITION": 8233,
         "GRN": 3496,
+        "VS": 0,
         "ON": 0,
         "OTH": 8382
     },
@@ -2324,6 +2886,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 45.8,
         "COALITION": 22.2,
         "GRN": 9.4,
+        "VS": 0,
         "ON": 0,
         "OTH": 22.6
     },
@@ -2332,6 +2895,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 0,
             "toCoalition": 29.5,
             "toGreens": 20.7,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 49.8
         },
@@ -2339,6 +2903,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 39.1,
             "toCoalition": 0,
             "toGreens": 25,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 35.9
         },
@@ -2346,20 +2911,31 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 67.2,
             "toCoalition": 18.6,
             "toGreens": 0,
+            "toVicSocialists": 0,
             "toOneNation": 0.1,
             "toOther": 14.1
         },
+        "VS": {
+            "toALP": 11,
+            "toCoalition": 6,
+            "toGreens": 74,
+            "toVicSocialists": 0,
+            "toOneNation": 3.5,
+            "toOther": 5.5
+        },
         "ON": {
-            "toALP": 17.8,
-            "toCoalition": 66.7,
-            "toGreens": 7.5,
+            "toALP": 19.3,
+            "toCoalition": 72.5,
+            "toGreens": 8.2,
+            "toVicSocialists": 0,
             "toOneNation": 0,
-            "toOther": 8
+            "toOther": 0
         },
         "OTH": {
             "toALP": 20.7,
             "toCoalition": 18.5,
             "toGreens": 35.1,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 25.7
         }
@@ -2381,6 +2957,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 15094,
         "COALITION": 9066,
         "GRN": 2416,
+        "VS": 0,
         "ON": 0,
         "OTH": 9140
     },
@@ -2388,6 +2965,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 42.3,
         "COALITION": 25.4,
         "GRN": 6.8,
+        "VS": 0,
         "ON": 0,
         "OTH": 25.6
     },
@@ -2396,6 +2974,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 0,
             "toCoalition": 29.5,
             "toGreens": 20.7,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 49.8
         },
@@ -2403,6 +2982,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 39.1,
             "toCoalition": 0,
             "toGreens": 25,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 35.9
         },
@@ -2410,20 +2990,31 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 71.6,
             "toCoalition": 28.4,
             "toGreens": 0,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 0
         },
+        "VS": {
+            "toALP": 11,
+            "toCoalition": 6,
+            "toGreens": 74,
+            "toVicSocialists": 0,
+            "toOneNation": 3.5,
+            "toOther": 5.5
+        },
         "ON": {
-            "toALP": 17.8,
-            "toCoalition": 66.7,
-            "toGreens": 7.5,
+            "toALP": 19.3,
+            "toCoalition": 72.5,
+            "toGreens": 8.2,
+            "toVicSocialists": 0,
             "toOneNation": 0,
-            "toOther": 8
+            "toOther": 0
         },
         "OTH": {
             "toALP": 20.3,
             "toCoalition": 31.8,
             "toGreens": 22.1,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 25.8
         }
@@ -2445,6 +3036,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 18978,
         "COALITION": 12661,
         "GRN": 2547,
+        "VS": 0,
         "ON": 0,
         "OTH": 9479
     },
@@ -2452,6 +3044,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 43.5,
         "COALITION": 29,
         "GRN": 5.8,
+        "VS": 0,
         "ON": 0,
         "OTH": 21.7
     },
@@ -2460,6 +3053,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 0,
             "toCoalition": 29.5,
             "toGreens": 20.7,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 49.8
         },
@@ -2467,6 +3061,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 39.1,
             "toCoalition": 0,
             "toGreens": 25,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 35.9
         },
@@ -2474,20 +3069,31 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 55.8,
             "toCoalition": 18.5,
             "toGreens": 0,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 25.6
         },
+        "VS": {
+            "toALP": 11,
+            "toCoalition": 6,
+            "toGreens": 74,
+            "toVicSocialists": 0,
+            "toOneNation": 3.5,
+            "toOther": 5.5
+        },
         "ON": {
-            "toALP": 17.8,
-            "toCoalition": 66.7,
-            "toGreens": 7.5,
+            "toALP": 19.3,
+            "toCoalition": 72.5,
+            "toGreens": 8.2,
+            "toVicSocialists": 0,
             "toOneNation": 0,
-            "toOther": 8
+            "toOther": 0
         },
         "OTH": {
             "toALP": 16.8,
             "toCoalition": 15.2,
             "toGreens": 24.5,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 43.5
         }
@@ -2509,6 +3115,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 18173,
         "COALITION": 10438,
         "GRN": 2883,
+        "VS": 0,
         "ON": 0,
         "OTH": 7484
     },
@@ -2516,6 +3123,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 46.6,
         "COALITION": 26.8,
         "GRN": 7.4,
+        "VS": 0,
         "ON": 0,
         "OTH": 19.2
     },
@@ -2524,6 +3132,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 0,
             "toCoalition": 29.5,
             "toGreens": 20.7,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 49.8
         },
@@ -2531,6 +3140,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 39.1,
             "toCoalition": 0,
             "toGreens": 25,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 35.9
         },
@@ -2538,20 +3148,31 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 67.2,
             "toCoalition": 18.6,
             "toGreens": 0,
+            "toVicSocialists": 0,
             "toOneNation": 0.1,
             "toOther": 14.1
         },
+        "VS": {
+            "toALP": 11,
+            "toCoalition": 6,
+            "toGreens": 74,
+            "toVicSocialists": 0,
+            "toOneNation": 3.5,
+            "toOther": 5.5
+        },
         "ON": {
-            "toALP": 17.8,
-            "toCoalition": 66.7,
-            "toGreens": 7.5,
+            "toALP": 19.3,
+            "toCoalition": 72.5,
+            "toGreens": 8.2,
+            "toVicSocialists": 0,
             "toOneNation": 0,
-            "toOther": 8
+            "toOther": 0
         },
         "OTH": {
             "toALP": 21.9,
             "toCoalition": 19.8,
             "toGreens": 21.4,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 36.9
         }
@@ -2573,6 +3194,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 16173,
         "COALITION": 10928,
         "GRN": 6013,
+        "VS": 0,
         "ON": 0,
         "OTH": 5860
     },
@@ -2580,6 +3202,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 41.5,
         "COALITION": 28,
         "GRN": 15.4,
+        "VS": 0,
         "ON": 0,
         "OTH": 15
     },
@@ -2588,6 +3211,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 0,
             "toCoalition": 29.5,
             "toGreens": 20.7,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 49.8
         },
@@ -2595,6 +3219,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 39.1,
             "toCoalition": 0,
             "toGreens": 25,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 35.9
         },
@@ -2602,20 +3227,31 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 85.9,
             "toCoalition": 14.1,
             "toGreens": 0,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 0
         },
+        "VS": {
+            "toALP": 11,
+            "toCoalition": 6,
+            "toGreens": 74,
+            "toVicSocialists": 0,
+            "toOneNation": 3.5,
+            "toOther": 5.5
+        },
         "ON": {
-            "toALP": 17.8,
-            "toCoalition": 66.7,
-            "toGreens": 7.5,
+            "toALP": 19.3,
+            "toCoalition": 72.5,
+            "toGreens": 8.2,
+            "toVicSocialists": 0,
             "toOneNation": 0,
-            "toOther": 8
+            "toOther": 0
         },
         "OTH": {
             "toALP": 18.2,
             "toCoalition": 28.4,
             "toGreens": 30.9,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 22.4
         }
@@ -2637,6 +3273,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 15657,
         "COALITION": 9651,
         "GRN": 2657,
+        "VS": 0,
         "ON": 0,
         "OTH": 11134
     },
@@ -2644,6 +3281,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 40,
         "COALITION": 24.7,
         "GRN": 6.8,
+        "VS": 0,
         "ON": 0,
         "OTH": 28.5
     },
@@ -2652,6 +3290,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 0,
             "toCoalition": 29.5,
             "toGreens": 20.7,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 49.8
         },
@@ -2659,6 +3298,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 39.1,
             "toCoalition": 0,
             "toGreens": 25,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 35.9
         },
@@ -2666,20 +3306,31 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 55.7,
             "toCoalition": 44.3,
             "toGreens": 0,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 0
         },
+        "VS": {
+            "toALP": 11,
+            "toCoalition": 6,
+            "toGreens": 74,
+            "toVicSocialists": 0,
+            "toOneNation": 3.5,
+            "toOther": 5.5
+        },
         "ON": {
-            "toALP": 17.8,
-            "toCoalition": 66.7,
-            "toGreens": 7.5,
+            "toALP": 19.3,
+            "toCoalition": 72.5,
+            "toGreens": 8.2,
+            "toVicSocialists": 0,
             "toOneNation": 0,
-            "toOther": 8
+            "toOther": 0
         },
         "OTH": {
             "toALP": 19.1,
             "toCoalition": 21,
             "toGreens": 28.5,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 31.4
         }
@@ -2701,6 +3352,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 12168,
         "COALITION": 12207,
         "GRN": 3190,
+        "VS": 0,
         "ON": 0,
         "OTH": 14552
     },
@@ -2708,6 +3360,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 28.9,
         "COALITION": 29,
         "GRN": 7.6,
+        "VS": 0,
         "ON": 0,
         "OTH": 34.6
     },
@@ -2716,6 +3369,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 0,
             "toCoalition": 29.5,
             "toGreens": 20.7,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 49.8
         },
@@ -2723,6 +3377,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 52.3,
             "toCoalition": 0,
             "toGreens": 0,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 47.7
         },
@@ -2730,20 +3385,31 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 78,
             "toCoalition": 22,
             "toGreens": 0,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 0
         },
+        "VS": {
+            "toALP": 11,
+            "toCoalition": 6,
+            "toGreens": 74,
+            "toVicSocialists": 0,
+            "toOneNation": 3.5,
+            "toOther": 5.5
+        },
         "ON": {
-            "toALP": 17.8,
-            "toCoalition": 66.7,
-            "toGreens": 7.5,
+            "toALP": 19.3,
+            "toCoalition": 72.5,
+            "toGreens": 8.2,
+            "toVicSocialists": 0,
             "toOneNation": 0,
-            "toOther": 8
+            "toOther": 0
         },
         "OTH": {
             "toALP": 18.2,
             "toCoalition": 28.1,
             "toGreens": 19.7,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 33.9
         }
@@ -2765,6 +3431,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 18567,
         "COALITION": 14344,
         "GRN": 3117,
+        "VS": 0,
         "ON": 0,
         "OTH": 6214
     },
@@ -2772,6 +3439,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 44,
         "COALITION": 34,
         "GRN": 7.4,
+        "VS": 0,
         "ON": 0,
         "OTH": 14.7
     },
@@ -2780,6 +3448,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 0,
             "toCoalition": 29.5,
             "toGreens": 20.7,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 49.8
         },
@@ -2787,6 +3456,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 39.1,
             "toCoalition": 0,
             "toGreens": 25,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 35.9
         },
@@ -2794,20 +3464,31 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 71.5,
             "toCoalition": 28.5,
             "toGreens": 0,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 0
         },
+        "VS": {
+            "toALP": 11,
+            "toCoalition": 6,
+            "toGreens": 74,
+            "toVicSocialists": 0,
+            "toOneNation": 3.5,
+            "toOther": 5.5
+        },
         "ON": {
-            "toALP": 17.8,
-            "toCoalition": 66.7,
-            "toGreens": 7.5,
+            "toALP": 19.3,
+            "toCoalition": 72.5,
+            "toGreens": 8.2,
+            "toVicSocialists": 0,
             "toOneNation": 0,
-            "toOther": 8
+            "toOther": 0
         },
         "OTH": {
             "toALP": 23.2,
             "toCoalition": 30.7,
             "toGreens": 19.8,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 26.3
         }
@@ -2829,6 +3510,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 16253,
         "COALITION": 11895,
         "GRN": 2459,
+        "VS": 0,
         "ON": 0,
         "OTH": 7099
     },
@@ -2836,6 +3518,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 43.1,
         "COALITION": 31.5,
         "GRN": 6.5,
+        "VS": 0,
         "ON": 0,
         "OTH": 18.8
     },
@@ -2844,6 +3527,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 0,
             "toCoalition": 29.5,
             "toGreens": 20.7,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 49.8
         },
@@ -2851,6 +3535,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 39.1,
             "toCoalition": 0,
             "toGreens": 25,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 35.9
         },
@@ -2858,20 +3543,31 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 72.2,
             "toCoalition": 27.8,
             "toGreens": 0,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 0
         },
+        "VS": {
+            "toALP": 11,
+            "toCoalition": 6,
+            "toGreens": 74,
+            "toVicSocialists": 0,
+            "toOneNation": 3.5,
+            "toOther": 5.5
+        },
         "ON": {
-            "toALP": 17.8,
-            "toCoalition": 66.7,
-            "toGreens": 7.5,
+            "toALP": 19.3,
+            "toCoalition": 72.5,
+            "toGreens": 8.2,
+            "toVicSocialists": 0,
             "toOneNation": 0,
-            "toOther": 8
+            "toOther": 0
         },
         "OTH": {
             "toALP": 17,
             "toCoalition": 33.7,
             "toGreens": 23.3,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 25.9
         }
@@ -2893,6 +3589,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 14283,
         "COALITION": 17600,
         "GRN": 3055,
+        "VS": 0,
         "ON": 0,
         "OTH": 8431
     },
@@ -2900,6 +3597,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 32.9,
         "COALITION": 40.6,
         "GRN": 7,
+        "VS": 0,
         "ON": 0,
         "OTH": 19.4
     },
@@ -2908,6 +3606,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 0,
             "toCoalition": 29.5,
             "toGreens": 20.7,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 49.8
         },
@@ -2915,6 +3614,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 39.1,
             "toCoalition": 0,
             "toGreens": 25,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 35.9
         },
@@ -2922,20 +3622,31 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 66.6,
             "toCoalition": 14.6,
             "toGreens": 0,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 18.9
         },
+        "VS": {
+            "toALP": 11,
+            "toCoalition": 6,
+            "toGreens": 74,
+            "toVicSocialists": 0,
+            "toOneNation": 3.5,
+            "toOther": 5.5
+        },
         "ON": {
-            "toALP": 17.8,
-            "toCoalition": 66.7,
-            "toGreens": 7.5,
+            "toALP": 19.3,
+            "toCoalition": 72.5,
+            "toGreens": 8.2,
+            "toVicSocialists": 0,
             "toOneNation": 0,
-            "toOther": 8
+            "toOther": 0
         },
         "OTH": {
             "toALP": 29.9,
             "toCoalition": 45.9,
             "toGreens": 5.9,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 18.3
         }
@@ -2957,6 +3668,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 15874,
         "COALITION": 20031,
         "GRN": 4297,
+        "VS": 0,
         "ON": 0,
         "OTH": 4087
     },
@@ -2964,6 +3676,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 35.8,
         "COALITION": 45.2,
         "GRN": 9.7,
+        "VS": 0,
         "ON": 0,
         "OTH": 9.2
     },
@@ -2972,6 +3685,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 0,
             "toCoalition": 29.5,
             "toGreens": 20.7,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 49.8
         },
@@ -2979,6 +3693,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 39.1,
             "toCoalition": 0,
             "toGreens": 25,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 35.9
         },
@@ -2986,20 +3701,31 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 67.2,
             "toCoalition": 18.6,
             "toGreens": 0,
+            "toVicSocialists": 0,
             "toOneNation": 0.1,
             "toOther": 14.1
         },
+        "VS": {
+            "toALP": 11,
+            "toCoalition": 6,
+            "toGreens": 74,
+            "toVicSocialists": 0,
+            "toOneNation": 3.5,
+            "toOther": 5.5
+        },
         "ON": {
-            "toALP": 17.8,
-            "toCoalition": 66.7,
-            "toGreens": 7.5,
+            "toALP": 19.3,
+            "toCoalition": 72.5,
+            "toGreens": 8.2,
+            "toVicSocialists": 0,
             "toOneNation": 0,
-            "toOther": 8
+            "toOther": 0
         },
         "OTH": {
             "toALP": 11.7,
             "toCoalition": 40.2,
             "toGreens": 24.1,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 24
         }
@@ -3021,6 +3747,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 21586,
         "COALITION": 13141,
         "GRN": 3282,
+        "VS": 0,
         "ON": 0,
         "OTH": 5291
     },
@@ -3028,6 +3755,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 49.9,
         "COALITION": 30.3,
         "GRN": 7.6,
+        "VS": 0,
         "ON": 0,
         "OTH": 12.2
     },
@@ -3036,6 +3764,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 0,
             "toCoalition": 29.5,
             "toGreens": 20.7,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 49.8
         },
@@ -3043,6 +3772,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 39.1,
             "toCoalition": 0,
             "toGreens": 25,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 35.9
         },
@@ -3050,20 +3780,31 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 67.2,
             "toCoalition": 18.6,
             "toGreens": 0,
+            "toVicSocialists": 0,
             "toOneNation": 0.1,
             "toOther": 14.1
         },
+        "VS": {
+            "toALP": 11,
+            "toCoalition": 6,
+            "toGreens": 74,
+            "toVicSocialists": 0,
+            "toOneNation": 3.5,
+            "toOther": 5.5
+        },
         "ON": {
-            "toALP": 17.8,
-            "toCoalition": 66.7,
-            "toGreens": 7.5,
+            "toALP": 19.3,
+            "toCoalition": 72.5,
+            "toGreens": 8.2,
+            "toVicSocialists": 0,
             "toOneNation": 0,
-            "toOther": 8
+            "toOther": 0
         },
         "OTH": {
             "toALP": 8.1,
             "toCoalition": 10.8,
             "toGreens": 6,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 75.2
         }
@@ -3085,6 +3826,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 18853,
         "COALITION": 11230,
         "GRN": 2282,
+        "VS": 0,
         "ON": 0,
         "OTH": 8457
     },
@@ -3092,6 +3834,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 46.2,
         "COALITION": 27.5,
         "GRN": 5.6,
+        "VS": 0,
         "ON": 0,
         "OTH": 20.7
     },
@@ -3100,6 +3843,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 0,
             "toCoalition": 29.5,
             "toGreens": 20.7,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 49.8
         },
@@ -3107,6 +3851,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 39.1,
             "toCoalition": 0,
             "toGreens": 25,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 35.9
         },
@@ -3114,20 +3859,31 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 56.3,
             "toCoalition": 12.3,
             "toGreens": 0,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 31.4
         },
+        "VS": {
+            "toALP": 11,
+            "toCoalition": 6,
+            "toGreens": 74,
+            "toVicSocialists": 0,
+            "toOneNation": 3.5,
+            "toOther": 5.5
+        },
         "ON": {
-            "toALP": 17.8,
-            "toCoalition": 66.7,
-            "toGreens": 7.5,
+            "toALP": 19.3,
+            "toCoalition": 72.5,
+            "toGreens": 8.2,
+            "toVicSocialists": 0,
             "toOneNation": 0,
-            "toOther": 8
+            "toOther": 0
         },
         "OTH": {
             "toALP": 17.9,
             "toCoalition": 19,
             "toGreens": 13.3,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 49.8
         }
@@ -3149,6 +3905,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 21677,
         "COALITION": 8475,
         "GRN": 3215,
+        "VS": 0,
         "ON": 0,
         "OTH": 6140
     },
@@ -3156,6 +3913,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 54.9,
         "COALITION": 21.5,
         "GRN": 8.1,
+        "VS": 0,
         "ON": 0,
         "OTH": 15.5
     },
@@ -3164,6 +3922,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 0,
             "toCoalition": 29.5,
             "toGreens": 20.7,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 49.8
         },
@@ -3171,6 +3930,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 39.1,
             "toCoalition": 0,
             "toGreens": 25,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 35.9
         },
@@ -3178,20 +3938,31 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 67.2,
             "toCoalition": 18.6,
             "toGreens": 0,
+            "toVicSocialists": 0,
             "toOneNation": 0.1,
             "toOther": 14.1
         },
+        "VS": {
+            "toALP": 11,
+            "toCoalition": 6,
+            "toGreens": 74,
+            "toVicSocialists": 0,
+            "toOneNation": 3.5,
+            "toOther": 5.5
+        },
         "ON": {
-            "toALP": 17.8,
-            "toCoalition": 66.7,
-            "toGreens": 7.5,
+            "toALP": 19.3,
+            "toCoalition": 72.5,
+            "toGreens": 8.2,
+            "toVicSocialists": 0,
             "toOneNation": 0,
-            "toOther": 8
+            "toOther": 0
         },
         "OTH": {
             "toALP": 26.9,
             "toCoalition": 40.4,
             "toGreens": 31.3,
+            "toVicSocialists": 0,
             "toOneNation": 1.4,
             "toOther": 0
         }
@@ -3213,6 +3984,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 16595,
         "COALITION": 11762,
         "GRN": 5060,
+        "VS": 0,
         "ON": 0,
         "OTH": 6524
     },
@@ -3220,6 +3992,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 41.5,
         "COALITION": 29.4,
         "GRN": 12.7,
+        "VS": 0,
         "ON": 0,
         "OTH": 16.3
     },
@@ -3228,6 +4001,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 0,
             "toCoalition": 29.5,
             "toGreens": 20.7,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 49.8
         },
@@ -3235,6 +4009,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 39.1,
             "toCoalition": 0,
             "toGreens": 25,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 35.9
         },
@@ -3242,20 +4017,31 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 78.5,
             "toCoalition": 0,
             "toGreens": 0,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 21.5
         },
+        "VS": {
+            "toALP": 11,
+            "toCoalition": 6,
+            "toGreens": 74,
+            "toVicSocialists": 0,
+            "toOneNation": 3.5,
+            "toOther": 5.5
+        },
         "ON": {
-            "toALP": 17.8,
-            "toCoalition": 66.7,
-            "toGreens": 7.5,
+            "toALP": 19.3,
+            "toCoalition": 72.5,
+            "toGreens": 8.2,
+            "toVicSocialists": 0,
             "toOneNation": 0,
-            "toOther": 8
+            "toOther": 0
         },
         "OTH": {
             "toALP": 9.5,
             "toCoalition": 0,
             "toGreens": 23.5,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 67
         }
@@ -3277,6 +4063,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 19398,
         "COALITION": 13829,
         "GRN": 4526,
+        "VS": 0,
         "ON": 0,
         "OTH": 6306
     },
@@ -3284,6 +4071,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 44,
         "COALITION": 31.4,
         "GRN": 10.3,
+        "VS": 0,
         "ON": 0,
         "OTH": 14.3
     },
@@ -3292,6 +4080,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 0,
             "toCoalition": 29.5,
             "toGreens": 20.7,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 49.8
         },
@@ -3299,6 +4088,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 39.1,
             "toCoalition": 0,
             "toGreens": 25,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 35.9
         },
@@ -3306,20 +4096,31 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 76.8,
             "toCoalition": 23.2,
             "toGreens": 0,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 0
         },
+        "VS": {
+            "toALP": 11,
+            "toCoalition": 6,
+            "toGreens": 74,
+            "toVicSocialists": 0,
+            "toOneNation": 3.5,
+            "toOther": 5.5
+        },
         "ON": {
-            "toALP": 17.8,
-            "toCoalition": 66.7,
-            "toGreens": 7.5,
+            "toALP": 19.3,
+            "toCoalition": 72.5,
+            "toGreens": 8.2,
+            "toVicSocialists": 0,
             "toOneNation": 0,
-            "toOther": 8
+            "toOther": 0
         },
         "OTH": {
             "toALP": 18.6,
             "toCoalition": 38.8,
             "toGreens": 20,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 22.6
         }
@@ -3341,6 +4142,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 14481,
         "COALITION": 7817,
         "GRN": 2153,
+        "VS": 0,
         "ON": 0,
         "OTH": 11593
     },
@@ -3348,6 +4150,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 40.2,
         "COALITION": 21.7,
         "GRN": 6,
+        "VS": 0,
         "ON": 0,
         "OTH": 32.2
     },
@@ -3356,6 +4159,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 0,
             "toCoalition": 29.5,
             "toGreens": 20.7,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 49.8
         },
@@ -3363,6 +4167,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 55.2,
             "toCoalition": 0,
             "toGreens": 0,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 44.8
         },
@@ -3370,20 +4175,31 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 67.2,
             "toCoalition": 10,
             "toGreens": 0,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 22.8
         },
+        "VS": {
+            "toALP": 11,
+            "toCoalition": 6,
+            "toGreens": 74,
+            "toVicSocialists": 0,
+            "toOneNation": 3.5,
+            "toOther": 5.5
+        },
         "ON": {
-            "toALP": 17.8,
-            "toCoalition": 66.7,
-            "toGreens": 7.5,
+            "toALP": 19.3,
+            "toCoalition": 72.5,
+            "toGreens": 8.2,
+            "toVicSocialists": 0,
             "toOneNation": 0,
-            "toOther": 8
+            "toOther": 0
         },
         "OTH": {
             "toALP": 26.9,
             "toCoalition": 40.4,
             "toGreens": 31.3,
+            "toVicSocialists": 0,
             "toOneNation": 1.4,
             "toOther": 0
         }
@@ -3405,6 +4221,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 19350,
         "COALITION": 11291,
         "GRN": 2809,
+        "VS": 0,
         "ON": 0,
         "OTH": 7920
     },
@@ -3412,6 +4229,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 46.8,
         "COALITION": 27.3,
         "GRN": 6.8,
+        "VS": 0,
         "ON": 0,
         "OTH": 19.1
     },
@@ -3420,6 +4238,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 0,
             "toCoalition": 29.5,
             "toGreens": 20.7,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 49.8
         },
@@ -3427,6 +4246,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 39.1,
             "toCoalition": 0,
             "toGreens": 25,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 35.9
         },
@@ -3434,20 +4254,31 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 60.6,
             "toCoalition": 16.5,
             "toGreens": 0,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 22.8
         },
+        "VS": {
+            "toALP": 11,
+            "toCoalition": 6,
+            "toGreens": 74,
+            "toVicSocialists": 0,
+            "toOneNation": 3.5,
+            "toOther": 5.5
+        },
         "ON": {
-            "toALP": 17.8,
-            "toCoalition": 66.7,
-            "toGreens": 7.5,
+            "toALP": 19.3,
+            "toCoalition": 72.5,
+            "toGreens": 8.2,
+            "toVicSocialists": 0,
             "toOneNation": 0,
-            "toOther": 8
+            "toOther": 0
         },
         "OTH": {
             "toALP": 15.9,
             "toCoalition": 20.5,
             "toGreens": 8.5,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 55
         }
@@ -3469,6 +4300,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 20562,
         "COALITION": 12280,
         "GRN": 2836,
+        "VS": 0,
         "ON": 0,
         "OTH": 7181
     },
@@ -3476,6 +4308,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 48,
         "COALITION": 28.7,
         "GRN": 6.6,
+        "VS": 0,
         "ON": 0,
         "OTH": 16.8
     },
@@ -3484,6 +4317,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 0,
             "toCoalition": 29.5,
             "toGreens": 20.7,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 49.8
         },
@@ -3491,6 +4325,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 39.1,
             "toCoalition": 0,
             "toGreens": 25,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 35.9
         },
@@ -3498,20 +4333,31 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 59.3,
             "toCoalition": 13.5,
             "toGreens": 0,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 27.2
         },
+        "VS": {
+            "toALP": 11,
+            "toCoalition": 6,
+            "toGreens": 74,
+            "toVicSocialists": 0,
+            "toOneNation": 3.5,
+            "toOther": 5.5
+        },
         "ON": {
-            "toALP": 17.8,
-            "toCoalition": 66.7,
-            "toGreens": 7.5,
+            "toALP": 19.3,
+            "toCoalition": 72.5,
+            "toGreens": 8.2,
+            "toVicSocialists": 0,
             "toOneNation": 0,
-            "toOther": 8
+            "toOther": 0
         },
         "OTH": {
             "toALP": 9.7,
             "toCoalition": 19.3,
             "toGreens": 15.1,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 55.9
         }
@@ -3533,6 +4379,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 18441,
         "COALITION": 11593,
         "GRN": 3227,
+        "VS": 0,
         "ON": 0,
         "OTH": 7303
     },
@@ -3540,6 +4387,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 45.5,
         "COALITION": 28.6,
         "GRN": 8,
+        "VS": 0,
         "ON": 0,
         "OTH": 18
     },
@@ -3548,6 +4396,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 0,
             "toCoalition": 29.5,
             "toGreens": 20.7,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 49.8
         },
@@ -3555,6 +4404,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 39.1,
             "toCoalition": 0,
             "toGreens": 25,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 35.9
         },
@@ -3562,20 +4412,31 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 66.2,
             "toCoalition": 15.6,
             "toGreens": 0,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 18.3
         },
+        "VS": {
+            "toALP": 11,
+            "toCoalition": 6,
+            "toGreens": 74,
+            "toVicSocialists": 0,
+            "toOneNation": 3.5,
+            "toOther": 5.5
+        },
         "ON": {
-            "toALP": 17.8,
-            "toCoalition": 66.7,
-            "toGreens": 7.5,
+            "toALP": 19.3,
+            "toCoalition": 72.5,
+            "toGreens": 8.2,
+            "toVicSocialists": 0,
             "toOneNation": 0,
-            "toOther": 8
+            "toOther": 0
         },
         "OTH": {
             "toALP": 17,
             "toCoalition": 14,
             "toGreens": 15.6,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 53.4
         }
@@ -3597,6 +4458,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 5375,
         "COALITION": 17658,
         "GRN": 1592,
+        "VS": 0,
         "ON": 0,
         "OTH": 16510
     },
@@ -3604,6 +4466,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 13.1,
         "COALITION": 42.9,
         "GRN": 3.9,
+        "VS": 0,
         "ON": 0,
         "OTH": 40.1
     },
@@ -3612,6 +4475,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 0,
             "toCoalition": 53.1,
             "toGreens": 0,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 46.9
         },
@@ -3619,6 +4483,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 39.1,
             "toCoalition": 0,
             "toGreens": 25,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 35.9
         },
@@ -3626,20 +4491,31 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 29.9,
             "toCoalition": 11.8,
             "toGreens": 0,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 58.4
         },
+        "VS": {
+            "toALP": 11,
+            "toCoalition": 6,
+            "toGreens": 74,
+            "toVicSocialists": 0,
+            "toOneNation": 3.5,
+            "toOther": 5.5
+        },
         "ON": {
-            "toALP": 17.8,
-            "toCoalition": 66.7,
-            "toGreens": 7.5,
+            "toALP": 19.3,
+            "toCoalition": 72.5,
+            "toGreens": 8.2,
+            "toVicSocialists": 0,
             "toOneNation": 0,
-            "toOther": 8
+            "toOther": 0
         },
         "OTH": {
             "toALP": 8,
             "toCoalition": 31,
             "toGreens": 15.5,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 45.5
         }
@@ -3661,6 +4537,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 12284,
         "COALITION": 20119,
         "GRN": 4753,
+        "VS": 0,
         "ON": 0,
         "OTH": 5243
     },
@@ -3668,6 +4545,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 29,
         "COALITION": 47.5,
         "GRN": 11.2,
+        "VS": 0,
         "ON": 0,
         "OTH": 12.4
     },
@@ -3676,6 +4554,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 0,
             "toCoalition": 29.5,
             "toGreens": 20.7,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 49.8
         },
@@ -3683,6 +4562,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 39.1,
             "toCoalition": 0,
             "toGreens": 25,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 35.9
         },
@@ -3690,20 +4570,31 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 67.2,
             "toCoalition": 18.6,
             "toGreens": 0,
+            "toVicSocialists": 0,
             "toOneNation": 0.1,
             "toOther": 14.1
         },
+        "VS": {
+            "toALP": 11,
+            "toCoalition": 6,
+            "toGreens": 74,
+            "toVicSocialists": 0,
+            "toOneNation": 3.5,
+            "toOther": 5.5
+        },
         "ON": {
-            "toALP": 17.8,
-            "toCoalition": 66.7,
-            "toGreens": 7.5,
+            "toALP": 19.3,
+            "toCoalition": 72.5,
+            "toGreens": 8.2,
+            "toVicSocialists": 0,
             "toOneNation": 0,
-            "toOther": 8
+            "toOther": 0
         },
         "OTH": {
             "toALP": 12.1,
             "toCoalition": 33.3,
             "toGreens": 24.5,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 30.1
         }
@@ -3725,6 +4616,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 12840,
         "COALITION": 22723,
         "GRN": 2245,
+        "VS": 0,
         "ON": 0,
         "OTH": 4434
     },
@@ -3732,6 +4624,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 30.4,
         "COALITION": 53.8,
         "GRN": 5.3,
+        "VS": 0,
         "ON": 0,
         "OTH": 10.5
     },
@@ -3740,6 +4633,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 0,
             "toCoalition": 29.5,
             "toGreens": 20.7,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 49.8
         },
@@ -3747,6 +4641,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 13,
             "toCoalition": 87,
             "toGreens": 0,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 0
         },
@@ -3754,20 +4649,31 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 66.2,
             "toCoalition": 19.3,
             "toGreens": 0,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 14.4
         },
+        "VS": {
+            "toALP": 11,
+            "toCoalition": 6,
+            "toGreens": 74,
+            "toVicSocialists": 0,
+            "toOneNation": 3.5,
+            "toOther": 5.5
+        },
         "ON": {
-            "toALP": 17.8,
-            "toCoalition": 66.7,
-            "toGreens": 7.5,
+            "toALP": 19.3,
+            "toCoalition": 72.5,
+            "toGreens": 8.2,
+            "toVicSocialists": 0,
             "toOneNation": 0,
-            "toOther": 8
+            "toOther": 0
         },
         "OTH": {
             "toALP": 15.2,
             "toCoalition": 54.9,
             "toGreens": 7.2,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 22.6
         }
@@ -3789,6 +4695,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 2483,
         "COALITION": 17159,
         "GRN": 894,
+        "VS": 0,
         "ON": 0,
         "OTH": 17604
     },
@@ -3796,6 +4703,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 6.5,
         "COALITION": 45,
         "GRN": 2.3,
+        "VS": 0,
         "ON": 0,
         "OTH": 46.2
     },
@@ -3804,6 +4712,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 0,
             "toCoalition": 80.5,
             "toGreens": 0,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 19.5
         },
@@ -3811,6 +4720,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 0,
             "toCoalition": 77.1,
             "toGreens": 0,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 22.9
         },
@@ -3818,20 +4728,31 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 24.9,
             "toCoalition": 18.2,
             "toGreens": 0,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 56.8
         },
+        "VS": {
+            "toALP": 11,
+            "toCoalition": 6,
+            "toGreens": 74,
+            "toVicSocialists": 0,
+            "toOneNation": 3.5,
+            "toOther": 5.5
+        },
         "ON": {
-            "toALP": 17.8,
-            "toCoalition": 66.7,
-            "toGreens": 7.5,
+            "toALP": 19.3,
+            "toCoalition": 72.5,
+            "toGreens": 8.2,
+            "toVicSocialists": 0,
             "toOneNation": 0,
-            "toOther": 8
+            "toOther": 0
         },
         "OTH": {
             "toALP": 8.3,
             "toCoalition": 44.1,
             "toGreens": 3,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 44.6
         }
@@ -3853,6 +4774,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 7543,
         "COALITION": 24831,
         "GRN": 1560,
+        "VS": 0,
         "ON": 0,
         "OTH": 6257
     },
@@ -3860,6 +4782,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 18.8,
         "COALITION": 61.8,
         "GRN": 3.9,
+        "VS": 0,
         "ON": 0,
         "OTH": 15.6
     },
@@ -3868,6 +4791,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 0,
             "toCoalition": 29.5,
             "toGreens": 20.7,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 49.8
         },
@@ -3875,6 +4799,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 39.1,
             "toCoalition": 0,
             "toGreens": 25,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 35.9
         },
@@ -3882,20 +4807,31 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 67.2,
             "toCoalition": 18.6,
             "toGreens": 0,
+            "toVicSocialists": 0,
             "toOneNation": 0.1,
             "toOther": 14.1
         },
+        "VS": {
+            "toALP": 11,
+            "toCoalition": 6,
+            "toGreens": 74,
+            "toVicSocialists": 0,
+            "toOneNation": 3.5,
+            "toOther": 5.5
+        },
         "ON": {
-            "toALP": 17.8,
-            "toCoalition": 66.7,
-            "toGreens": 7.5,
+            "toALP": 19.3,
+            "toCoalition": 72.5,
+            "toGreens": 8.2,
+            "toVicSocialists": 0,
             "toOneNation": 0,
-            "toOther": 8
+            "toOther": 0
         },
         "OTH": {
             "toALP": 26.9,
             "toCoalition": 40.4,
             "toGreens": 31.3,
+            "toVicSocialists": 0,
             "toOneNation": 1.4,
             "toOther": 0
         }
@@ -3917,6 +4853,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 8369,
         "COALITION": 21057,
         "GRN": 3625,
+        "VS": 0,
         "ON": 0,
         "OTH": 7339
     },
@@ -3924,6 +4861,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 20.7,
         "COALITION": 52.1,
         "GRN": 9,
+        "VS": 0,
         "ON": 0,
         "OTH": 18.2
     },
@@ -3932,6 +4870,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 0,
             "toCoalition": 29.5,
             "toGreens": 20.7,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 49.8
         },
@@ -3939,6 +4878,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 39.1,
             "toCoalition": 0,
             "toGreens": 25,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 35.9
         },
@@ -3946,20 +4886,31 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 67.2,
             "toCoalition": 18.6,
             "toGreens": 0,
+            "toVicSocialists": 0,
             "toOneNation": 0.1,
             "toOther": 14.1
         },
+        "VS": {
+            "toALP": 11,
+            "toCoalition": 6,
+            "toGreens": 74,
+            "toVicSocialists": 0,
+            "toOneNation": 3.5,
+            "toOther": 5.5
+        },
         "ON": {
-            "toALP": 17.8,
-            "toCoalition": 66.7,
-            "toGreens": 7.5,
+            "toALP": 19.3,
+            "toCoalition": 72.5,
+            "toGreens": 8.2,
+            "toVicSocialists": 0,
             "toOneNation": 0,
-            "toOther": 8
+            "toOther": 0
         },
         "OTH": {
             "toALP": 26.9,
             "toCoalition": 40.4,
             "toGreens": 31.3,
+            "toVicSocialists": 0,
             "toOneNation": 1.4,
             "toOther": 0
         }
@@ -3981,6 +4932,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 3285,
         "COALITION": 21733,
         "GRN": 1056,
+        "VS": 0,
         "ON": 0,
         "OTH": 15227
     },
@@ -3988,6 +4940,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 8,
         "COALITION": 52.6,
         "GRN": 2.6,
+        "VS": 0,
         "ON": 0,
         "OTH": 36.9
     },
@@ -3996,6 +4949,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 0,
             "toCoalition": 16.4,
             "toGreens": 0,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 83.6
         },
@@ -4003,6 +4957,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 0,
             "toCoalition": 0,
             "toGreens": 0,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 100
         },
@@ -4010,20 +4965,31 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 35.5,
             "toCoalition": 6.4,
             "toGreens": 0,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 58.1
         },
+        "VS": {
+            "toALP": 11,
+            "toCoalition": 6,
+            "toGreens": 74,
+            "toVicSocialists": 0,
+            "toOneNation": 3.5,
+            "toOther": 5.5
+        },
         "ON": {
-            "toALP": 17.8,
-            "toCoalition": 66.7,
-            "toGreens": 7.5,
+            "toALP": 19.3,
+            "toCoalition": 72.5,
+            "toGreens": 8.2,
+            "toVicSocialists": 0,
             "toOneNation": 0,
-            "toOther": 8
+            "toOther": 0
         },
         "OTH": {
             "toALP": 13.5,
             "toCoalition": 14.8,
             "toGreens": 6.8,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 64.9
         }
@@ -4045,6 +5011,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 22010,
         "COALITION": 12478,
         "GRN": 3944,
+        "VS": 0,
         "ON": 2597,
         "OTH": 4539
     },
@@ -4052,6 +5019,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 48.3,
         "COALITION": 27.4,
         "GRN": 8.7,
+        "VS": 0,
         "ON": 5.7,
         "OTH": 10
     },
@@ -4060,6 +5028,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 0,
             "toCoalition": 29.5,
             "toGreens": 20.7,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 49.8
         },
@@ -4067,6 +5036,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 39.1,
             "toCoalition": 0,
             "toGreens": 25,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 35.9
         },
@@ -4074,20 +5044,31 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 67.2,
             "toCoalition": 18.6,
             "toGreens": 0,
+            "toVicSocialists": 0,
             "toOneNation": 0.1,
             "toOther": 14.1
         },
+        "VS": {
+            "toALP": 11,
+            "toCoalition": 6,
+            "toGreens": 74,
+            "toVicSocialists": 0,
+            "toOneNation": 3.5,
+            "toOther": 5.5
+        },
         "ON": {
-            "toALP": 17.8,
-            "toCoalition": 66.7,
-            "toGreens": 7.5,
+            "toALP": 19.3,
+            "toCoalition": 72.5,
+            "toGreens": 8.2,
+            "toVicSocialists": 0,
             "toOneNation": 0,
-            "toOther": 8
+            "toOther": 0
         },
         "OTH": {
             "toALP": 15.4,
             "toCoalition": 18.9,
             "toGreens": 19.2,
+            "toVicSocialists": 0,
             "toOneNation": 34.8,
             "toOther": 11.7
         }
@@ -4109,6 +5090,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 18704,
         "COALITION": 10057,
         "GRN": 4634,
+        "VS": 0,
         "ON": 0,
         "OTH": 6853
     },
@@ -4116,6 +5098,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 46.5,
         "COALITION": 25,
         "GRN": 11.5,
+        "VS": 0,
         "ON": 0,
         "OTH": 17
     },
@@ -4124,6 +5107,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 0,
             "toCoalition": 29.5,
             "toGreens": 20.7,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 49.8
         },
@@ -4131,6 +5115,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 39.1,
             "toCoalition": 0,
             "toGreens": 25,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 35.9
         },
@@ -4138,20 +5123,31 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 67.2,
             "toCoalition": 18.6,
             "toGreens": 0,
+            "toVicSocialists": 0,
             "toOneNation": 0.1,
             "toOther": 14.1
         },
+        "VS": {
+            "toALP": 11,
+            "toCoalition": 6,
+            "toGreens": 74,
+            "toVicSocialists": 0,
+            "toOneNation": 3.5,
+            "toOther": 5.5
+        },
         "ON": {
-            "toALP": 17.8,
-            "toCoalition": 66.7,
-            "toGreens": 7.5,
+            "toALP": 19.3,
+            "toCoalition": 72.5,
+            "toGreens": 8.2,
+            "toVicSocialists": 0,
             "toOneNation": 0,
-            "toOther": 8
+            "toOther": 0
         },
         "OTH": {
             "toALP": 17.3,
             "toCoalition": 32.5,
             "toGreens": 20.3,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 29.8
         }
@@ -4173,6 +5169,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 17234,
         "COALITION": 12463,
         "GRN": 5214,
+        "VS": 0,
         "ON": 1511,
         "OTH": 5167
     },
@@ -4180,6 +5177,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 41.4,
         "COALITION": 30,
         "GRN": 12.5,
+        "VS": 0,
         "ON": 3.6,
         "OTH": 12.4
     },
@@ -4188,6 +5186,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 0,
             "toCoalition": 29.5,
             "toGreens": 20.7,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 49.8
         },
@@ -4195,6 +5194,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 39.1,
             "toCoalition": 0,
             "toGreens": 25,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 35.9
         },
@@ -4202,13 +5202,23 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 83.5,
             "toCoalition": 16.5,
             "toGreens": 0,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 0
+        },
+        "VS": {
+            "toALP": 11,
+            "toCoalition": 6,
+            "toGreens": 74,
+            "toVicSocialists": 0,
+            "toOneNation": 3.5,
+            "toOther": 5.5
         },
         "ON": {
             "toALP": 20.2,
             "toCoalition": 63.5,
             "toGreens": 16.3,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 0
         },
@@ -4216,6 +5226,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 17.3,
             "toCoalition": 21.2,
             "toGreens": 22.6,
+            "toVicSocialists": 0,
             "toOneNation": 26.4,
             "toOther": 12.5
         }
@@ -4237,6 +5248,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 16328,
         "COALITION": 13361,
         "GRN": 2537,
+        "VS": 0,
         "ON": 0,
         "OTH": 7193
     },
@@ -4244,6 +5256,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 41.4,
         "COALITION": 33.9,
         "GRN": 6.4,
+        "VS": 0,
         "ON": 0,
         "OTH": 18.2
     },
@@ -4252,6 +5265,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 0,
             "toCoalition": 29.5,
             "toGreens": 20.7,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 49.8
         },
@@ -4259,6 +5273,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 39.1,
             "toCoalition": 0,
             "toGreens": 25,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 35.9
         },
@@ -4266,20 +5281,31 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 61.8,
             "toCoalition": 12.4,
             "toGreens": 0,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 25.8
         },
+        "VS": {
+            "toALP": 11,
+            "toCoalition": 6,
+            "toGreens": 74,
+            "toVicSocialists": 0,
+            "toOneNation": 3.5,
+            "toOther": 5.5
+        },
         "ON": {
-            "toALP": 17.8,
-            "toCoalition": 66.7,
-            "toGreens": 7.5,
+            "toALP": 19.3,
+            "toCoalition": 72.5,
+            "toGreens": 8.2,
+            "toVicSocialists": 0,
             "toOneNation": 0,
-            "toOther": 8
+            "toOther": 0
         },
         "OTH": {
             "toALP": 17.5,
             "toCoalition": 17.6,
             "toGreens": 13.8,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 51.1
         }
@@ -4301,6 +5327,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 8554,
         "COALITION": 25482,
         "GRN": 2575,
+        "VS": 0,
         "ON": 0,
         "OTH": 6686
     },
@@ -4308,6 +5335,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 19.8,
         "COALITION": 58.9,
         "GRN": 5.9,
+        "VS": 0,
         "ON": 0,
         "OTH": 15.4
     },
@@ -4316,6 +5344,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 0,
             "toCoalition": 29.5,
             "toGreens": 20.7,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 49.8
         },
@@ -4323,6 +5352,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 39.1,
             "toCoalition": 0,
             "toGreens": 25,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 35.9
         },
@@ -4330,20 +5360,31 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 67.2,
             "toCoalition": 18.6,
             "toGreens": 0,
+            "toVicSocialists": 0,
             "toOneNation": 0.1,
             "toOther": 14.1
         },
+        "VS": {
+            "toALP": 11,
+            "toCoalition": 6,
+            "toGreens": 74,
+            "toVicSocialists": 0,
+            "toOneNation": 3.5,
+            "toOther": 5.5
+        },
         "ON": {
-            "toALP": 17.8,
-            "toCoalition": 66.7,
-            "toGreens": 7.5,
+            "toALP": 19.3,
+            "toCoalition": 72.5,
+            "toGreens": 8.2,
+            "toVicSocialists": 0,
             "toOneNation": 0,
-            "toOther": 8
+            "toOther": 0
         },
         "OTH": {
             "toALP": 26.9,
             "toCoalition": 40.4,
             "toGreens": 31.3,
+            "toVicSocialists": 0,
             "toOneNation": 1.4,
             "toOther": 0
         }
@@ -4365,6 +5406,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 13484,
         "COALITION": 19540,
         "GRN": 7661,
+        "VS": 0,
         "ON": 0,
         "OTH": 5317
     },
@@ -4372,6 +5414,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 29.3,
         "COALITION": 42.5,
         "GRN": 16.7,
+        "VS": 0,
         "ON": 0,
         "OTH": 11.6
     },
@@ -4380,6 +5423,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 0,
             "toCoalition": 29.5,
             "toGreens": 20.7,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 49.8
         },
@@ -4387,6 +5431,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 39.1,
             "toCoalition": 0,
             "toGreens": 25,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 35.9
         },
@@ -4394,20 +5439,31 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 82.6,
             "toCoalition": 17.4,
             "toGreens": 0,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 0
         },
+        "VS": {
+            "toALP": 11,
+            "toCoalition": 6,
+            "toGreens": 74,
+            "toVicSocialists": 0,
+            "toOneNation": 3.5,
+            "toOther": 5.5
+        },
         "ON": {
-            "toALP": 17.8,
-            "toCoalition": 66.7,
-            "toGreens": 7.5,
+            "toALP": 19.3,
+            "toCoalition": 72.5,
+            "toGreens": 8.2,
+            "toVicSocialists": 0,
             "toOneNation": 0,
-            "toOther": 8
+            "toOther": 0
         },
         "OTH": {
             "toALP": 16.9,
             "toCoalition": 40.1,
             "toGreens": 22.1,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 20.8
         }
@@ -4429,6 +5485,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 9640,
         "COALITION": 19517,
         "GRN": 2457,
+        "VS": 0,
         "ON": 0,
         "OTH": 13882
     },
@@ -4436,6 +5493,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 21.2,
         "COALITION": 42.9,
         "GRN": 5.4,
+        "VS": 0,
         "ON": 0,
         "OTH": 30.5
     },
@@ -4444,6 +5502,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 0,
             "toCoalition": 29.5,
             "toGreens": 20.7,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 49.8
         },
@@ -4451,6 +5510,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 39.1,
             "toCoalition": 0,
             "toGreens": 25,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 35.9
         },
@@ -4458,20 +5518,31 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 43.4,
             "toCoalition": 13,
             "toGreens": 0,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 43.6
         },
+        "VS": {
+            "toALP": 11,
+            "toCoalition": 6,
+            "toGreens": 74,
+            "toVicSocialists": 0,
+            "toOneNation": 3.5,
+            "toOther": 5.5
+        },
         "ON": {
-            "toALP": 17.8,
-            "toCoalition": 66.7,
-            "toGreens": 7.5,
+            "toALP": 19.3,
+            "toCoalition": 72.5,
+            "toGreens": 8.2,
+            "toVicSocialists": 0,
             "toOneNation": 0,
-            "toOther": 8
+            "toOther": 0
         },
         "OTH": {
             "toALP": 40.1,
             "toCoalition": 31.9,
             "toGreens": 2,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 26
         }
@@ -4493,6 +5564,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 18531,
         "COALITION": 14320,
         "GRN": 4887,
+        "VS": 0,
         "ON": 0,
         "OTH": 7509
     },
@@ -4500,6 +5572,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 41,
         "COALITION": 31.6,
         "GRN": 10.8,
+        "VS": 0,
         "ON": 0,
         "OTH": 16.6
     },
@@ -4508,6 +5581,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 0,
             "toCoalition": 29.5,
             "toGreens": 20.7,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 49.8
         },
@@ -4515,6 +5589,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 39.1,
             "toCoalition": 0,
             "toGreens": 25,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 35.9
         },
@@ -4522,20 +5597,31 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 74.9,
             "toCoalition": 25.1,
             "toGreens": 0,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 0
         },
+        "VS": {
+            "toALP": 11,
+            "toCoalition": 6,
+            "toGreens": 74,
+            "toVicSocialists": 0,
+            "toOneNation": 3.5,
+            "toOther": 5.5
+        },
         "ON": {
-            "toALP": 17.8,
-            "toCoalition": 66.7,
-            "toGreens": 7.5,
+            "toALP": 19.3,
+            "toCoalition": 72.5,
+            "toGreens": 8.2,
+            "toVicSocialists": 0,
             "toOneNation": 0,
-            "toOther": 8
+            "toOther": 0
         },
         "OTH": {
             "toALP": 17.1,
             "toCoalition": 28.9,
             "toGreens": 21.1,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 32.9
         }
@@ -4557,6 +5643,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 20059,
         "COALITION": 12548,
         "GRN": 4386,
+        "VS": 0,
         "ON": 0,
         "OTH": 5182
     },
@@ -4564,6 +5651,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 47.6,
         "COALITION": 29.8,
         "GRN": 10.4,
+        "VS": 0,
         "ON": 0,
         "OTH": 12.3
     },
@@ -4572,6 +5660,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 0,
             "toCoalition": 29.5,
             "toGreens": 20.7,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 49.8
         },
@@ -4579,6 +5668,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 39.1,
             "toCoalition": 0,
             "toGreens": 25,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 35.9
         },
@@ -4586,20 +5676,31 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 67.2,
             "toCoalition": 18.6,
             "toGreens": 0,
+            "toVicSocialists": 0,
             "toOneNation": 0.1,
             "toOther": 14.1
         },
+        "VS": {
+            "toALP": 11,
+            "toCoalition": 6,
+            "toGreens": 74,
+            "toVicSocialists": 0,
+            "toOneNation": 3.5,
+            "toOther": 5.5
+        },
         "ON": {
-            "toALP": 17.8,
-            "toCoalition": 66.7,
-            "toGreens": 7.5,
+            "toALP": 19.3,
+            "toCoalition": 72.5,
+            "toGreens": 8.2,
+            "toVicSocialists": 0,
             "toOneNation": 0,
-            "toOther": 8
+            "toOther": 0
         },
         "OTH": {
             "toALP": 20.9,
             "toCoalition": 34.3,
             "toGreens": 24.3,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 20.4
         }
@@ -4621,6 +5722,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 20103,
         "COALITION": 15617,
         "GRN": 5537,
+        "VS": 0,
         "ON": 0,
         "OTH": 5896
     },
@@ -4628,6 +5730,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 42.6,
         "COALITION": 33.1,
         "GRN": 11.7,
+        "VS": 0,
         "ON": 0,
         "OTH": 12.5
     },
@@ -4636,6 +5739,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 0,
             "toCoalition": 29.5,
             "toGreens": 20.7,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 49.8
         },
@@ -4643,6 +5747,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 39.1,
             "toCoalition": 0,
             "toGreens": 25,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 35.9
         },
@@ -4650,20 +5755,31 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 78,
             "toCoalition": 22,
             "toGreens": 0,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 0
         },
+        "VS": {
+            "toALP": 11,
+            "toCoalition": 6,
+            "toGreens": 74,
+            "toVicSocialists": 0,
+            "toOneNation": 3.5,
+            "toOther": 5.5
+        },
         "ON": {
-            "toALP": 17.8,
-            "toCoalition": 66.7,
-            "toGreens": 7.5,
+            "toALP": 19.3,
+            "toCoalition": 72.5,
+            "toGreens": 8.2,
+            "toVicSocialists": 0,
             "toOneNation": 0,
-            "toOther": 8
+            "toOther": 0
         },
         "OTH": {
             "toALP": 19.1,
             "toCoalition": 27.9,
             "toGreens": 24.3,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 28.6
         }
@@ -4685,6 +5801,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 20754,
         "COALITION": 12194,
         "GRN": 6849,
+        "VS": 0,
         "ON": 0,
         "OTH": 4965
     },
@@ -4692,6 +5809,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 46.4,
         "COALITION": 27.2,
         "GRN": 15.3,
+        "VS": 0,
         "ON": 0,
         "OTH": 11.1
     },
@@ -4700,6 +5818,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 0,
             "toCoalition": 29.5,
             "toGreens": 20.7,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 49.8
         },
@@ -4707,6 +5826,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 39.1,
             "toCoalition": 0,
             "toGreens": 25,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 35.9
         },
@@ -4714,20 +5834,31 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 82.4,
             "toCoalition": 17.6,
             "toGreens": 0,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 0
         },
+        "VS": {
+            "toALP": 11,
+            "toCoalition": 6,
+            "toGreens": 74,
+            "toVicSocialists": 0,
+            "toOneNation": 3.5,
+            "toOther": 5.5
+        },
         "ON": {
-            "toALP": 17.8,
-            "toCoalition": 66.7,
-            "toGreens": 7.5,
+            "toALP": 19.3,
+            "toCoalition": 72.5,
+            "toGreens": 8.2,
+            "toVicSocialists": 0,
             "toOneNation": 0,
-            "toOther": 8
+            "toOther": 0
         },
         "OTH": {
             "toALP": 16,
             "toCoalition": 33.5,
             "toGreens": 31.2,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 19.4
         }
@@ -4749,6 +5880,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 19635,
         "COALITION": 8460,
         "GRN": 4473,
+        "VS": 0,
         "ON": 0,
         "OTH": 6953
     },
@@ -4756,6 +5888,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 49.7,
         "COALITION": 21.4,
         "GRN": 11.3,
+        "VS": 0,
         "ON": 0,
         "OTH": 17.6
     },
@@ -4764,6 +5897,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 0,
             "toCoalition": 29.5,
             "toGreens": 20.7,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 49.8
         },
@@ -4771,6 +5905,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 39.1,
             "toCoalition": 0,
             "toGreens": 25,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 35.9
         },
@@ -4778,20 +5913,31 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 67.2,
             "toCoalition": 18.6,
             "toGreens": 0,
+            "toVicSocialists": 0,
             "toOneNation": 0.1,
             "toOther": 14.1
         },
+        "VS": {
+            "toALP": 11,
+            "toCoalition": 6,
+            "toGreens": 74,
+            "toVicSocialists": 0,
+            "toOneNation": 3.5,
+            "toOther": 5.5
+        },
         "ON": {
-            "toALP": 17.8,
-            "toCoalition": 66.7,
-            "toGreens": 7.5,
+            "toALP": 19.3,
+            "toCoalition": 72.5,
+            "toGreens": 8.2,
+            "toVicSocialists": 0,
             "toOneNation": 0,
-            "toOther": 8
+            "toOther": 0
         },
         "OTH": {
             "toALP": 11.9,
             "toCoalition": 8.7,
             "toGreens": 26.9,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 52.5
         }
@@ -4813,6 +5959,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 19969,
         "COALITION": 14516,
         "GRN": 5719,
+        "VS": 0,
         "ON": 0,
         "OTH": 4980
     },
@@ -4820,6 +5967,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 44.2,
         "COALITION": 32.1,
         "GRN": 12.7,
+        "VS": 0,
         "ON": 0,
         "OTH": 11
     },
@@ -4828,6 +5976,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 0,
             "toCoalition": 29.5,
             "toGreens": 20.7,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 49.8
         },
@@ -4835,6 +5984,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 39.1,
             "toCoalition": 0,
             "toGreens": 25,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 35.9
         },
@@ -4842,20 +5992,31 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 80,
             "toCoalition": 20,
             "toGreens": 0,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 0
         },
+        "VS": {
+            "toALP": 11,
+            "toCoalition": 6,
+            "toGreens": 74,
+            "toVicSocialists": 0,
+            "toOneNation": 3.5,
+            "toOther": 5.5
+        },
         "ON": {
-            "toALP": 17.8,
-            "toCoalition": 66.7,
-            "toGreens": 7.5,
+            "toALP": 19.3,
+            "toCoalition": 72.5,
+            "toGreens": 8.2,
+            "toVicSocialists": 0,
             "toOneNation": 0,
-            "toOther": 8
+            "toOther": 0
         },
         "OTH": {
             "toALP": 17.7,
             "toCoalition": 32.8,
             "toGreens": 24.4,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 25
         }
@@ -4877,6 +6038,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 16321,
         "COALITION": 15305,
         "GRN": 2524,
+        "VS": 0,
         "ON": 0,
         "OTH": 8191
     },
@@ -4884,6 +6046,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 38.5,
         "COALITION": 36.1,
         "GRN": 6,
+        "VS": 0,
         "ON": 0,
         "OTH": 19.3
     },
@@ -4892,6 +6055,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 0,
             "toCoalition": 29.5,
             "toGreens": 20.7,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 49.8
         },
@@ -4899,6 +6063,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 39.1,
             "toCoalition": 0,
             "toGreens": 25,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 35.9
         },
@@ -4906,20 +6071,31 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 71.9,
             "toCoalition": 11.1,
             "toGreens": 0,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 17
         },
+        "VS": {
+            "toALP": 11,
+            "toCoalition": 6,
+            "toGreens": 74,
+            "toVicSocialists": 0,
+            "toOneNation": 3.5,
+            "toOther": 5.5
+        },
         "ON": {
-            "toALP": 17.8,
-            "toCoalition": 66.7,
-            "toGreens": 7.5,
+            "toALP": 19.3,
+            "toCoalition": 72.5,
+            "toGreens": 8.2,
+            "toVicSocialists": 0,
             "toOneNation": 0,
-            "toOther": 8
+            "toOther": 0
         },
         "OTH": {
             "toALP": 32.5,
             "toCoalition": 36.5,
             "toGreens": 6.3,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 24.7
         }
@@ -4941,6 +6117,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 14193,
         "COALITION": 9155,
         "GRN": 1711,
+        "VS": 0,
         "ON": 0,
         "OTH": 12560
     },
@@ -4948,6 +6125,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 37.7,
         "COALITION": 24.3,
         "GRN": 4.5,
+        "VS": 0,
         "ON": 0,
         "OTH": 33.4
     },
@@ -4956,6 +6134,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 0,
             "toCoalition": 29.5,
             "toGreens": 20.7,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 49.8
         },
@@ -4963,6 +6142,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 39.1,
             "toCoalition": 0,
             "toGreens": 25,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 35.9
         },
@@ -4970,20 +6150,31 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 53.3,
             "toCoalition": 10,
             "toGreens": 0,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 36.7
         },
+        "VS": {
+            "toALP": 11,
+            "toCoalition": 6,
+            "toGreens": 74,
+            "toVicSocialists": 0,
+            "toOneNation": 3.5,
+            "toOther": 5.5
+        },
         "ON": {
-            "toALP": 17.8,
-            "toCoalition": 66.7,
-            "toGreens": 7.5,
+            "toALP": 19.3,
+            "toCoalition": 72.5,
+            "toGreens": 8.2,
+            "toVicSocialists": 0,
             "toOneNation": 0,
-            "toOther": 8
+            "toOther": 0
         },
         "OTH": {
             "toALP": 24,
             "toCoalition": 37,
             "toGreens": 4.1,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 35
         }
@@ -5005,6 +6196,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 14277,
         "COALITION": 20385,
         "GRN": 4052,
+        "VS": 0,
         "ON": 0,
         "OTH": 4951
     },
@@ -5012,6 +6204,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 32.7,
         "COALITION": 46.7,
         "GRN": 9.3,
+        "VS": 0,
         "ON": 0,
         "OTH": 11.3
     },
@@ -5020,6 +6213,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 0,
             "toCoalition": 29.5,
             "toGreens": 20.7,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 49.8
         },
@@ -5027,6 +6221,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 39.1,
             "toCoalition": 0,
             "toGreens": 25,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 35.9
         },
@@ -5034,20 +6229,31 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 67.2,
             "toCoalition": 18.6,
             "toGreens": 0,
+            "toVicSocialists": 0,
             "toOneNation": 0.1,
             "toOther": 14.1
         },
+        "VS": {
+            "toALP": 11,
+            "toCoalition": 6,
+            "toGreens": 74,
+            "toVicSocialists": 0,
+            "toOneNation": 3.5,
+            "toOther": 5.5
+        },
         "ON": {
-            "toALP": 17.8,
-            "toCoalition": 66.7,
-            "toGreens": 7.5,
+            "toALP": 19.3,
+            "toCoalition": 72.5,
+            "toGreens": 8.2,
+            "toVicSocialists": 0,
             "toOneNation": 0,
-            "toOther": 8
+            "toOther": 0
         },
         "OTH": {
             "toALP": 17.7,
             "toCoalition": 37.4,
             "toGreens": 25.3,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 19.6
         }
@@ -5069,6 +6275,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 0,
         "COALITION": 16741,
         "GRN": 4132,
+        "VS": 0,
         "ON": 2246,
         "OTH": 14086
     },
@@ -5076,6 +6283,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 0,
         "COALITION": 45,
         "GRN": 11.1,
+        "VS": 0,
         "ON": 6,
         "OTH": 37.9
     },
@@ -5084,6 +6292,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 0,
             "toCoalition": 29.5,
             "toGreens": 20.7,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 49.8
         },
@@ -5091,6 +6300,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 39.1,
             "toCoalition": 0,
             "toGreens": 25,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 35.9
         },
@@ -5098,13 +6308,23 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 0,
             "toCoalition": 25,
             "toGreens": 0,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 75
+        },
+        "VS": {
+            "toALP": 11,
+            "toCoalition": 6,
+            "toGreens": 74,
+            "toVicSocialists": 0,
+            "toOneNation": 3.5,
+            "toOther": 5.5
         },
         "ON": {
             "toALP": 0,
             "toCoalition": 88,
             "toGreens": 0,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 12
         },
@@ -5112,6 +6332,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 26.9,
             "toCoalition": 40.4,
             "toGreens": 31.3,
+            "toVicSocialists": 0,
             "toOneNation": 1.4,
             "toOther": 0
         }
@@ -5133,6 +6354,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 0,
         "COALITION": 15682,
         "GRN": 3805,
+        "VS": 0,
         "ON": 9941,
         "OTH": 11117
     },
@@ -5140,6 +6362,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 0,
         "COALITION": 38.7,
         "GRN": 9.4,
+        "VS": 0,
         "ON": 24.5,
         "OTH": 27.4
     },
@@ -5148,6 +6371,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 0,
             "toCoalition": 29.5,
             "toGreens": 20.7,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 49.8
         },
@@ -5155,6 +6379,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 39.1,
             "toCoalition": 0,
             "toGreens": 25,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 35.9
         },
@@ -5162,13 +6387,23 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 0,
             "toCoalition": 15,
             "toGreens": 0,
+            "toVicSocialists": 0,
             "toOneNation": 5,
             "toOther": 80
+        },
+        "VS": {
+            "toALP": 11,
+            "toCoalition": 6,
+            "toGreens": 74,
+            "toVicSocialists": 0,
+            "toOneNation": 3.5,
+            "toOther": 5.5
         },
         "ON": {
             "toALP": 0,
             "toCoalition": 92.6,
             "toGreens": 0,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 7.4
         },
@@ -5176,6 +6411,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 13.3,
             "toCoalition": 21.5,
             "toGreens": 18.7,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 46.6
         }
@@ -5197,6 +6433,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 9246,
         "COALITION": 17910,
         "GRN": 2677,
+        "VS": 0,
         "ON": 0,
         "OTH": 12229
     },
@@ -5204,6 +6441,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 22,
         "COALITION": 42.6,
         "GRN": 6.4,
+        "VS": 0,
         "ON": 0,
         "OTH": 29.1
     },
@@ -5212,6 +6450,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 0,
             "toCoalition": 30.3,
             "toGreens": 0,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 69.7
         },
@@ -5219,6 +6458,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 39.1,
             "toCoalition": 0,
             "toGreens": 25,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 35.9
         },
@@ -5226,20 +6466,31 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 38.3,
             "toCoalition": 11.2,
             "toGreens": 0,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 50.5
         },
+        "VS": {
+            "toALP": 11,
+            "toCoalition": 6,
+            "toGreens": 74,
+            "toVicSocialists": 0,
+            "toOneNation": 3.5,
+            "toOther": 5.5
+        },
         "ON": {
-            "toALP": 17.8,
-            "toCoalition": 66.7,
-            "toGreens": 7.5,
+            "toALP": 19.3,
+            "toCoalition": 72.5,
+            "toGreens": 8.2,
+            "toVicSocialists": 0,
             "toOneNation": 0,
-            "toOther": 8
+            "toOther": 0
         },
         "OTH": {
             "toALP": 5.7,
             "toCoalition": 38.2,
             "toGreens": 13.3,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 42.7
         }
@@ -5261,6 +6512,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 7191,
         "COALITION": 26737,
         "GRN": 2691,
+        "VS": 0,
         "ON": 0,
         "OTH": 5593
     },
@@ -5268,6 +6520,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 17,
         "COALITION": 63.3,
         "GRN": 6.4,
+        "VS": 0,
         "ON": 0,
         "OTH": 13.2
     },
@@ -5276,6 +6529,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 0,
             "toCoalition": 29.5,
             "toGreens": 20.7,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 49.8
         },
@@ -5283,6 +6537,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 39.1,
             "toCoalition": 0,
             "toGreens": 25,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 35.9
         },
@@ -5290,20 +6545,31 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 67.2,
             "toCoalition": 18.6,
             "toGreens": 0,
+            "toVicSocialists": 0,
             "toOneNation": 0.1,
             "toOther": 14.1
         },
+        "VS": {
+            "toALP": 11,
+            "toCoalition": 6,
+            "toGreens": 74,
+            "toVicSocialists": 0,
+            "toOneNation": 3.5,
+            "toOther": 5.5
+        },
         "ON": {
-            "toALP": 17.8,
-            "toCoalition": 66.7,
-            "toGreens": 7.5,
+            "toALP": 19.3,
+            "toCoalition": 72.5,
+            "toGreens": 8.2,
+            "toVicSocialists": 0,
             "toOneNation": 0,
-            "toOther": 8
+            "toOther": 0
         },
         "OTH": {
             "toALP": 26.9,
             "toCoalition": 40.4,
             "toGreens": 31.3,
+            "toVicSocialists": 0,
             "toOneNation": 1.4,
             "toOther": 0
         }
@@ -5325,6 +6591,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 9920,
         "COALITION": 22566,
         "GRN": 3538,
+        "VS": 0,
         "ON": 0,
         "OTH": 6339
     },
@@ -5332,6 +6599,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 23.4,
         "COALITION": 53.3,
         "GRN": 8.4,
+        "VS": 0,
         "ON": 0,
         "OTH": 15
     },
@@ -5340,6 +6608,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 0,
             "toCoalition": 29.5,
             "toGreens": 20.7,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 49.8
         },
@@ -5347,6 +6616,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 39.1,
             "toCoalition": 0,
             "toGreens": 25,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 35.9
         },
@@ -5354,20 +6624,31 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 67.2,
             "toCoalition": 18.6,
             "toGreens": 0,
+            "toVicSocialists": 0,
             "toOneNation": 0.1,
             "toOther": 14.1
         },
+        "VS": {
+            "toALP": 11,
+            "toCoalition": 6,
+            "toGreens": 74,
+            "toVicSocialists": 0,
+            "toOneNation": 3.5,
+            "toOther": 5.5
+        },
         "ON": {
-            "toALP": 17.8,
-            "toCoalition": 66.7,
-            "toGreens": 7.5,
+            "toALP": 19.3,
+            "toCoalition": 72.5,
+            "toGreens": 8.2,
+            "toVicSocialists": 0,
             "toOneNation": 0,
-            "toOther": 8
+            "toOther": 0
         },
         "OTH": {
             "toALP": 26.9,
             "toCoalition": 40.4,
             "toGreens": 31.3,
+            "toVicSocialists": 0,
             "toOneNation": 1.4,
             "toOther": 0
         }
@@ -5389,6 +6670,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 13601,
         "COALITION": 16612,
         "GRN": 1830,
+        "VS": 0,
         "ON": 2648,
         "OTH": 8570
     },
@@ -5396,6 +6678,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 31.4,
         "COALITION": 38.4,
         "GRN": 4.2,
+        "VS": 0,
         "ON": 6.1,
         "OTH": 19.8
     },
@@ -5404,6 +6687,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 0,
             "toCoalition": 29.5,
             "toGreens": 20.7,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 49.8
         },
@@ -5411,6 +6695,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 11.3,
             "toCoalition": 88.7,
             "toGreens": 0,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 0
         },
@@ -5418,13 +6703,23 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 63.7,
             "toCoalition": 16.2,
             "toGreens": 0,
+            "toVicSocialists": 0,
             "toOneNation": 4,
             "toOther": 16.1
+        },
+        "VS": {
+            "toALP": 11,
+            "toCoalition": 6,
+            "toGreens": 74,
+            "toVicSocialists": 0,
+            "toOneNation": 3.5,
+            "toOther": 5.5
         },
         "ON": {
             "toALP": 18.4,
             "toCoalition": 81.6,
             "toGreens": 0,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 0
         },
@@ -5432,6 +6727,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 20.5,
             "toCoalition": 24.2,
             "toGreens": 4.1,
+            "toVicSocialists": 0,
             "toOneNation": 31.2,
             "toOther": 20
         }
@@ -5453,6 +6749,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 13478,
         "COALITION": 17988,
         "GRN": 3369,
+        "VS": 0,
         "ON": 0,
         "OTH": 6569
     },
@@ -5460,6 +6757,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 32.6,
         "COALITION": 43.4,
         "GRN": 8.1,
+        "VS": 0,
         "ON": 0,
         "OTH": 15.9
     },
@@ -5468,6 +6766,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 0,
             "toCoalition": 29.5,
             "toGreens": 20.7,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 49.8
         },
@@ -5475,6 +6774,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 31.2,
             "toCoalition": 68.8,
             "toGreens": 0,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 0
         },
@@ -5482,20 +6782,31 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 78,
             "toCoalition": 22,
             "toGreens": 0,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 0
         },
+        "VS": {
+            "toALP": 11,
+            "toCoalition": 6,
+            "toGreens": 74,
+            "toVicSocialists": 0,
+            "toOneNation": 3.5,
+            "toOther": 5.5
+        },
         "ON": {
-            "toALP": 17.8,
-            "toCoalition": 66.7,
-            "toGreens": 7.5,
+            "toALP": 19.3,
+            "toCoalition": 72.5,
+            "toGreens": 8.2,
+            "toVicSocialists": 0,
             "toOneNation": 0,
-            "toOther": 8
+            "toOther": 0
         },
         "OTH": {
             "toALP": 71.5,
             "toCoalition": 28.5,
             "toGreens": 0,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 0
         }
@@ -5517,6 +6828,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 15361,
         "COALITION": 16415,
         "GRN": 4118,
+        "VS": 0,
         "ON": 0,
         "OTH": 5338
     },
@@ -5524,6 +6836,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 37.3,
         "COALITION": 39.8,
         "GRN": 10,
+        "VS": 0,
         "ON": 0,
         "OTH": 12.9
     },
@@ -5532,6 +6845,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 0,
             "toCoalition": 29.5,
             "toGreens": 20.7,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 49.8
         },
@@ -5539,6 +6853,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 39.1,
             "toCoalition": 0,
             "toGreens": 25,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 35.9
         },
@@ -5546,20 +6861,31 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 77.8,
             "toCoalition": 22.2,
             "toGreens": 0,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 0
         },
+        "VS": {
+            "toALP": 11,
+            "toCoalition": 6,
+            "toGreens": 74,
+            "toVicSocialists": 0,
+            "toOneNation": 3.5,
+            "toOther": 5.5
+        },
         "ON": {
-            "toALP": 17.8,
-            "toCoalition": 66.7,
-            "toGreens": 7.5,
+            "toALP": 19.3,
+            "toCoalition": 72.5,
+            "toGreens": 8.2,
+            "toVicSocialists": 0,
             "toOneNation": 0,
-            "toOther": 8
+            "toOther": 0
         },
         "OTH": {
             "toALP": 48.9,
             "toCoalition": 51.1,
             "toGreens": 0,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 0
         }
@@ -5581,6 +6907,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 15071,
         "COALITION": 12327,
         "GRN": 6255,
+        "VS": 0,
         "ON": 0,
         "OTH": 8144
     },
@@ -5588,6 +6915,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 36.1,
         "COALITION": 29.5,
         "GRN": 15,
+        "VS": 0,
         "ON": 0,
         "OTH": 19.5
     },
@@ -5596,6 +6924,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 0,
             "toCoalition": 29.5,
             "toGreens": 20.7,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 49.8
         },
@@ -5603,6 +6932,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 39.1,
             "toCoalition": 0,
             "toGreens": 25,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 35.9
         },
@@ -5610,20 +6940,31 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 78.2,
             "toCoalition": 21.8,
             "toGreens": 0,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 0
         },
+        "VS": {
+            "toALP": 11,
+            "toCoalition": 6,
+            "toGreens": 74,
+            "toVicSocialists": 0,
+            "toOneNation": 3.5,
+            "toOther": 5.5
+        },
         "ON": {
-            "toALP": 17.8,
-            "toCoalition": 66.7,
-            "toGreens": 7.5,
+            "toALP": 19.3,
+            "toCoalition": 72.5,
+            "toGreens": 8.2,
+            "toVicSocialists": 0,
             "toOneNation": 0,
-            "toOther": 8
+            "toOther": 0
         },
         "OTH": {
             "toALP": 13.3,
             "toCoalition": 29.3,
             "toGreens": 29.3,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 28.1
         }
@@ -5645,6 +6986,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 13151,
         "COALITION": 12605,
         "GRN": 2571,
+        "VS": 0,
         "ON": 1321,
         "OTH": 9219
     },
@@ -5652,6 +6994,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
         "ALP": 33.8,
         "COALITION": 32.4,
         "GRN": 6.6,
+        "VS": 0,
         "ON": 3.4,
         "OTH": 23.7
     },
@@ -5660,6 +7003,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 0,
             "toCoalition": 29.5,
             "toGreens": 20.7,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 49.8
         },
@@ -5667,6 +7011,7 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 39.1,
             "toCoalition": 0,
             "toGreens": 25,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 35.9
         },
@@ -5674,20 +7019,31 @@ export const PREFERENCE_DATA: Record<string, ElectoratePreferenceData> = {
             "toALP": 67.2,
             "toCoalition": 18.6,
             "toGreens": 0,
+            "toVicSocialists": 0,
             "toOneNation": 0.1,
             "toOther": 14.1
         },
+        "VS": {
+            "toALP": 11,
+            "toCoalition": 6,
+            "toGreens": 74,
+            "toVicSocialists": 0,
+            "toOneNation": 3.5,
+            "toOther": 5.5
+        },
         "ON": {
-            "toALP": 17.8,
-            "toCoalition": 66.7,
-            "toGreens": 7.5,
+            "toALP": 19.3,
+            "toCoalition": 72.5,
+            "toGreens": 8.2,
+            "toVicSocialists": 0,
             "toOneNation": 0,
-            "toOther": 8
+            "toOther": 0
         },
         "OTH": {
             "toALP": 47.4,
             "toCoalition": 52.6,
             "toGreens": 0,
+            "toVicSocialists": 0,
             "toOneNation": 0,
             "toOther": 0
         }

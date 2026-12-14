@@ -55,3 +55,27 @@ h1, h2, h3, h4, h5 {
   background: rgba(22, 27, 34, 0.7);
   backdrop-filter: blur(8px);
 }
+
+/* Leaflet Dark Theme Overrides for Voting Centres Map */
+.vc-osm-dark-tiles {
+  filter: invert(100%) hue-rotate(180deg) brightness(92%) contrast(90%) saturate(45%);
+}
+.vc-map-tooltip.leaflet-tooltip {
+  background-color: rgba(13, 17, 23, 0.96);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: #f1f5f9;
+  border-radius: 6px;
+  padding: 5px 8px;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.65);
+}
+.vc-map-tooltip.leaflet-tooltip-top::before {
+  border-top-color: rgba(13, 17, 23, 0.96);
+}
+.leaflet-container .leaflet-control-attribution {
+  background: rgba(13, 17, 23, 0.75);
+  color: #64748b;
+  font-size: 9px;
+}
+.leaflet-container .leaflet-control-attribution a {
+  color: #94a3b8;
+}

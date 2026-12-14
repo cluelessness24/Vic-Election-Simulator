@@ -13,16 +13,19 @@ import {
   getPresetScenarioState,
 } from '../data/partyWavePresets';
 import {
+  BaselineYear,
   INITIAL_PARTY_SWINGS,
   PartySwings,
   SLIDER_PARTIES,
-  STATEWIDE_BASELINE,
 } from '../types/simulator';
+import { getBaselineStatewideShares } from '../utils/preferenceEngine';
 import { UnifiedScenarioState } from '../utils/scenarioString';
 import { Newspaper, RotateCcw, Paintbrush, X, Radio, RefreshCw } from 'lucide-react';
 import type { LiveVecSeatData, LiveVecSnapshot } from '../services/vecLiveScraper';
 
 interface GlobalScenariosBarProps {
+  baselineYear: BaselineYear;
+  onChangeBaselineYear: (year: BaselineYear) => void;
   currentSwings: PartySwings;
   selectedSeatId: string | null;
   selectedRegionId: string | null;
@@ -43,6 +46,8 @@ interface GlobalScenariosBarProps {
 }
 
 export const GlobalScenariosBar: React.FC<GlobalScenariosBarProps> = ({
+  baselineYear,
+  onChangeBaselineYear,
   currentSwings,
   selectedSeatId,
   selectedRegionId,
@@ -93,19 +98,46 @@ export const GlobalScenariosBar: React.FC<GlobalScenariosBarProps> = ({
     };
   }, [selectedSeatId, selectedRegionId, electorates]);
 
-  const filteredPresets = useMemo(
-    () =>
-      PARTY_WAVE_PRESETS.filter(
-        (p) => presetFilter === 'all' || p.category === presetFilter
-      ),
-    [presetFilter]
-  );
+  const baselinePreset = useMemo<PartyWavePreset>(() => {
+    const election2026 = PARTY_WAVE_PRESETS.find((p) => p.id === 'election_2026');
+    return {
+      ...(election2026 || {
+        id: 'election_2026',
+        name: 'Baseline',
+        date: '2026 VEC',
+        category: 'historical',
+        description:
+          'Bundled VEC 2026 full distribution of preferences across all 88 districts, including Vic Socialists and candidate-level preference flows.',
+        exportString:
+          'VIC1:B[2026]|P[GRN:0.0,VS:0.0,ALP:0.0,IND:0.0,LIB:0.0,NAT:0.0,ON:0.0]',
+        badgeColor: '#18181B',
+      }),
+      name: 'Baseline',
+      date: '2026 VEC',
+    };
+  }, []);
+
+  const filteredPresets = useMemo(() => {
+    if (presetFilter === 'historical') {
+      return PARTY_WAVE_PRESETS.filter((p) => p.category === 'historical');
+    }
+    if (presetFilter === 'all') {
+      return [
+        baselinePreset,
+        ...PARTY_WAVE_PRESETS.filter((p) => p.id !== 'election_2026'),
+      ];
+    }
+    return [
+      baselinePreset,
+      ...PARTY_WAVE_PRESETS.filter((p) => p.category === presetFilter),
+    ];
+  }, [presetFilter, baselinePreset]);
 
   return (
     <div className="flex flex-col gap-3 pb-4 border-b border-white/10">
-      {/* Scope & Global Scenario Overrides Row */}
+      {/* Scope, Baseline Year & Global Scenario Overrides Row */}
       <div className="flex flex-col gap-2 bg-black/30 px-3 py-2.5 rounded-lg border border-white/10">
-        {/* Row 1: Active Scope & Override Status Note */}
+        {/* Row 1: Active Scope, Baseline Selector & Override Status Note */}
         <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
           <div className="flex items-center gap-2 min-w-0">
             <span className="text-slate-400 shrink-0">Active Scope:</span>
@@ -125,14 +157,50 @@ export const GlobalScenariosBar: React.FC<GlobalScenariosBarProps> = ({
             </span>
           </div>
 
-          {customOverridesCount > 0 && (
-            <div className="flex items-center gap-1.5 text-[11px] text-amber-200 font-mono tabular-nums">
-              <Paintbrush size={11} className="text-amber-400 shrink-0" />
-              <span>
-                {customOverridesCount} seat{customOverridesCount !== 1 ? 's' : ''} overridden
-              </span>
+          <div className="flex flex-wrap items-center gap-2">
+            {/* Segmented Baseline Selector (Bundled 2022 vs 2026 VEC Full Distributions) */}
+            <div
+              className="flex items-center gap-1 bg-black/45 p-0.5 rounded-lg border border-white/10 shrink-0"
+              role="group"
+              aria-label="Election Baseline Dataset"
+            >
+              <button
+                type="button"
+                id="btn-baseline-2022"
+                onClick={() => onChangeBaselineYear('2022')}
+                className={`px-2 py-0.5 rounded text-[10px] font-mono transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                  baselineYear === '2022'
+                    ? 'bg-blue-500/20 text-blue-200 font-bold border border-blue-500/35'
+                    : 'text-slate-400 hover:text-white border border-transparent'
+                }`}
+                title="Use official 2022 Victorian election results and preference flows as baseline"
+              >
+                2022 Baseline
+              </button>
+              <button
+                type="button"
+                id="btn-baseline-2026"
+                onClick={() => onChangeBaselineYear('2026')}
+                className={`px-2 py-0.5 rounded text-[10px] font-mono transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                  baselineYear === '2026'
+                    ? 'bg-amber-500/20 text-amber-200 font-bold border border-amber-500/40'
+                    : 'text-slate-400 hover:text-white border border-transparent'
+                }`}
+                title="Use bundled 2026 VEC full distribution of preferences across all 88 districts"
+              >
+                2026 VEC Baseline
+              </button>
             </div>
-          )}
+
+            {customOverridesCount > 0 && (
+              <div className="flex items-center gap-1.5 text-[11px] text-amber-200 font-mono tabular-nums">
+                <Paintbrush size={11} className="text-amber-400 shrink-0" />
+                <span>
+                  {customOverridesCount} seat{customOverridesCount !== 1 ? 's' : ''} overridden
+                </span>
+              </div>
+            )}
+          </div>
         </div>
 
         {/* Row 2: Scope & Reset Action Buttons (separate row from status text) */}
@@ -244,10 +312,11 @@ export const GlobalScenariosBar: React.FC<GlobalScenariosBarProps> = ({
         {(() => {
           const isPrimariesActive = activePresetId === 'live_vec_primaries';
           const is2cpActive = activePresetId === 'live_vec_2cp';
+          const activeBaselineShares = getBaselineStatewideShares(baselineYear);
 
           const livePrimaryShares = SLIDER_PARTIES.map((p) => {
             if (!liveVecSnapshot) {
-              return { partyCode: p, color: PARTIES[p].color, pct: STATEWIDE_BASELINE[p] };
+              return { partyCode: p, color: PARTIES[p].color, pct: activeBaselineShares[p] };
             }
             let totalPrimary = 0;
             let partyPrimary = 0;
@@ -258,14 +327,14 @@ export const GlobalScenariosBar: React.FC<GlobalScenariosBarProps> = ({
               }
             });
             const pct =
-              totalPrimary > 0 ? (partyPrimary / totalPrimary) * 100 : STATEWIDE_BASELINE[p];
+              totalPrimary > 0 ? (partyPrimary / totalPrimary) * 100 : activeBaselineShares[p];
             return { partyCode: p, color: PARTIES[p].color, pct };
           });
           const livePrimaryTotal = livePrimaryShares.reduce((s, item) => s + item.pct, 0) || 100;
 
           const live2cpShares = SLIDER_PARTIES.map((p) => {
             if (!liveVecSnapshot) {
-              return { partyCode: p, color: PARTIES[p].color, pct: STATEWIDE_BASELINE[p] };
+              return { partyCode: p, color: PARTIES[p].color, pct: activeBaselineShares[p] };
             }
             let total2cpVotes = 0;
             let party2cpVotes = 0;
@@ -278,7 +347,7 @@ export const GlobalScenariosBar: React.FC<GlobalScenariosBarProps> = ({
               }
             });
             const pct =
-              total2cpVotes > 0 ? (party2cpVotes / total2cpVotes) * 100 : STATEWIDE_BASELINE[p];
+              total2cpVotes > 0 ? (party2cpVotes / total2cpVotes) * 100 : activeBaselineShares[p];
             return { partyCode: p, color: PARTIES[p].color, pct };
           });
           const live2cpTotal = live2cpShares.reduce((s, item) => s + item.pct, 0) || 100;
@@ -425,20 +494,28 @@ export const GlobalScenariosBar: React.FC<GlobalScenariosBarProps> = ({
                 ? decoded.regionalSwings[selectedRegionId]
                 : decoded.globalSwings || INITIAL_PARTY_SWINGS;
 
+            const presetBaselineYear: BaselineYear = decoded.baselineYear || '2022';
             const swingsMatch = SLIDER_PARTIES.every(
               (p) => Math.abs((currentSwings[p] || 0) - (comparisonSwings[p] || 0)) < 0.15
             );
             const isActive =
               activePresetId === preset.id ||
-              (overrideCount === 0 &&
-                customOverridesCount === 0 &&
-                swingsMatch &&
-                preset.id !== 'current_parliament');
+              (preset.id === 'election_2026'
+                ? baselineYear === '2026' &&
+                  !hasAnyModifications &&
+                  activePresetId !== 'live_vec_primaries' &&
+                  activePresetId !== 'live_vec_2cp'
+                : overrideCount === 0 &&
+                  customOverridesCount === 0 &&
+                  baselineYear === presetBaselineYear &&
+                  swingsMatch &&
+                  preset.id !== 'current_parliament');
 
+            const presetBaseShares = getBaselineStatewideShares(presetBaselineYear);
             const presetShares = SLIDER_PARTIES.map((p) => ({
               partyCode: p,
               color: PARTIES[p].color,
-              pct: Math.max(0, STATEWIDE_BASELINE[p] + (comparisonSwings[p] || 0)),
+              pct: Math.max(0, presetBaseShares[p] + (comparisonSwings[p] || 0)),
             }));
             const presetTotalPct =
               presetShares.reduce((sum, item) => sum + item.pct, 0) || 100;
@@ -566,11 +643,12 @@ export const GlobalScenariosBar: React.FC<GlobalScenariosBarProps> = ({
                             key={p}
                             style={{
                               backgroundColor: party.color,
+                              border: p === 'VS' ? '1px solid #71717A' : undefined,
                               textShadow: '0 1px 2px rgba(0,0,0,0.6)',
                             }}
                             className="text-[10px] font-mono tabular-nums font-bold px-1.5 py-0.5 rounded text-white inline-flex items-center gap-1 leading-none"
                           >
-                            <span>{p}</span>
+                            <span>{p === 'IND' ? 'OTH' : p}</span>
                             <span>
                               {val > 0 ? '+' : ''}
                               {val.toFixed(1)}%

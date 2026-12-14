@@ -119,12 +119,15 @@ const seatOverrides = {
 
 // Calculate state baseline transfers
 const stateTransfers = {
-  ALP: { toALP: 0, toCoalition: 0, toGreens: 0, toOneNation: 0, toOther: 0, total: 0 },
-  COALITION: { toALP: 0, toCoalition: 0, toGreens: 0, toOneNation: 0, toOther: 0, total: 0 },
-  GRN: { toALP: 0, toCoalition: 0, toGreens: 0, toOneNation: 0, toOther: 0, total: 0 },
-  ON: { toALP: 0, toCoalition: 0, toGreens: 0, toOneNation: 0, toOther: 0, total: 0 },
-  OTH: { toALP: 0, toCoalition: 0, toGreens: 0, toOneNation: 0, toOther: 0, total: 0 },
+  ALP: { toALP: 0, toCoalition: 0, toGreens: 0, toVicSocialists: 0, toOneNation: 0, toOther: 0, total: 0 },
+  COALITION: { toALP: 0, toCoalition: 0, toGreens: 0, toVicSocialists: 0, toOneNation: 0, toOther: 0, total: 0 },
+  GRN: { toALP: 0, toCoalition: 0, toGreens: 0, toVicSocialists: 0, toOneNation: 0, toOther: 0, total: 0 },
+  VS: { toALP: 0, toCoalition: 0, toGreens: 0, toVicSocialists: 0, toOneNation: 0, toOther: 0, total: 0 },
+  ON: { toALP: 0, toCoalition: 0, toGreens: 0, toVicSocialists: 0, toOneNation: 0, toOther: 0, total: 0 },
+  OTH: { toALP: 0, toCoalition: 0, toGreens: 0, toVicSocialists: 0, toOneNation: 0, toOther: 0, total: 0 },
 };
+
+const GROUPS = ["ALP", "COALITION", "GRN", "VS", "ON", "OTH"];
 
 for (const d of Object.values(scraped)) {
   if (!d.hasOfficialDistribution) continue;
@@ -135,6 +138,7 @@ for (const d of Object.values(scraped)) {
       stateTransfers[grp].toALP += (flow.toALP / 100) * weight;
       stateTransfers[grp].toCoalition += (flow.toCoalition / 100) * weight;
       stateTransfers[grp].toGreens += (flow.toGreens / 100) * weight;
+      stateTransfers[grp].toVicSocialists += ((flow.toVicSocialists || 0) / 100) * weight;
       stateTransfers[grp].toOneNation += (flow.toOneNation / 100) * weight;
       stateTransfers[grp].toOther += (flow.toOther / 100) * weight;
       stateTransfers[grp].total += weight;
@@ -143,30 +147,70 @@ for (const d of Object.values(scraped)) {
 }
 
 const finalBaseline = {};
-for (const grp of ["ALP", "COALITION", "GRN", "ON", "OTH"]) {
+for (const grp of GROUPS) {
   const t = stateTransfers[grp];
   if (t.total > 0) {
     finalBaseline[grp] = {
       toALP: Number(((t.toALP / t.total) * 100).toFixed(1)),
       toCoalition: Number(((t.toCoalition / t.total) * 100).toFixed(1)),
       toGreens: Number(((t.toGreens / t.total) * 100).toFixed(1)),
+      toVicSocialists: Number(((t.toVicSocialists / t.total) * 100).toFixed(1)),
       toOneNation: Number(((t.toOneNation / t.total) * 100).toFixed(1)),
       toOther: Number(((t.toOther / t.total) * 100).toFixed(1)),
     };
   }
 }
+// Benchmark fallback for Vic Socialists based on 2026 VEC statewide distribution
+finalBaseline.VS = {
+  toALP: 11.0,
+  toCoalition: 6.0,
+  toGreens: 74.0,
+  toVicSocialists: 0,
+  toOneNation: 3.5,
+  toOther: 5.5,
+};
+
+function normalizeFlowWithVS(flow) {
+  return {
+    toALP: flow?.toALP ?? 0,
+    toCoalition: flow?.toCoalition ?? 0,
+    toGreens: flow?.toGreens ?? 0,
+    toVicSocialists: flow?.toVicSocialists ?? 0,
+    toOneNation: flow?.toOneNation ?? 0,
+    toOther: flow?.toOther ?? 0,
+  };
+}
 
 let fileContent = `// Generated 2022 Victorian Election + 2023-2026 By-Elections Full Preference & Primary Vote Dataset
 // Sources: Victorian Electoral Commission (VEC) official distribution & results tables
 
-export type PartyGroup = 'ALP' | 'COALITION' | 'GRN' | 'ON' | 'OTH';
+export type PartyGroup = 'ALP' | 'COALITION' | 'GRN' | 'VS' | 'ON' | 'OTH';
 
 export interface PartyTransferFlow {
   toALP: number;
   toCoalition: number;
   toGreens: number;
+  toVicSocialists: number;
   toOneNation: number;
   toOther: number;
+}
+
+export interface ElectorateCandidateRow {
+  name: string;
+  rawName?: string;
+  party: string;
+  group: PartyGroup;
+  votes: number;
+  pct: number;
+}
+
+export interface ElectorateFinalTwoRow {
+  name: string;
+  party: string;
+  code: string;
+  group: PartyGroup;
+  votes: number;
+  pct: number;
 }
 
 export interface ElectoratePreferenceData {
@@ -178,6 +222,10 @@ export interface ElectoratePreferenceData {
   primaryVotes: Record<PartyGroup, number>;
   primaryPercentages: Record<PartyGroup, number>;
   transferFlows: Record<PartyGroup, PartyTransferFlow>;
+  minorOtherFlow?: PartyTransferFlow;
+  topOtherFlow?: PartyTransferFlow;
+  finalTwo?: ElectorateFinalTwoRow[];
+  candidates?: ElectorateCandidateRow[];
   twoPartyPreferred: {
     alp: number;
     coalition: number;
@@ -211,15 +259,40 @@ for (const seat of appSeats) {
     if (ov.transferFlowPatches) Object.assign(d.transferFlows, ov.transferFlowPatches);
   }
 
+  const primaryVotes = {
+    ALP: d.primaryVotes.ALP || 0,
+    COALITION: d.primaryVotes.COALITION || 0,
+    GRN: d.primaryVotes.GRN || 0,
+    VS: d.primaryVotes.VS || 0,
+    ON: d.primaryVotes.ON || 0,
+    OTH: d.primaryVotes.OTH || 0,
+  };
+  const primaryPercentages = {
+    ALP: d.primaryPercentages.ALP || 0,
+    COALITION: d.primaryPercentages.COALITION || 0,
+    GRN: d.primaryPercentages.GRN || 0,
+    VS: d.primaryPercentages.VS || 0,
+    ON: d.primaryPercentages.ON || 0,
+    OTH: d.primaryPercentages.OTH || 0,
+  };
+  const transferFlows = {
+    ALP: normalizeFlowWithVS(d.transferFlows.ALP),
+    COALITION: normalizeFlowWithVS(d.transferFlows.COALITION),
+    GRN: normalizeFlowWithVS(d.transferFlows.GRN),
+    VS: { ...finalBaseline.VS },
+    ON: normalizeFlowWithVS(d.transferFlows.ON),
+    OTH: normalizeFlowWithVS(d.transferFlows.OTH),
+  };
+
   const record = {
     electorateId: seat.id,
     name: seat.name,
     region: seat.region,
     hasOfficialDistribution: d.hasOfficialDistribution,
     totalFormalVotes: d.totalFormalVotes,
-    primaryVotes: d.primaryVotes,
-    primaryPercentages: d.primaryPercentages,
-    transferFlows: d.transferFlows,
+    primaryVotes,
+    primaryPercentages,
+    transferFlows,
     twoPartyPreferred: d.twoPartyPreferred,
   };
 

@@ -9,12 +9,16 @@ import {
   PartyCode,
   getCoalitionPartyForSeat,
 } from '../data';
-import { PREFERENCE_DATA } from '../preferenceData';
 import {
+  BaselineYear,
   INITIAL_PARTY_SWINGS,
   PartySwings,
   SLIDER_PARTIES,
 } from '../types/simulator';
+import {
+  getBaselineElectorates,
+  getBaselinePreferenceMap,
+} from '../utils/preferenceEngine';
 import type { TwoCandidateShareItem } from '../utils/preferenceEngine';
 import type { UnifiedScenarioState } from '../utils/scenarioString';
 
@@ -92,6 +96,7 @@ export function mapVecPartyToPartyCode(rawPartyName: string): PartyCode {
   if (cleaned.includes('liberal')) return 'LIB';
   if (cleaned.includes('national')) return 'NAT';
   if (cleaned.includes('green')) return 'GRN';
+  if (cleaned.includes('socialist')) return 'VS';
   if (cleaned.includes('one nation')) return 'ON';
   return 'IND';
 }
@@ -325,6 +330,7 @@ export function parseVecDistrictHtml(
     LIB: 0,
     NAT: 0,
     GRN: 0,
+    VS: 0,
     ON: 0,
     IND: 0,
   };
@@ -344,6 +350,7 @@ export function parseVecDistrictHtml(
     LIB: 0,
     NAT: 0,
     GRN: 0,
+    VS: 0,
     ON: 0,
     IND: 0,
   };
@@ -458,6 +465,10 @@ export interface LiveVecVotingCentreRow {
   candidates: LiveVecVotingCentreCandidate[];
   twoCandidatePreferred: LiveVecVotingCentreCandidate[];
   leadingParty: PartyCode | null;
+  venue?: string;
+  address?: string;
+  lat?: number;
+  lng?: number;
 }
 
 export interface LiveVecDistrictVotingCentresData {
@@ -470,7 +481,51 @@ export interface LiveVecDistrictVotingCentresData {
   centres: LiveVecVotingCentreRow[];
 }
 
+export interface DistrictBoundaryData {
+  bbox: [number, number, number, number];
+  coords: number[][][][];
+}
+
 const votingCentreMemoryCache = new Map<string, LiveVecDistrictVotingCentresData>();
+
+let bundledVotingCentresPromise: Promise<
+  Record<string, LiveVecDistrictVotingCentresData>
+> | null = null;
+
+async function loadBundled2026VotingCentres(): Promise<
+  Record<string, LiveVecDistrictVotingCentresData>
+> {
+  if (!bundledVotingCentresPromise) {
+    bundledVotingCentresPromise = import('../data/votingCentres2026.json')
+      .then((mod) => {
+        const raw =
+          (mod as unknown as {
+            default?: Record<string, LiveVecDistrictVotingCentresData>;
+          }).default || mod;
+        return raw as Record<string, LiveVecDistrictVotingCentresData>;
+      })
+      .catch(() => ({}));
+  }
+  return bundledVotingCentresPromise;
+}
+
+let bundledDistrictBoundariesPromise: Promise<Record<string, DistrictBoundaryData>> | null = null;
+
+export async function loadBundledDistrictBoundary(
+  seatId: string
+): Promise<DistrictBoundaryData | null> {
+  if (!bundledDistrictBoundariesPromise) {
+    bundledDistrictBoundariesPromise = import('../data/districtBoundaries2026.json')
+      .then((mod) => {
+        const raw =
+          (mod as unknown as { default?: Record<string, DistrictBoundaryData> }).default || mod;
+        return raw as Record<string, DistrictBoundaryData>;
+      })
+      .catch(() => ({}));
+  }
+  const all = await bundledDistrictBoundariesPromise;
+  return all[seatId] || null;
+}
 
 function normalizeVotingCentreKey(name: string): string {
   return name
@@ -512,7 +567,7 @@ function resolveCandidatePartyFromKnownList(
 
   const fallbackCode = mapVecPartyToPartyCode(cleanHeader);
   return {
-    partyName: fallbackCode === 'IND' ? 'Independent / Other' : cleanHeader,
+    partyName: fallbackCode === 'IND' ? 'Other' : cleanHeader,
     partyCode: fallbackCode,
   };
 }
@@ -1097,6 +1152,13 @@ export async function fetchLiveVecDistrictVotingCentres(
   if (!forceRefresh) {
     const cached = votingCentreMemoryCache.get(electorate.id);
     if (cached) return cached;
+
+    const bundled = await loadBundled2026VotingCentres();
+    const bundledSeat = bundled[electorate.id];
+    if (bundledSeat && bundledSeat.centres && bundledSeat.centres.length > 0) {
+      votingCentreMemoryCache.set(electorate.id, bundledSeat);
+      return bundledSeat;
+    }
   }
 
   const districtUrl = assertAllowedVecUrl(
@@ -1201,6 +1263,33 @@ export async function fetchLiveVecDistrictVotingCentres(
   }
 
   if (parsed.centres.length > 0) {
+    const bundled = await loadBundled2026VotingCentres();
+    const bundledSeat = bundled[electorate.id];
+    if (bundledSeat?.centres?.length) {
+      const geoByKey = new Map<string, LiveVecVotingCentreRow>();
+      bundledSeat.centres.forEach((bc) => {
+        if (typeof bc.lat === 'number' && typeof bc.lng === 'number') {
+          geoByKey.set(normalizeVotingCentreKey(bc.name), bc);
+        }
+      });
+      if (geoByKey.size > 0) {
+        parsed = {
+          ...parsed,
+          centres: parsed.centres.map((centre) => {
+            if (typeof centre.lat === 'number' && typeof centre.lng === 'number') return centre;
+            const geo = geoByKey.get(normalizeVotingCentreKey(centre.name));
+            if (!geo) return centre;
+            return {
+              ...centre,
+              venue: geo.venue,
+              address: geo.address,
+              lat: geo.lat,
+              lng: geo.lng,
+            };
+          }),
+        };
+      }
+    }
     votingCentreMemoryCache.set(electorate.id, parsed);
   }
   return parsed;
@@ -1297,9 +1386,11 @@ export function loadCachedLiveVecSnapshot(): LiveVecSnapshot | null {
 
 function computeLiveSeatPrimarySwings(
   electorate: Electorate,
-  liveSeat: LiveVecSeatData
+  liveSeat: LiveVecSeatData,
+  baselineYear: BaselineYear = '2022'
 ): PartySwings | null {
-  const baseline = PREFERENCE_DATA[electorate.id];
+  const prefMap = getBaselinePreferenceMap(baselineYear);
+  const baseline = prefMap[electorate.id];
   if (!baseline || liveSeat.formalVotes <= 0) return null;
 
   const baseFormal = baseline.totalFormalVotes || 1;
@@ -1317,6 +1408,9 @@ function computeLiveSeatPrimarySwings(
   const grnDelta = Number(
     (((liveSeat.primaryVotes.GRN / liveFormal) * 100) - ((baseline.primaryVotes.GRN / baseFormal) * 100)).toFixed(1)
   );
+  const vsDelta = Number(
+    ((((liveSeat.primaryVotes.VS || 0) / liveFormal) * 100) - (((baseline.primaryVotes.VS || 0) / baseFormal) * 100)).toFixed(1)
+  );
   const onDelta = Number(
     (((liveSeat.primaryVotes.ON / liveFormal) * 100) - ((baseline.primaryVotes.ON / baseFormal) * 100)).toFixed(1)
   );
@@ -1327,6 +1421,7 @@ function computeLiveSeatPrimarySwings(
   const swings: PartySwings = {
     ALP: alpDelta,
     GRN: grnDelta,
+    VS: vsDelta,
     ON: onDelta,
     IND: indDelta,
     LIB: 0,
@@ -1355,9 +1450,12 @@ function computeLiveSeatPrimarySwings(
  * and lets the simulator's preference engine project winners & 2CP outcomes.
  */
 export function buildLiveVecPrimariesScenarioState(
-  snapshot: LiveVecSnapshot
+  snapshot: LiveVecSnapshot,
+  baselineYear: BaselineYear = '2022'
 ): UnifiedScenarioState {
   const seatSwings: Record<string, PartySwings> = {};
+  const prefMap = getBaselinePreferenceMap(baselineYear);
+  const electorates = getBaselineElectorates(baselineYear);
 
   let aggLiveFormal = 0;
   let aggBaseFormal = 0;
@@ -1366,6 +1464,7 @@ export function buildLiveVecPrimariesScenarioState(
     LIB: 0,
     NAT: 0,
     GRN: 0,
+    VS: 0,
     ON: 0,
     IND: 0,
   };
@@ -1374,13 +1473,14 @@ export function buildLiveVecPrimariesScenarioState(
     LIB: 0,
     NAT: 0,
     GRN: 0,
+    VS: 0,
     ON: 0,
     IND: 0,
   };
 
-  ELECTORATES_DATA.forEach((electorate) => {
+  electorates.forEach((electorate) => {
     const liveSeat = snapshot.seats[electorate.id];
-    const baseline = PREFERENCE_DATA[electorate.id];
+    const baseline = prefMap[electorate.id];
 
     if (!liveSeat || liveSeat.formalVotes <= 0 || !baseline) {
       seatSwings[electorate.id] = { ...INITIAL_PARTY_SWINGS };
@@ -1397,11 +1497,13 @@ export function buildLiveVecPrimariesScenarioState(
     aggLiveVotes.LIB += liveSeat.primaryVotes.LIB;
     aggLiveVotes.NAT += liveSeat.primaryVotes.NAT;
     aggLiveVotes.GRN += liveSeat.primaryVotes.GRN;
+    aggLiveVotes.VS += liveSeat.primaryVotes.VS || 0;
     aggLiveVotes.ON += liveSeat.primaryVotes.ON;
     aggLiveVotes.IND += liveSeat.primaryVotes.IND;
 
     aggBaseVotes.ALP += baseline.primaryVotes.ALP;
     aggBaseVotes.GRN += baseline.primaryVotes.GRN;
+    aggBaseVotes.VS += baseline.primaryVotes.VS || 0;
     aggBaseVotes.ON += baseline.primaryVotes.ON;
     aggBaseVotes.IND += baseline.primaryVotes.OTH;
     if (coalitionParty === 'NAT') {
@@ -1411,7 +1513,7 @@ export function buildLiveVecPrimariesScenarioState(
     }
 
     seatSwings[electorate.id] =
-      computeLiveSeatPrimarySwings(electorate, liveSeat) || { ...INITIAL_PARTY_SWINGS };
+      computeLiveSeatPrimarySwings(electorate, liveSeat, baselineYear) || { ...INITIAL_PARTY_SWINGS };
   });
 
   const globalSwings: PartySwings = { ...INITIAL_PARTY_SWINGS };
@@ -1424,6 +1526,7 @@ export function buildLiveVecPrimariesScenarioState(
   }
 
   return {
+    baselineYear,
     globalSwings,
     seatSwings,
     globalTransfers: {},
@@ -1438,7 +1541,8 @@ export function buildLiveVecPrimariesScenarioState(
  * seat results from each VEC page's Two-Candidate-Preferred table (or declared result).
  */
 export function buildLiveVec2cpScenarioState(
-  snapshot: LiveVecSnapshot
+  snapshot: LiveVecSnapshot,
+  baselineYear: BaselineYear = '2022'
 ): UnifiedScenarioState {
   const seatOverrides: Record<string, PartyCode> = {};
 
@@ -1460,6 +1564,7 @@ export function buildLiveVec2cpScenarioState(
   });
 
   return {
+    baselineYear,
     globalSwings: { ...INITIAL_PARTY_SWINGS },
     seatSwings: {},
     globalTransfers: {},

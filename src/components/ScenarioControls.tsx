@@ -10,14 +10,16 @@ import { PartySwingBar } from './PartySwingBar';
 import { PreferenceSankey } from './PreferenceSankey';
 import { PreferenceDistributionMatrix } from './PreferenceDistributionMatrix';
 import {
+  ALL_PARTY_GROUPS,
   PartyGroup,
   PartyTransferFlow,
   PreferenceModelDeltas,
   computeAdjustedTransferFlows,
+  getBaselineDefaultTransfers,
   getScopeBaselineData,
   runInstantRunoff,
 } from '../utils/preferenceEngine';
-import { PartySwings } from '../types/simulator';
+import { BaselineYear, PartySwings } from '../types/simulator';
 import { UnifiedScenarioState } from '../utils/scenarioString';
 import { SectionHeaderActions } from './SectionHeaderActions';
 import { GuideTab } from './UserGuideModal';
@@ -26,9 +28,11 @@ import { Radio } from 'lucide-react';
 
 interface ScenarioControlsProps {
   onOpenGuide?: (tab: GuideTab) => void;
+  baselineYear: BaselineYear;
+  onChangeBaselineYear: (year: BaselineYear) => void;
 
   // Scope & Global Overrides
-  electorates: (Electorate & { currentParty: PartyCode; margin: number })[];
+  electorates: (Electorate & { currentParty: PartyCode; margin: number; usedFlows?: string[] })[];
   selectedRegionId: string | null;
   onSelectRegion: (regionId: string | null) => void;
   selectedSeatId: string | null;
@@ -40,7 +44,7 @@ interface ScenarioControlsProps {
   onResetAll: () => void;
   onApplyPresetState: (state: UnifiedScenarioState, presetId: string) => void;
 
-  // Unified 6-Party Primary Swings
+  // Unified 7-Party Primary Swings
   partySwings: PartySwings;
   onUpdatePartySwings: (swings: PartySwings) => void;
   onResetPartySwings: () => void;
@@ -61,10 +65,19 @@ interface ScenarioControlsProps {
   liveVecError: string | null;
   onLoadLiveVecPrimaries: () => void;
   onLoadLiveVec2cp: () => void;
+  isLiveVecPrimariesActive?: boolean;
+
+  // Sankey Options
+  excludeOtherFirst: boolean;
+  onToggleExcludeOtherFirst: (next: boolean) => void;
+  sankeyAutoRebalance: boolean;
+  onToggleSankeyAutoRebalance: (next: boolean) => void;
 }
 
 export const ScenarioControls: React.FC<ScenarioControlsProps> = ({
   onOpenGuide,
+  baselineYear,
+  onChangeBaselineYear,
   electorates,
   selectedRegionId,
   onSelectRegion,
@@ -92,6 +105,11 @@ export const ScenarioControls: React.FC<ScenarioControlsProps> = ({
   liveVecError,
   onLoadLiveVecPrimaries,
   onLoadLiveVec2cp,
+  isLiveVecPrimariesActive,
+  excludeOtherFirst,
+  onToggleExcludeOtherFirst,
+  sankeyAutoRebalance,
+  onToggleSankeyAutoRebalance,
 }) => {
   const scopeTitle = useMemo(() => {
     if (selectedSeatId) {
@@ -120,8 +138,9 @@ export const ScenarioControls: React.FC<ScenarioControlsProps> = ({
   const multiSeatMatrixData = useMemo(() => {
     if (selectedSeatId || isDirectLive2cpMode) return null;
 
-    const baseline = getScopeBaselineData(activeScopeId);
-    const parties: PartyGroup[] = ['ALP', 'COALITION', 'GRN', 'ON', 'OTH'];
+    const baseline = getScopeBaselineData(activeScopeId, baselineYear);
+    const defaultTransfers = getBaselineDefaultTransfers(baselineYear);
+    const parties: PartyGroup[] = ALL_PARTY_GROUPS;
     const total = baseline.totalFormalVotes || 1;
     const currentPrimaries: Record<PartyGroup, number> = { ...baseline.primaryVotes };
 
@@ -137,16 +156,22 @@ export const ScenarioControls: React.FC<ScenarioControlsProps> = ({
       baseline.transferFlows,
       isOnActive,
       {},
-      true
+      true,
+      baselineYear
     );
     const currentTransferFlows = computeAdjustedTransferFlows(
       baseline.transferFlows,
       isOnActive,
       preferenceDeltas.transferOverrides,
-      true
+      true,
+      baselineYear
     );
 
-    const simulation = runInstantRunoff(currentPrimaries, currentTransferFlows);
+    const simulation = runInstantRunoff(currentPrimaries, currentTransferFlows, {
+      excludeOtherFirst,
+      splitMinorOther: true,
+      defaultTransfers,
+    });
     const activeFlows = new Set<string>();
     simulation.stages.forEach((stage, idx) => {
       if (idx === 0) return;
@@ -157,12 +182,49 @@ export const ScenarioControls: React.FC<ScenarioControlsProps> = ({
       });
     });
 
+    const scopeElectorates = selectedRegionId
+      ? electorates.filter((e) => e.region === selectedRegionId)
+      : electorates;
+    const flowDistrictCounts: Record<string, number> = {};
+    const flowSeatLists: Record<string, string[]> = {};
+    scopeElectorates.forEach((seat) => {
+      seat.usedFlows?.forEach((flowKey) => {
+        flowDistrictCounts[flowKey] = (flowDistrictCounts[flowKey] || 0) + 1;
+        if (!flowSeatLists[flowKey]) {
+          flowSeatLists[flowKey] = [];
+        }
+        flowSeatLists[flowKey].push(seat.name);
+      });
+    });
+    Object.values(flowSeatLists).forEach((names) => names.sort((a, b) => a.localeCompare(b)));
+
     return {
       baselineTransferFlows,
       currentTransferFlows,
       activeFlows,
+      flowDistrictCounts,
+      flowSeatLists,
+      officialSeatCount: baseline.officialDistributionSeatCount,
+      totalScopeSeats: baseline.seatCount,
+      observedPartyCounts: baseline.observedPartyCounts,
     };
-  }, [selectedSeatId, isDirectLive2cpMode, activeScopeId, preferenceDeltas]);
+  }, [
+    selectedSeatId,
+    isDirectLive2cpMode,
+    activeScopeId,
+    selectedRegionId,
+    electorates,
+    preferenceDeltas,
+    excludeOtherFirst,
+    baselineYear,
+  ]);
+
+  const activeSeatLiveCandidates = useMemo(() => {
+    if (!selectedSeatId || !isLiveVecPrimariesActive) return undefined;
+    const seat = liveVecSnapshot?.seats[selectedSeatId];
+    if (!seat || seat.formalVotes <= 0 || !seat.candidates.length) return undefined;
+    return seat.candidates;
+  }, [selectedSeatId, isLiveVecPrimariesActive, liveVecSnapshot]);
 
   return (
     <div
@@ -188,6 +250,8 @@ export const ScenarioControls: React.FC<ScenarioControlsProps> = ({
 
       {/* 1. Global Scenarios, Scope & Seat Overrides Bar */}
       <GlobalScenariosBar
+        baselineYear={baselineYear}
+        onChangeBaselineYear={onChangeBaselineYear}
         currentSwings={partySwings}
         selectedSeatId={selectedSeatId}
         selectedRegionId={selectedRegionId}
@@ -207,7 +271,7 @@ export const ScenarioControls: React.FC<ScenarioControlsProps> = ({
         onLoadLiveVec2cp={onLoadLiveVec2cp}
       />
 
-      {/* 2. Unified 6-Party Primary Swing Bar & Preference Flows (disabled in direct Live VEC 2CP mode) */}
+      {/* 2. Unified 7-Party Primary Swing Bar & Preference Flows (disabled in direct Live VEC 2CP mode) */}
       {isDirectLive2cpMode ? (
         <div className="flex flex-col gap-2.5 p-3.5 rounded-xl bg-teal-500/10 border border-teal-500/30 text-xs">
           <div className="flex items-center gap-2 text-teal-200 font-semibold">
@@ -217,7 +281,7 @@ export const ScenarioControls: React.FC<ScenarioControlsProps> = ({
           <p className="text-[11px] text-slate-300 leading-relaxed">
             Showing official two-candidate-preferred (2CP) leaders and margins directly from the VEC district pages
             {liveVecSnapshot
-              ? ` (${liveVecSnapshot.reportingTwoCandidateCount} of 88 districts reporting 2CP; remaining seats stay at 2022 baseline)`
+              ? ` (${liveVecSnapshot.reportingTwoCandidateCount} of 88 districts reporting 2CP; remaining seats stay at ${baselineYear} baseline)`
               : ''}. Preference flows and primary swing sliders are not applied in this mode.
           </p>
           <div className="flex flex-wrap items-center gap-2 pt-1">
@@ -240,6 +304,7 @@ export const ScenarioControls: React.FC<ScenarioControlsProps> = ({
               selectedSeatId={selectedSeatId}
               selectedRegionId={selectedRegionId}
               electorates={electorates}
+              baselineYear={baselineYear}
             />
           )}
 
@@ -259,12 +324,19 @@ export const ScenarioControls: React.FC<ScenarioControlsProps> = ({
               <PreferenceSankey
                 scopeId={activeScopeId}
                 scopeTitle={scopeTitle}
+                baselineYear={baselineYear}
                 preferenceDeltas={preferenceDeltas}
                 onUpdatePrimaryDelta={onUpdatePrimaryDelta}
                 onBatchUpdatePrimaryDeltas={onBatchUpdatePrimaryDeltas}
                 onUpdateTransferFlow={onUpdateTransferFlow}
+                onUpdateTransferRow={onUpdateTransferRow}
                 onResetDeltas={onResetPreferenceFlows}
                 onClearScope={handleClearScope}
+                excludeOtherFirst={excludeOtherFirst}
+                onToggleExcludeOtherFirst={onToggleExcludeOtherFirst}
+                autoRebalance={sankeyAutoRebalance}
+                onToggleAutoRebalance={onToggleSankeyAutoRebalance}
+                liveCandidates={activeSeatLiveCandidates}
               />
             </div>
           ) : (
@@ -272,10 +344,16 @@ export const ScenarioControls: React.FC<ScenarioControlsProps> = ({
               <PreferenceDistributionMatrix
                 scopeId={activeScopeId}
                 scopeTitle={scopeTitle}
+                baselineYear={baselineYear}
+                officialSeatCount={multiSeatMatrixData.officialSeatCount}
+                totalScopeSeats={multiSeatMatrixData.totalScopeSeats}
+                observedPartyCounts={multiSeatMatrixData.observedPartyCounts}
                 currentTransferFlows={multiSeatMatrixData.currentTransferFlows}
                 baselineTransferFlows={multiSeatMatrixData.baselineTransferFlows}
                 transferOverrides={preferenceDeltas.transferOverrides}
                 activeFlows={multiSeatMatrixData.activeFlows}
+                flowDistrictCounts={multiSeatMatrixData.flowDistrictCounts}
+                flowSeatLists={multiSeatMatrixData.flowSeatLists}
                 onUpdateTransferRow={onUpdateTransferRow}
                 onResetTransferRow={onResetTransferRow}
                 onResetAllTransfers={onResetPreferenceFlows}

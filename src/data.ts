@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-export type PartyCode = 'ALP' | 'LIB' | 'NAT' | 'GRN' | 'IND' | 'ON';
+export type PartyCode = 'VS' | 'GRN' | 'ALP' | 'IND' | 'LIB' | 'NAT' | 'ON';
 
 export interface PartyInfo {
   code: PartyCode;
@@ -15,6 +15,22 @@ export interface PartyInfo {
 }
 
 export const PARTIES: Record<PartyCode, PartyInfo> = {
+  VS: {
+    code: 'VS',
+    name: 'Vic Socialists',
+    fullName: 'Victorian Socialists',
+    color: '#18181B',
+    textColor: 'text-zinc-300',
+    leader: 'N/A',
+  },
+  GRN: {
+    code: 'GRN',
+    name: 'Greens',
+    fullName: 'Victorian Greens',
+    color: '#00A651',
+    textColor: 'text-green-500',
+    leader: 'Ellen Sandell',
+  },
   ALP: {
     code: 'ALP',
     name: 'Labor',
@@ -22,6 +38,14 @@ export const PARTIES: Record<PartyCode, PartyInfo> = {
     color: '#E61E2B',
     textColor: 'text-red-500',
     leader: 'Jacinta Allan',
+  },
+  IND: {
+    code: 'IND',
+    name: 'OTH',
+    fullName: 'Other',
+    color: '#808080',
+    textColor: 'text-neutral-400',
+    leader: 'N/A',
   },
   LIB: {
     code: 'LIB',
@@ -39,28 +63,12 @@ export const PARTIES: Record<PartyCode, PartyInfo> = {
     textColor: 'text-emerald-500',
     leader: 'Peter Walsh',
   },
-  GRN: {
-    code: 'GRN',
-    name: 'Greens',
-    fullName: 'Victorian Greens',
-    color: '#00A651',
-    textColor: 'text-green-500',
-    leader: 'Ellen Sandell',
-  },
   ON: {
     code: 'ON',
     name: 'One Nation',
     fullName: "Pauline Hanson's One Nation",
     color: '#FF6600',
     textColor: 'text-orange-500',
-    leader: 'N/A',
-  },
-  IND: {
-    code: 'IND',
-    name: 'Independent',
-    fullName: 'Independent / Other',
-    color: '#808080',
-    textColor: 'text-neutral-400',
     leader: 'N/A',
   },
 };

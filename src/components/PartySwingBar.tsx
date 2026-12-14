@@ -5,15 +5,19 @@
 
 import React, { useState, useRef, useEffect, useMemo, useCallback } from 'react';
 import { PARTIES, Electorate, getCoalitionPartyForSeat } from '../data';
-import { PREFERENCE_DATA } from '../preferenceData';
 import { RotateCcw, ArrowUp, ArrowDown, MoveVertical } from 'lucide-react';
 import {
+  BaselineYear,
   SliderPartyCode,
   SLIDER_PARTIES,
   PartySwings,
   INITIAL_PARTY_SWINGS,
   STATEWIDE_BASELINE,
 } from '../types/simulator';
+import {
+  getBaselinePreferenceMap,
+  getBaselineStatewideShares,
+} from '../utils/preferenceEngine';
 
 export {
   type SliderPartyCode,
@@ -30,6 +34,7 @@ interface PartySwingBarProps {
   selectedSeatId: string | null;
   selectedRegionId: string | null;
   electorates: Electorate[];
+  baselineYear?: BaselineYear;
 }
 
 export const PartySwingBar: React.FC<PartySwingBarProps> = ({
@@ -39,6 +44,7 @@ export const PartySwingBar: React.FC<PartySwingBarProps> = ({
   selectedSeatId,
   selectedRegionId,
   electorates,
+  baselineYear = '2022' as BaselineYear,
 }) => {
   const [draggingParty, setDraggingParty] = useState<SliderPartyCode | null>(null);
   const dragStartYRef = useRef<number>(0);
@@ -52,13 +58,16 @@ export const PartySwingBar: React.FC<PartySwingBarProps> = ({
 
   // Compute baseline primary shares for the active scope (Seat > Region > Statewide)
   const baselineShares = useMemo<Record<SliderPartyCode, number>>(() => {
-    if (selectedSeatId && PREFERENCE_DATA[selectedSeatId]) {
-      const pData = PREFERENCE_DATA[selectedSeatId];
+    const prefMap = getBaselinePreferenceMap(baselineYear);
+
+    if (selectedSeatId && prefMap[selectedSeatId]) {
+      const pData = prefMap[selectedSeatId];
       const seat = electorates.find((e) => e.id === selectedSeatId);
       const isNatSeat = seat ? getCoalitionPartyForSeat(seat) === 'NAT' : false;
 
       const alp = pData.primaryPercentages.ALP || 0;
       const grn = pData.primaryPercentages.GRN || 0;
+      const vs = pData.primaryPercentages.VS || 0;
       const on = pData.primaryPercentages.ON || 0;
       const ind = pData.primaryPercentages.OTH || 0;
       const coal = pData.primaryPercentages.COALITION || 0;
@@ -72,7 +81,8 @@ export const PartySwingBar: React.FC<PartySwingBarProps> = ({
       }
 
       return {
-        GRN: Math.max(1.0, grn),
+        GRN: Math.max(0.5, grn),
+        VS: Math.max(0.5, vs),
         ALP: Math.max(1.0, alp),
         IND: Math.max(1.0, ind),
         LIB: Math.max(1.0, lib),
@@ -86,17 +96,19 @@ export const PartySwingBar: React.FC<PartySwingBarProps> = ({
       let totalFormal = 0;
       let alpVotes = 0;
       let grnVotes = 0;
+      let vsVotes = 0;
       let onVotes = 0;
       let indVotes = 0;
       let libVotes = 0;
       let natVotes = 0;
 
       regionSeats.forEach((s) => {
-        const pd = PREFERENCE_DATA[s.id];
+        const pd = prefMap[s.id];
         if (pd) {
           totalFormal += pd.totalFormalVotes;
           alpVotes += pd.primaryVotes.ALP || 0;
           grnVotes += pd.primaryVotes.GRN || 0;
+          vsVotes += pd.primaryVotes.VS || 0;
           onVotes += pd.primaryVotes.ON || 0;
           indVotes += pd.primaryVotes.OTH || 0;
           const coalVotes = pd.primaryVotes.COALITION || 0;
@@ -111,6 +123,7 @@ export const PartySwingBar: React.FC<PartySwingBarProps> = ({
       if (totalFormal > 0) {
         return {
           GRN: Number(((grnVotes / totalFormal) * 100).toFixed(1)),
+          VS: Number(((vsVotes / totalFormal) * 100).toFixed(1)),
           ALP: Number(((alpVotes / totalFormal) * 100).toFixed(1)),
           IND: Number(((indVotes / totalFormal) * 100).toFixed(1)),
           LIB: Number(((libVotes / totalFormal) * 100).toFixed(1)),
@@ -120,12 +133,13 @@ export const PartySwingBar: React.FC<PartySwingBarProps> = ({
       }
     }
 
-    return STATEWIDE_BASELINE;
-  }, [selectedSeatId, selectedRegionId, electorates]);
+    return getBaselineStatewideShares(baselineYear);
+  }, [selectedSeatId, selectedRegionId, electorates, baselineYear]);
 
   const effectiveShares = useMemo(() => {
     return {
       GRN: Math.max(0, baselineShares.GRN + (currentSwings.GRN || 0)),
+      VS: Math.max(0, baselineShares.VS + (currentSwings.VS || 0)),
       ALP: Math.max(0, baselineShares.ALP + (currentSwings.ALP || 0)),
       IND: Math.max(0, baselineShares.IND + (currentSwings.IND || 0)),
       LIB: Math.max(0, baselineShares.LIB + (currentSwings.LIB || 0)),
@@ -351,7 +365,7 @@ export const PartySwingBar: React.FC<PartySwingBarProps> = ({
           <span className="text-amber-400 font-bold">▼</span> subtract)
           {autoRebalance
             ? ' · Auto-rebalance ON'
-            : ' · Independent (capped at 100%)'}
+            : ' · Auto-rebalance OFF (capped at 100%)'}
         </p>
 
         {/* Action Controls */}
@@ -461,18 +475,20 @@ export const PartySwingBar: React.FC<PartySwingBarProps> = ({
                     backgroundColor: party.color,
                   }}
                   className={`h-full relative flex flex-col items-center justify-between py-1.5 px-1 text-white font-sans transition-all duration-75 cursor-ns-resize group overflow-hidden border-r border-black/20 last:border-r-0 ${
+                    partyCode === 'VS' ? 'ring-1 ring-inset ring-white/25' : ''
+                  } ${
                     isDragging
                       ? 'ring-2 ring-white z-20 brightness-110 shadow-lg'
                       : 'hover:brightness-105'
                   }`}
-                  title={`${party.fullName} (${partyCode}): Baseline ${baselineShares[partyCode].toFixed(1)}%, Swing: ${
+                  title={`${party.fullName} (${partyCode === 'IND' ? 'OTH' : partyCode}): Baseline ${baselineShares[partyCode].toFixed(1)}%, Swing: ${
                     swing >= 0 ? '+' : ''
                   }${swing.toFixed(1)}%, Current: ${effShare.toFixed(1)}%`}
                 >
                   {/* Top Code & Step Up */}
                   <div className="w-full flex items-center justify-between px-1 opacity-75 group-hover:opacity-100 transition-opacity">
                     <span className="text-[10px] font-bold tracking-wider font-mono">
-                      {partyCode}
+                      {partyCode === 'IND' ? 'OTH' : partyCode}
                     </span>
                     <button
                       type="button"
@@ -483,8 +499,8 @@ export const PartySwingBar: React.FC<PartySwingBarProps> = ({
                         handleStepSwing(partyCode, 0.1);
                       }}
                       className="p-0.5 hover:bg-black/30 rounded text-white/80 hover:text-white transition-colors cursor-pointer"
-                      title={`Increase ${partyCode} swing by +0.1%`}
-                      aria-label={`Increase ${partyCode} swing`}
+                      title={`Increase ${partyCode === 'IND' ? 'OTH' : partyCode} swing by +0.1%`}
+                      aria-label={`Increase ${partyCode === 'IND' ? 'OTH' : partyCode} swing`}
                     >
                       <ArrowUp size={11} />
                     </button>
@@ -524,8 +540,8 @@ export const PartySwingBar: React.FC<PartySwingBarProps> = ({
                         handleStepSwing(partyCode, -0.1);
                       }}
                       className="p-0.5 hover:bg-black/30 rounded text-white/80 hover:text-white transition-colors cursor-pointer"
-                      title={`Decrease ${partyCode} swing by -0.1%`}
-                      aria-label={`Decrease ${partyCode} swing`}
+                      title={`Decrease ${partyCode === 'IND' ? 'OTH' : partyCode} swing by -0.1%`}
+                      aria-label={`Decrease ${partyCode === 'IND' ? 'OTH' : partyCode} swing`}
                     >
                       <ArrowDown size={11} />
                     </button>

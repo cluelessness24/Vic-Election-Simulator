@@ -13,12 +13,13 @@ interface ParliamentBalanceBarProps {
 export const ParliamentBalanceBar: React.FC<ParliamentBalanceBarProps> = ({ electorates }) => {
   const partyCounts = useMemo(() => {
     const counts: Record<PartyCode, number> = {
+      VS: 0,
+      GRN: 0,
       ALP: 0,
+      IND: 0,
       LIB: 0,
       NAT: 0,
-      GRN: 0,
       ON: 0,
-      IND: 0,
     };
     electorates.forEach((e) => {
       counts[e.currentParty] = (counts[e.currentParty] || 0) + 1;
@@ -34,9 +35,22 @@ export const ParliamentBalanceBar: React.FC<ParliamentBalanceBarProps> = ({ elec
       <div className="flex items-center justify-between text-[11px] font-medium text-slate-400 font-sans tabular-nums">
         <span>Labor: {partyCounts.ALP}</span>
         <span className="font-bold text-white bg-white/10 px-2 py-0.5 rounded">Majority: 45 Seats</span>
-        <span>Coalition: {partyCounts.LIB + partyCounts.NAT}</span>
+        <span>LNP: {partyCounts.LIB + partyCounts.NAT}</span>
       </div>
       <div className="h-5 w-full bg-white/5 rounded-full overflow-hidden flex shadow-inner border border-white/5">
+        {/* Vic Socialists block */}
+        {partyCounts.VS > 0 && (
+          <div
+            style={{
+              width: `${(partyCounts.VS / 88) * 100}%`,
+              backgroundColor: PARTIES.VS.color,
+            }}
+            title={`Vic Socialists: ${partyCounts.VS} seats`}
+            className="h-full flex items-center justify-center text-[10px] font-bold text-white transition-all duration-300 drop-shadow-sm min-w-0 overflow-hidden tabular-nums border-r border-white/25"
+          >
+            <span className="truncate px-0.5">{partyCounts.VS}</span>
+          </div>
+        )}
         {/* Greens block */}
         {partyCounts.GRN > 0 && (
           <div
@@ -63,14 +77,14 @@ export const ParliamentBalanceBar: React.FC<ParliamentBalanceBarProps> = ({ elec
             <span className="truncate px-0.5">{partyCounts.ALP}</span>
           </div>
         )}
-        {/* Independents block */}
+        {/* OTH block */}
         {partyCounts.IND > 0 && (
           <div
             style={{
               width: `${(partyCounts.IND / 88) * 100}%`,
               backgroundColor: PARTIES.IND.color,
             }}
-            title={`Independent: ${partyCounts.IND} seats`}
+            title={`OTH: ${partyCounts.IND} seats`}
             className="h-full flex items-center justify-center text-[10px] font-bold text-white transition-all duration-300 drop-shadow-sm min-w-0 overflow-hidden tabular-nums"
           >
             <span className="truncate px-0.5">{partyCounts.IND}</span>

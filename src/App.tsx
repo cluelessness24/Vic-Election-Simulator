@@ -5,7 +5,6 @@
 
 import { useState, useMemo, useEffect, useRef, ChangeEvent } from 'react';
 import {
-  ELECTORATES_DATA,
   PartyCode,
   getCoalitionPartyForSeat,
   getCoalitionSwingForSeat,
@@ -42,9 +41,14 @@ import {
   PreferenceModelDeltas,
   INITIAL_PREFERENCE_DELTAS,
   computeAdjustedPrimaryShares,
+  deriveLiveCandidateMinorOtherVotes,
+  getBaselineElectorates,
+  getBaselinePreferenceMap,
+  getBaselineStatewideShares,
   simulateElectorateWithPreferences,
 } from './utils/preferenceEngine';
 import {
+  BaselineYear,
   PartySwings,
   SLIDER_PARTIES,
   INITIAL_PARTY_SWINGS,
@@ -79,10 +83,13 @@ function mergeTransferMaps(
 
 function mapSwingsToPrimaryDeltas(
   swings: PartySwings,
-  coalitionMode: 'LIB' | 'NAT' | 'WEIGHTED'
+  coalitionMode: 'LIB' | 'NAT' | 'WEIGHTED',
+  baselineYear: BaselineYear = '2022'
 ): Record<PartyGroup, number> {
   const libSwing = swings.LIB || 0;
   const natSwing = swings.NAT || 0;
+  const baseShares = getBaselineStatewideShares(baselineYear);
+  const totalCoalBase = (baseShares.LIB || 0) + (baseShares.NAT || 0) || 1;
   let coalSwing = 0;
 
   if (coalitionMode === 'LIB') {
@@ -94,13 +101,16 @@ function mapSwingsToPrimaryDeltas(
   } else if (Math.abs(libSwing) < 0.05 && Math.abs(natSwing) >= 0.05) {
     coalSwing = natSwing;
   } else {
-    coalSwing = Number(((libSwing * 29.8 + natSwing * 4.7) / 34.5).toFixed(1));
+    coalSwing = Number(
+      ((libSwing * (baseShares.LIB || 0) + natSwing * (baseShares.NAT || 0)) / totalCoalBase).toFixed(1)
+    );
   }
 
   return {
     ALP: Number((swings.ALP || 0).toFixed(1)),
     COALITION: Number(coalSwing.toFixed(1)),
     GRN: Number((swings.GRN || 0).toFixed(1)),
+    VS: Number((swings.VS || 0).toFixed(1)),
     ON: Number((swings.ON || 0).toFixed(1)),
     OTH: Number((swings.IND || 0).toFixed(1)),
   };
@@ -108,6 +118,11 @@ function mapSwingsToPrimaryDeltas(
 
 function SimulatorWorkspace() {
   const { userName, openSettings } = useSnapshotSettings();
+
+  // Baseline Election Year ('2022' or bundled '2026' VEC counts — default '2026')
+  const [baselineYear, setBaselineYear] = useState<BaselineYear>('2026');
+  const baseElectorates = useMemo(() => getBaselineElectorates(baselineYear), [baselineYear]);
+  const basePreferenceMap = useMemo(() => getBaselinePreferenceMap(baselineYear), [baselineYear]);
 
   // Unified Primary Swings State (Global > Region > Seat)
   const [globalPartySwings, setGlobalPartySwings] = useState<PartySwings>(INITIAL_PARTY_SWINGS);
@@ -121,7 +136,10 @@ function SimulatorWorkspace() {
 
   // Manual Seat Overrides & Active Preset
   const [customOverrides, setCustomOverrides] = useState<Record<string, PartyCode>>({});
-  const [activePresetId, setActivePresetId] = useState<string | null>('current_parliament');
+  const [activePresetId, setActivePresetId] = useState<string | null>('election_2026');
+  const [excludeOtherFirst, setExcludeOtherFirst] = useState<boolean>(false);
+  const [sankeyAutoRebalance, setSankeyAutoRebalance] = useState<boolean>(true);
+  const [isLiveVecPrimariesActive, setIsLiveVecPrimariesActive] = useState<boolean>(false);
 
   // Refs for synchronous batched updates during fast drags
   const globalPartySwingsRef = useRef<PartySwings>(globalPartySwings);
@@ -161,11 +179,12 @@ function SimulatorWorkspace() {
   // Single Unified Evaluation Pipeline across all 88 seats
   // When Live VEC 2CP is active, bypass the preference model completely and use VEC 2CP data directly.
   const simulatedElectorates = useMemo(() => {
-    return ELECTORATES_DATA.map((e) => {
+    return baseElectorates.map((e) => {
       const liveSeat = liveVecSnapshot?.seats[e.id];
+      const formatLiveParty = (p: PartyCode) => (p === 'IND' ? 'OTH' : p);
       const liveSummary =
         liveSeat && liveSeat.twoCandidateTotalVotes > 0 && liveSeat.twoCandidateShares.length >= 2
-          ? `Live VEC 2CP: ${liveSeat.twoCandidateShares[0].party} ${liveSeat.twoCandidateShares[0].pct.toFixed(1)}% vs ${liveSeat.twoCandidateShares[1].party} ${liveSeat.twoCandidateShares[1].pct.toFixed(1)}% (${liveSeat.countedPct.toFixed(1)}% counted)`
+          ? `Live VEC 2CP: ${formatLiveParty(liveSeat.twoCandidateShares[0].party)} ${liveSeat.twoCandidateShares[0].pct.toFixed(1)}% vs ${formatLiveParty(liveSeat.twoCandidateShares[1].party)} ${liveSeat.twoCandidateShares[1].pct.toFixed(1)}% (${liveSeat.countedPct.toFixed(1)}% counted)`
           : liveSeat && liveSeat.formalVotes > 0
           ? `Live VEC: ${liveSeat.countedPct.toFixed(1)}% counted (${liveSeat.formalVotes.toLocaleString()} formal)`
           : liveSeat
@@ -173,7 +192,13 @@ function SimulatorWorkspace() {
           : undefined;
 
       if (activePresetId === 'live_vec_2cp') {
-        const primaryShares = computeAdjustedPrimaryShares(e, INITIAL_PREFERENCE_DELTAS);
+        const primaryShares = computeAdjustedPrimaryShares(
+          e,
+          INITIAL_PREFERENCE_DELTAS,
+          {},
+          {},
+          baselineYear
+        );
         const hasLive2cp = Boolean(
           liveSeat &&
             liveSeat.twoCandidateTotalVotes > 0 &&
@@ -232,6 +257,7 @@ function SimulatorWorkspace() {
           primaryShares,
           twoCandidateShares: resolvedTwoCandidateShares,
           liveSummary,
+          usedFlows: [] as string[],
         };
       }
 
@@ -250,19 +276,46 @@ function SimulatorWorkspace() {
           ALP: activeSwings.ALP || 0,
           COALITION: coalSwing,
           GRN: activeSwings.GRN || 0,
+          VS: activeSwings.VS || 0,
           ON: activeSwings.ON || 0,
           OTH: activeSwings.IND || 0,
         },
         transferOverrides: mergedTransfers,
       };
 
-      const { party, margin, primaryShares, twoCandidateShares } =
+      let minorOtherVotes: number | undefined;
+      if (
+        isLiveVecPrimariesActive &&
+        liveSeat &&
+        liveSeat.formalVotes > 0 &&
+        liveSeat.candidates.length > 0
+      ) {
+        const baseOth = basePreferenceMap[e.id]?.primaryVotes.OTH || 0;
+        const totalBase = basePreferenceMap[e.id]?.totalFormalVotes || 1;
+        const currentOth = Math.max(
+          0,
+          baseOth + Math.round(((activeSwings.IND || 0) / 100) * totalBase)
+        );
+        const liveSplit = deriveLiveCandidateMinorOtherVotes(
+          liveSeat.candidates,
+          currentOth
+        );
+        minorOtherVotes = liveSplit?.minorVotes;
+      }
+
+      const { party, margin, primaryShares, twoCandidateShares, usedFlows } =
         simulateElectorateWithPreferences(
           e,
           unifiedDeltas,
           {},
           {},
-          customOverrides
+          customOverrides,
+          {
+            excludeOtherFirst,
+            splitMinorOther: true,
+            minorOtherVotes,
+          },
+          baselineYear
         );
 
       return {
@@ -272,9 +325,13 @@ function SimulatorWorkspace() {
         primaryShares,
         twoCandidateShares,
         liveSummary,
+        usedFlows,
       };
     });
   }, [
+    baseElectorates,
+    basePreferenceMap,
+    baselineYear,
     globalPartySwings,
     regionalPartySwings,
     seatPartySwings,
@@ -284,6 +341,8 @@ function SimulatorWorkspace() {
     customOverrides,
     liveVecSnapshot,
     activePresetId,
+    excludeOtherFirst,
+    isLiveVecPrimariesActive,
   ]);
 
   const selectedElectorate = useMemo(() => {
@@ -291,11 +350,11 @@ function SimulatorWorkspace() {
     return simulatedElectorates.find((e) => e.id === selectedId) || null;
   }, [selectedId, simulatedElectorates]);
 
-  // Active 6-party swings for current scope (Seat > Region > Global)
+  // Active 7-party swings for current scope (Seat > Region > Global)
   const currentActivePartySwings = useMemo<PartySwings>(() => {
     if (selectedId) {
       if (seatPartySwings[selectedId]) return seatPartySwings[selectedId];
-      const seatObj = ELECTORATES_DATA.find((e) => e.id === selectedId);
+      const seatObj = baseElectorates.find((e) => e.id === selectedId);
       if (seatObj && regionalPartySwings[seatObj.region]) {
         return regionalPartySwings[seatObj.region];
       }
@@ -304,11 +363,18 @@ function SimulatorWorkspace() {
       return regionalPartySwings[selectedRegionId];
     }
     return globalPartySwings;
-  }, [selectedId, selectedRegionId, seatPartySwings, regionalPartySwings, globalPartySwings]);
+  }, [
+    selectedId,
+    selectedRegionId,
+    seatPartySwings,
+    regionalPartySwings,
+    globalPartySwings,
+    baseElectorates,
+  ]);
 
   // Active merged PreferenceModelDeltas for UI widgets (Sankey or Matrix)
   const currentActivePreferenceDeltas = useMemo<PreferenceModelDeltas>(() => {
-    const seatObj = selectedId ? ELECTORATES_DATA.find((e) => e.id === selectedId) : null;
+    const seatObj = selectedId ? baseElectorates.find((e) => e.id === selectedId) : null;
     const regionKey = seatObj?.region || selectedRegionId;
 
     const mergedTransfers = mergeTransferMaps(
@@ -322,10 +388,11 @@ function SimulatorWorkspace() {
           ALP: currentActivePartySwings.ALP || 0,
           COALITION: getCoalitionSwingForSeat(seatObj, currentActivePartySwings),
           GRN: currentActivePartySwings.GRN || 0,
+          VS: currentActivePartySwings.VS || 0,
           ON: currentActivePartySwings.ON || 0,
           OTH: currentActivePartySwings.IND || 0,
         }
-      : mapSwingsToPrimaryDeltas(currentActivePartySwings, 'WEIGHTED');
+      : mapSwingsToPrimaryDeltas(currentActivePartySwings, 'WEIGHTED', baselineYear);
 
     return {
       primaryDeltas,
@@ -334,13 +401,32 @@ function SimulatorWorkspace() {
   }, [
     selectedId,
     selectedRegionId,
+    baseElectorates,
+    baselineYear,
     currentActivePartySwings,
     globalTransfers,
     regionalTransfers,
     seatTransfers,
   ]);
 
-  // Reset all state to 2022 baseline
+  // Switch active election baseline ('2022' vs bundled '2026' VEC counts)
+  const handleChangeBaselineYear = (nextYear: BaselineYear) => {
+    if (nextYear === baselineYear) return;
+    globalPartySwingsRef.current = INITIAL_PARTY_SWINGS;
+    setGlobalPartySwings(INITIAL_PARTY_SWINGS);
+    setRegionalPartySwings({});
+    setSeatPartySwings({});
+    globalTransfersRef.current = {};
+    setGlobalTransfers({});
+    setRegionalTransfers({});
+    setSeatTransfers({});
+    setCustomOverrides({});
+    setIsLiveVecPrimariesActive(false);
+    setBaselineYear(nextYear);
+    setActivePresetId(nextYear === '2026' ? 'election_2026' : 'current_parliament');
+  };
+
+  // Reset all swings/transfers/overrides on active baseline
   const handleResetAll = () => {
     globalPartySwingsRef.current = INITIAL_PARTY_SWINGS;
     setGlobalPartySwings(INITIAL_PARTY_SWINGS);
@@ -351,13 +437,14 @@ function SimulatorWorkspace() {
     setRegionalTransfers({});
     setSeatTransfers({});
     setCustomOverrides({});
-    setActivePresetId('current_parliament');
+    setActivePresetId(baselineYear === '2026' ? 'election_2026' : 'current_parliament');
+    setIsLiveVecPrimariesActive(false);
     setSelectedRegionId(null);
     setSelectedId(null);
     setPaintBrushParty(null);
   };
 
-  // Update 6-party swings for active scope with hierarchical shift propagation
+  // Update 7-party swings for active scope with hierarchical shift propagation
   const handleUpdateCurrentPartySwings = (newSwings: PartySwings) => {
     const shiftSwingsByDelta = (base: PartySwings, delta: PartySwings): PartySwings => {
       const shifted: PartySwings = { ...base };
@@ -392,7 +479,7 @@ function SimulatorWorkspace() {
         let changed = false;
         const next = { ...prev };
         keys.forEach((seatId) => {
-          const seatObj = ELECTORATES_DATA.find((e) => e.id === seatId);
+          const seatObj = baseElectorates.find((e) => e.id === seatId);
           if (seatObj?.region === selectedRegionId) {
             next[seatId] = shiftSwingsByDelta(prev[seatId], delta);
             changed = true;
@@ -452,6 +539,7 @@ function SimulatorWorkspace() {
       setGlobalPartySwings(INITIAL_PARTY_SWINGS);
       setRegionalPartySwings({});
       setSeatPartySwings({});
+      setIsLiveVecPrimariesActive(false);
     }
     setActivePresetId(null);
   };
@@ -459,7 +547,7 @@ function SimulatorWorkspace() {
   // Apply unified preset to active scope (District > Region > Statewide)
   const handleApplyPresetState = (state: UnifiedScenarioState, presetId: string) => {
     if (selectedId) {
-      const seatObj = ELECTORATES_DATA.find((e) => e.id === selectedId);
+      const seatObj = baseElectorates.find((e) => e.id === selectedId);
       const regionKey = seatObj?.region || selectedRegionId;
       const resolvedSwings =
         state.seatSwings?.[selectedId] ||
@@ -502,7 +590,7 @@ function SimulatorWorkspace() {
 
       setSeatPartySwings((prev) => {
         const next = { ...prev };
-        ELECTORATES_DATA.filter((e) => e.region === selectedRegionId).forEach((s) => {
+        baseElectorates.filter((e) => e.region === selectedRegionId).forEach((s) => {
           if (state.seatSwings?.[s.id]) {
             next[s.id] = state.seatSwings[s.id];
           } else {
@@ -529,7 +617,7 @@ function SimulatorWorkspace() {
       if (state.seatOverrides) {
         setCustomOverrides((prev) => {
           const next = { ...prev };
-          ELECTORATES_DATA.filter((e) => e.region === selectedRegionId).forEach((s) => {
+          baseElectorates.filter((e) => e.region === selectedRegionId).forEach((s) => {
             if (state.seatOverrides?.[s.id]) {
               next[s.id] = state.seatOverrides[s.id];
             } else {
@@ -540,6 +628,9 @@ function SimulatorWorkspace() {
         });
       }
     } else {
+      if (presetId !== 'live_vec_primaries' && presetId !== 'live_vec_2cp') {
+        setBaselineYear(state.baselineYear || '2022');
+      }
       globalPartySwingsRef.current = state.globalSwings;
       setGlobalPartySwings(state.globalSwings);
       setRegionalPartySwings(state.regionalSwings || {});
@@ -555,6 +646,7 @@ function SimulatorWorkspace() {
     }
 
     setActivePresetId(presetId);
+    setIsLiveVecPrimariesActive(presetId === 'live_vec_primaries');
   };
 
   // Scrape live 2026 VEC HTML pages and optionally apply Primaries or 2CP scenario
@@ -562,7 +654,7 @@ function SimulatorWorkspace() {
     if (liveVecFetching) return;
     setLiveVecFetching(true);
     setLiveVecError(null);
-    setLiveVecProgress({ done: 0, total: ELECTORATES_DATA.length });
+    setLiveVecProgress({ done: 0, total: baseElectorates.length });
 
     try {
       const snapshot = await scrapeLive2026VecResults((done, total) => {
@@ -571,12 +663,12 @@ function SimulatorWorkspace() {
       setLiveVecSnapshot(snapshot);
       if (targetScenario === 'primaries' || activePresetId === 'live_vec_primaries') {
         handleApplyPresetState(
-          buildLiveVecPrimariesScenarioState(snapshot),
+          buildLiveVecPrimariesScenarioState(snapshot, baselineYear),
           'live_vec_primaries'
         );
       } else if (targetScenario === '2cp' || activePresetId === 'live_vec_2cp') {
         handleApplyPresetState(
-          buildLiveVec2cpScenarioState(snapshot),
+          buildLiveVec2cpScenarioState(snapshot, baselineYear),
           'live_vec_2cp'
         );
       }
@@ -591,7 +683,7 @@ function SimulatorWorkspace() {
   const handleLoadLiveVecPrimaries = () => {
     if (liveVecSnapshot && Object.keys(liveVecSnapshot.seats).length > 0) {
       handleApplyPresetState(
-        buildLiveVecPrimariesScenarioState(liveVecSnapshot),
+        buildLiveVecPrimariesScenarioState(liveVecSnapshot, baselineYear),
         'live_vec_primaries'
       );
     } else {
@@ -602,7 +694,7 @@ function SimulatorWorkspace() {
   const handleLoadLiveVec2cp = () => {
     if (liveVecSnapshot && Object.keys(liveVecSnapshot.seats).length > 0) {
       handleApplyPresetState(
-        buildLiveVec2cpScenarioState(liveVecSnapshot),
+        buildLiveVec2cpScenarioState(liveVecSnapshot, baselineYear),
         'live_vec_2cp'
       );
     } else {
@@ -610,18 +702,21 @@ function SimulatorWorkspace() {
     }
   };
 
-  // Bidirectional Sankey Primary Drag -> Updates Active 6-Party Swings
+  // Bidirectional Sankey Primary Drag -> Updates Active 7-Party Swings
   const mapPrimaryGroupDeltaToSwings = (
     baseSwings: PartySwings,
     deltas: Partial<Record<PartyGroup, number>>
   ): PartySwings => {
     const next: PartySwings = { ...baseSwings };
-    const seatObj = selectedId ? ELECTORATES_DATA.find((e) => e.id === selectedId) : null;
+    const seatObj = selectedId ? baseElectorates.find((e) => e.id === selectedId) : null;
+    const baseShares = getBaselineStatewideShares(baselineYear);
+    const totalCoalBase = (baseShares.LIB || 0) + (baseShares.NAT || 0) || 1;
 
     (Object.entries(deltas) as [PartyGroup, number][]).forEach(([group, val]) => {
       const rounded = Math.max(-100, Math.min(100, Number(val.toFixed(1))));
       if (group === 'ALP') next.ALP = rounded;
       else if (group === 'GRN') next.GRN = rounded;
+      else if (group === 'VS') next.VS = rounded;
       else if (group === 'ON') next.ON = rounded;
       else if (group === 'OTH') next.IND = rounded;
       else if (group === 'COALITION') {
@@ -635,7 +730,7 @@ function SimulatorWorkspace() {
             next.LIB = rounded;
           }
         } else {
-          next.LIB = Number(((rounded * 29.8) / 34.5).toFixed(1));
+          next.LIB = Number(((rounded * (baseShares.LIB || 0)) / totalCoalBase).toFixed(1));
           next.NAT = Number((rounded - next.LIB).toFixed(1));
         }
       }
@@ -668,7 +763,7 @@ function SimulatorWorkspace() {
     const next: Record<string, TransferOverridesMap> = { ...prevMap };
     keys.forEach((key) => {
       if (regionFilter) {
-        const seatObj = ELECTORATES_DATA.find((e) => e.id === key);
+        const seatObj = baseElectorates.find((e) => e.id === key);
         if (seatObj?.region !== regionFilter) return;
       }
       if (prevMap[key]?.[fromParty]) {
@@ -690,6 +785,7 @@ function SimulatorWorkspace() {
     if (fromParty === 'ALP') delete cleanRow.toALP;
     if (fromParty === 'COALITION') delete cleanRow.toCoalition;
     if (fromParty === 'GRN') delete cleanRow.toGreens;
+    if (fromParty === 'VS') delete cleanRow.toVicSocialists;
     if (fromParty === 'ON') delete cleanRow.toOneNation;
     if (fromParty === 'OTH') delete cleanRow.toOther;
 
@@ -732,6 +828,7 @@ function SimulatorWorkspace() {
       ALP: 'toALP',
       COALITION: 'toCoalition',
       GRN: 'toGreens',
+      VS: 'toVicSocialists',
       ON: 'toOneNation',
       OTH: 'toOther',
     };
@@ -804,6 +901,13 @@ function SimulatorWorkspace() {
   const handleResetPreferenceFlows = () => {
     if (selectedId) {
       setSeatTransfers((prev) => {
+        if (!prev[selectedId]) return prev;
+        const copy = { ...prev };
+        delete copy[selectedId];
+        return copy;
+      });
+      setSeatPartySwings((prev) => {
+        if (!prev[selectedId]) return prev;
         const copy = { ...prev };
         delete copy[selectedId];
         return copy;
@@ -817,7 +921,7 @@ function SimulatorWorkspace() {
       setSeatTransfers((prev) => {
         const next = { ...prev };
         Object.keys(next).forEach((seatId) => {
-          const seatObj = ELECTORATES_DATA.find((e) => e.id === seatId);
+          const seatObj = baseElectorates.find((e) => e.id === seatId);
           if (seatObj?.region === selectedRegionId) delete next[seatId];
         });
         return next;
@@ -828,6 +932,7 @@ function SimulatorWorkspace() {
       setRegionalTransfers({});
       setSeatTransfers({});
     }
+    setExcludeOtherFirst(false);
     setActivePresetId(null);
   };
 
@@ -886,6 +991,7 @@ function SimulatorWorkspace() {
   // Unified Scenario String & Summary
   const unifiedScenarioState = useMemo<UnifiedScenarioState>(
     () => ({
+      baselineYear,
       globalSwings: globalPartySwings,
       regionalSwings: regionalPartySwings,
       seatSwings: seatPartySwings,
@@ -895,6 +1001,7 @@ function SimulatorWorkspace() {
       seatOverrides: customOverrides,
     }),
     [
+      baselineYear,
       globalPartySwings,
       regionalPartySwings,
       seatPartySwings,
@@ -1031,6 +1138,7 @@ function SimulatorWorkspace() {
   const handleApplyImportedScenario = (str: string) => {
     try {
       const decoded = decodeScenarioString(str);
+      setBaselineYear(decoded.baselineYear || '2022');
       globalPartySwingsRef.current = decoded.globalSwings;
       setGlobalPartySwings(decoded.globalSwings);
       setRegionalPartySwings(decoded.regionalSwings || {});
@@ -1044,6 +1152,7 @@ function SimulatorWorkspace() {
 
       setCustomOverrides(decoded.seatOverrides || {});
       setActivePresetId(null);
+      setIsLiveVecPrimariesActive(false);
       setImportScenarioInput('');
       setFeedbackMessage({
         type: 'success',
@@ -1216,6 +1325,7 @@ function SimulatorWorkspace() {
 
               <ElectorateMap
                 electorates={simulatedElectorates}
+                baselineYear={baselineYear}
                 selectedId={selectedId}
                 onSelect={handleSeatClick}
                 hoveredId={hoveredId}
@@ -1229,6 +1339,7 @@ function SimulatorWorkspace() {
 
               <ParliamentHemicycle
                 electorates={simulatedElectorates}
+                baselineYear={baselineYear}
                 selectedId={selectedId}
                 onSelect={handleSeatClick}
                 hoveredId={hoveredId}
@@ -1256,6 +1367,8 @@ function SimulatorWorkspace() {
             <div className="flex flex-col gap-4 pb-4">
               <ScenarioControls
                 onOpenGuide={handleOpenGuide}
+                baselineYear={baselineYear}
+                onChangeBaselineYear={handleChangeBaselineYear}
                 electorates={simulatedElectorates}
                 selectedRegionId={selectedRegionId}
                 onSelectRegion={setSelectedRegionId}
@@ -1283,10 +1396,16 @@ function SimulatorWorkspace() {
                 liveVecError={liveVecError}
                 onLoadLiveVecPrimaries={handleLoadLiveVecPrimaries}
                 onLoadLiveVec2cp={handleLoadLiveVec2cp}
+                isLiveVecPrimariesActive={isLiveVecPrimariesActive}
+                excludeOtherFirst={excludeOtherFirst}
+                onToggleExcludeOtherFirst={setExcludeOtherFirst}
+                sankeyAutoRebalance={sankeyAutoRebalance}
+                onToggleSankeyAutoRebalance={setSankeyAutoRebalance}
               />
 
               <ElectorateDetail
                 electorate={selectedElectorate}
+                baselineYear={baselineYear}
                 customOverrides={customOverrides}
                 onOverrideSeat={handleOverrideSeat}
                 onClearSeatSelection={() => setSelectedId(null)}

@@ -138,7 +138,7 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({
                   Unified Simulation Engine
                 </h3>
                 <p className="text-xs text-slate-300 leading-relaxed">
-                  Victoria&apos;s Legislative Assembly has <strong>88 single-member electorates</strong>, with <strong>45 seats</strong> needed for a majority government. Primary vote swings across all 6 parties, custom preference distribution rates, polling presets, and manual seat overrides now run together in one unified instant-runoff model.
+                  Victoria&apos;s Legislative Assembly has <strong>88 single-member electorates</strong>, with <strong>45 seats</strong> needed for a majority government. Switch between the <strong>2022 Official</strong> and bundled <strong>2026 VEC</strong> baselines, and model primary vote swings across all 7 parties, custom preference distribution rates, polling presets, and manual seat overrides in one unified instant-runoff engine.
                 </p>
               </div>
 
@@ -151,7 +151,7 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({
                     Pick a Poll or Swing Parties
                   </h4>
                   <p className="text-xs text-slate-400">
-                    Start from a published poll, historical election, or scenario preset at the top, or drag the 6-party swing bar vertically to test custom primary shifts.
+                    Start from the 2022 or 2026 VEC baseline, choose a published poll, historical election, or scenario preset at the top, or drag the 7-party swing bar vertically to test custom primary shifts.
                   </p>
                 </div>
 
@@ -175,7 +175,7 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({
                     Share One Scenario Code
                   </h4>
                   <p className="text-xs text-slate-400">
-                    Export or restore your entire scenario—primary swings, preference transfers, and painted seat overrides—in a single unified <code className="text-amber-300">VIC1:</code> string.
+                    Export or restore your entire scenario—baseline year, primary swings, preference transfers, and painted seat overrides—in a single unified <code className="text-amber-300">VIC1:</code> string.
                   </p>
                 </div>
               </div>
@@ -184,12 +184,15 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({
                 <span className="text-[11px] font-semibold text-slate-400 uppercase tracking-wider block">
                   Political Parties Represented
                 </span>
-                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2 text-xs">
+                <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-7 gap-2 text-xs">
                   {Object.entries(PARTIES).map(([code, party]) => (
                     <div key={code} className="flex items-center gap-2 p-2 rounded bg-white/5">
                       <span
                         className="w-3 h-3 rounded-full shrink-0"
-                        style={{ backgroundColor: party.color }}
+                        style={{
+                          backgroundColor: party.color,
+                          border: code === 'VS' ? '1px solid #71717A' : undefined,
+                        }}
                       />
                       <span className="font-medium text-white truncate">{party.name}</span>
                     </div>
@@ -204,10 +207,10 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({
               <div>
                 <h3 className="text-base font-semibold text-white mb-1 flex items-center gap-2">
                   <Sliders size={16} className="text-amber-400" />
-                  Primary Vote Swings (6-Party Bar)
+                  Primary Vote Swings (7-Party Bar)
                 </h3>
                 <p className="text-xs text-slate-400">
-                  Adjust primary votes independently across Greens, Labor, Independent/Other, Liberal, National, and One Nation. Each seat automatically resolves its Coalition primary swing to Liberal or National based on local contest history.
+                  Adjust primary votes independently across Vic Socialists, Greens, Labor, OTH, Liberal, National, and One Nation. Each seat automatically resolves its LNP primary swing to Liberal or National based on local contest history.
                 </p>
               </div>
 
@@ -268,7 +271,7 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({
                       Single-District Elimination Sankey
                     </h5>
                     <p className="text-xs text-slate-400 mt-1">
-                      Selecting a single electorate replaces the matrix with that seat&apos;s interactive <strong>Elimination Sankey</strong>. Drag Round 1 primary badges (synced directly with the 6-party swing bar above) or drag transfer ribbon handles to trace exact 2CP outcomes.
+                      Selecting a single electorate replaces the matrix with that seat&apos;s interactive <strong>Elimination Sankey</strong>. Drag Round 1 primary badges (synced directly with the 7-party swing bar above) or drag transfer ribbon handles to trace exact 2CP outcomes. Any OTH candidate finishing in the Top 5 on primary votes stays in the race through later rounds while minor OTH candidates flow out in Round 1.
                     </p>
                   </div>
                 </div>
@@ -368,7 +371,8 @@ export const UserGuideModal: React.FC<UserGuideModalProps> = ({
               <div className="p-4 rounded-lg bg-white/5 border border-white/5 space-y-2">
                 <h5 className="font-semibold text-white text-xs">What <code className="text-amber-300">VIC1:</code> Captures</h5>
                 <ul className="text-xs text-slate-400 space-y-1 list-disc pl-4">
-                  <li><code className="text-amber-300">P[...]</code>, <code className="text-amber-300">R[...]</code>, <code className="text-amber-300">S[...]</code> — Global, regional, and seat-level 6-party primary swings</li>
+                  <li><code className="text-amber-300">B[2026]</code> — Optional baseline selector (2022 Official or 2026 VEC full distributions)</li>
+                  <li><code className="text-amber-300">P[...]</code>, <code className="text-amber-300">R[...]</code>, <code className="text-amber-300">S[...]</code> — Global, regional, and seat-level 7-party primary swings</li>
                   <li><code className="text-amber-300">T[...]</code>, <code className="text-amber-300">TR[...]</code>, <code className="text-amber-300">TS[...]</code> — Custom preference transfer flow overrides</li>
                   <li><code className="text-amber-300">O[...]</code> — Manual painted seat overrides</li>
                 </ul>

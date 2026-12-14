@@ -40,9 +40,13 @@ import {
   LiveVecSnapshot,
   VEC_2026_INDEX_URL,
 } from '../services/vecLiveScraper';
+import { VotingCentresMap } from './VotingCentresMap';
+import { VoteTypePartyChart } from './VoteTypePartyChart';
+import { BaselineYear } from '../types/simulator';
 
 interface ElectorateDetailProps {
   electorate: (Electorate & { currentParty: PartyCode; margin: number }) | null;
+  baselineYear?: BaselineYear;
   customOverrides: Record<string, PartyCode>;
   onOverrideSeat: (seatId: string, party: PartyCode | null) => void;
   onClearSeatSelection?: () => void;
@@ -164,6 +168,7 @@ function aggregateRegionDemographics(seats: (Electorate & { currentParty: PartyC
 
 export const ElectorateDetail: React.FC<ElectorateDetailProps> = ({
   electorate,
+  baselineYear = '2022' as BaselineYear,
   customOverrides,
   onOverrideSeat,
   onClearSeatSelection,
@@ -177,9 +182,9 @@ export const ElectorateDetail: React.FC<ElectorateDetailProps> = ({
   liveVecFetching = false,
   onFetchLiveVec,
 }) => {
-  // Remember last selected tab across district changes (default: ABS Census Demographics)
+  // Remember last selected tab across district changes (default: Voting Centres)
   type ProfileTab = 'election' | 'demographics' | 'vec_live' | 'voting_centres';
-  const [activeTab, setActiveTab] = React.useState<ProfileTab>('demographics');
+  const [activeTab, setActiveTab] = React.useState<ProfileTab>('voting_centres');
 
   // Lazy per-district Voting Centres cache & loading state (loaded ONLY when Voting Centres tab is selected)
   const [votingCentresBySeat, setVotingCentresBySeat] = React.useState<
@@ -336,7 +341,7 @@ export const ElectorateDetail: React.FC<ElectorateDetailProps> = ({
           </div>
         </div>
 
-        {/* Profile Navigation Tabs (Default: Demographics) */}
+        {/* Profile Navigation Tabs (Default: Voting Centres) */}
         <div className="flex border-b border-white/10 mb-4 text-[11px] sm:text-xs font-sans shrink-0 overflow-x-auto">
           <button
             type="button"
@@ -653,23 +658,102 @@ export const ElectorateDetail: React.FC<ElectorateDetailProps> = ({
                       ]
                     ).filter((section) => section.items.length > 0);
 
+                    const centreBreakdownMap = new Map<
+                      string,
+                      {
+                        formalForAxis: number;
+                        groupedSum: number;
+                        maxPartyVotes: number;
+                        groupedParties: Array<{
+                          partyCode: PartyCode;
+                          party: (typeof PARTIES)[PartyCode];
+                          votes: number;
+                          pct: number;
+                        }>;
+                      }
+                    >();
+
+                    filteredCentres.forEach((centre) => {
+                      const activeRows =
+                        effectiveMode === '2cp' && centre.twoCandidatePreferred.length > 0
+                          ? centre.twoCandidatePreferred
+                          : centre.candidates;
+
+                      const groupedMap = new Map<PartyCode, number>();
+                      activeRows.forEach((r) => {
+                        groupedMap.set(
+                          r.partyCode,
+                          (groupedMap.get(r.partyCode) || 0) + r.votes
+                        );
+                      });
+
+                      const groupedSum = Array.from(groupedMap.values()).reduce(
+                        (sum, v) => sum + v,
+                        0
+                      );
+                      const pctDenom =
+                        effectiveMode === '2cp'
+                          ? groupedSum
+                          : centre.formalVotes > 0
+                          ? centre.formalVotes
+                          : groupedSum;
+                      const formalForAxis =
+                        centre.formalVotes > 0 ? centre.formalVotes : groupedSum;
+
+                      const groupedParties = Array.from(groupedMap.entries())
+                        .filter(([, votes]) => votes > 0)
+                        .map(([partyCode, votes]) => ({
+                          partyCode,
+                          party: PARTIES[partyCode],
+                          votes,
+                          pct: pctDenom > 0 ? (votes / pctDenom) * 100 : 0,
+                        }))
+                        .sort(
+                          (a, b) =>
+                            b.votes - a.votes || a.partyCode.localeCompare(b.partyCode)
+                        );
+
+                      centreBreakdownMap.set(centre.name, {
+                        formalForAxis,
+                        groupedSum,
+                        maxPartyVotes: groupedParties[0]?.votes || 0,
+                        groupedParties,
+                      });
+                    });
+
                     return (
                       <div className="space-y-3.5">
                         {presentPartyCodes.length > 0 && (
                           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-0.5 text-[10px] text-slate-400">
-                            {(['ALP', 'LIB', 'NAT', 'GRN', 'ON', 'IND'] as PartyCode[])
+                            {(['VS', 'GRN', 'ALP', 'IND', 'LIB', 'NAT', 'ON'] as PartyCode[])
                               .filter((code) => presentPartyCodes.includes(code))
                               .map((code) => (
                                 <span key={code} className="inline-flex items-center gap-1.5">
                                   <span
                                     className="w-2 h-2 rounded-xs shrink-0"
-                                    style={{ backgroundColor: PARTIES[code].color }}
+                                    style={{
+                                      backgroundColor: PARTIES[code].color,
+                                      border: code === 'VS' ? '1px solid #71717A' : undefined,
+                                    }}
                                   />
                                   <span>{PARTIES[code].name}</span>
                                 </span>
                               ))}
                           </div>
                         )}
+
+                        {/* Voting Centres Map: Pie charts of primary votes sized by total vote count */}
+                        <VotingCentresMap
+                          seatId={electorate.id}
+                          districtName={electorate.name}
+                          centres={filteredCentres}
+                        />
+
+                        {/* Vote Type by Party Chart (Stacked / Grouped toggle) */}
+                        <VoteTypePartyChart
+                          centres={filteredCentres}
+                          mode={effectiveMode}
+                        />
 
                         {sections.map((section) => (
                           <div key={section.key} className="space-y-2">
@@ -684,44 +768,10 @@ export const ElectorateDetail: React.FC<ElectorateDetailProps> = ({
 
                             <div className="grid grid-cols-[repeat(auto-fit,minmax(160px,1fr))] gap-2">
                               {section.items.map((centre) => {
-                                const activeRows =
-                                  effectiveMode === '2cp' && centre.twoCandidatePreferred.length > 0
-                                    ? centre.twoCandidatePreferred
-                                    : centre.candidates;
-
-                                const groupedMap = new Map<PartyCode, number>();
-                                activeRows.forEach((r) => {
-                                  groupedMap.set(
-                                    r.partyCode,
-                                    (groupedMap.get(r.partyCode) || 0) + r.votes
-                                  );
-                                });
-
-                                const groupedSum = Array.from(groupedMap.values()).reduce(
-                                  (sum, v) => sum + v,
-                                  0
-                                );
-                                const pctDenom =
-                                  effectiveMode === '2cp'
-                                    ? groupedSum
-                                    : centre.formalVotes > 0
-                                    ? centre.formalVotes
-                                    : groupedSum;
-
-                                const groupedParties = Array.from(groupedMap.entries())
-                                  .filter(([, votes]) => votes > 0)
-                                  .map(([partyCode, votes]) => ({
-                                    partyCode,
-                                    party: PARTIES[partyCode],
-                                    votes,
-                                    pct: pctDenom > 0 ? (votes / pctDenom) * 100 : 0,
-                                  }))
-                                  .sort(
-                                    (a, b) =>
-                                      b.votes - a.votes || a.partyCode.localeCompare(b.partyCode)
-                                  );
-
-                                const maxPartyVotes = groupedParties[0]?.votes || 0;
+                                const breakdown = centreBreakdownMap.get(centre.name);
+                                const groupedSum = breakdown?.groupedSum || 0;
+                                const groupedParties = breakdown?.groupedParties || [];
+                                const maxPartyVotes = breakdown?.maxPartyVotes || 0;
                                 const leader = groupedParties[0];
 
                                 return (
@@ -735,7 +785,10 @@ export const ElectorateDetail: React.FC<ElectorateDetailProps> = ({
                                           {leader && (
                                             <span
                                               className="w-2 h-2 rounded-xs shrink-0"
-                                              style={{ backgroundColor: leader.party.color }}
+                                              style={{
+                                                backgroundColor: leader.party.color,
+                                                border: leader.partyCode === 'VS' ? '1px solid #71717A' : undefined,
+                                              }}
                                             />
                                           )}
                                           <span
@@ -786,6 +839,7 @@ export const ElectorateDetail: React.FC<ElectorateDetailProps> = ({
                                                 style={{
                                                   width: `${barWidthPct}%`,
                                                   backgroundColor: item.party.color,
+                                                  borderRight: item.partyCode === 'VS' ? '1px solid #71717A' : undefined,
                                                 }}
                                               />
                                               <div className="relative z-10 h-full px-1.5 flex items-center justify-between gap-1 font-mono tabular-nums text-[9.5px] leading-none text-white [text-shadow:0_1px_2px_rgba(0,0,0,0.95)]">
@@ -1009,7 +1063,10 @@ export const ElectorateDetail: React.FC<ElectorateDetailProps> = ({
                               <div className="flex items-center gap-2 max-w-full min-w-0">
                                 <span
                                   className="w-2.5 h-2.5 rounded-sm shrink-0"
-                                  style={{ backgroundColor: party.color }}
+                                  style={{
+                                    backgroundColor: party.color,
+                                    border: row.partyCode === 'VS' ? '1px solid #71717A' : undefined,
+                                  }}
                                 />
                                 <div className="flex flex-wrap items-baseline gap-x-1.5 gap-y-0 min-w-0">
                                   <span className="font-semibold text-white">
@@ -1031,6 +1088,7 @@ export const ElectorateDetail: React.FC<ElectorateDetailProps> = ({
                                 style={{
                                   width: `${Math.min(100, Math.max(0, computedPct))}%`,
                                   backgroundColor: party.color,
+                                  borderRight: row.partyCode === 'VS' ? '1px solid #71717A' : undefined,
                                 }}
                               />
                             </div>
@@ -1099,7 +1157,10 @@ export const ElectorateDetail: React.FC<ElectorateDetailProps> = ({
                                   <div className="flex items-center gap-2 max-w-full min-w-0">
                                     <span
                                       className="w-2.5 h-2.5 rounded-sm shrink-0"
-                                      style={{ backgroundColor: party.color }}
+                                      style={{
+                                        backgroundColor: party.color,
+                                        border: row.partyCode === 'VS' ? '1px solid #71717A' : undefined,
+                                      }}
                                     />
                                     <div className="flex flex-wrap items-baseline gap-x-1.5 gap-y-0 min-w-0">
                                       <span className="font-semibold text-white">
@@ -1107,7 +1168,7 @@ export const ElectorateDetail: React.FC<ElectorateDetailProps> = ({
                                       </span>
                                       <span className="text-[10px] text-slate-400">
                                         {row.partyName}
-                                        {row.partyName !== party.name ? ` · ${row.partyCode}` : ''}
+                                        {row.partyName !== party.name ? ` · ${row.partyCode === 'IND' ? 'OTH' : row.partyCode}` : ''}
                                       </span>
                                     </div>
                                   </div>
@@ -1126,6 +1187,7 @@ export const ElectorateDetail: React.FC<ElectorateDetailProps> = ({
                                     style={{
                                       width: `${Math.min(100, Math.max(0, barWidthPct))}%`,
                                       backgroundColor: party.color,
+                                      borderRight: row.partyCode === 'VS' ? '1px solid #71717A' : undefined,
                                     }}
                                   />
                                 </div>
@@ -1188,8 +1250,8 @@ export const ElectorateDetail: React.FC<ElectorateDetailProps> = ({
                   <div className="text-[11px] font-semibold text-slate-200">
                     Grouped Party Totals (Model Mapping)
                   </div>
-                  <div className="grid grid-cols-3 sm:grid-cols-6 gap-1.5">
-                    {(['ALP', 'LIB', 'NAT', 'GRN', 'ON', 'IND'] as PartyCode[]).map((code) => {
+                  <div className="grid grid-cols-4 sm:grid-cols-7 gap-1.5">
+                    {(['VS', 'GRN', 'ALP', 'IND', 'LIB', 'NAT', 'ON'] as PartyCode[]).map((code) => {
                       const pct = liveSeat.primaryPercentages[code] || 0;
                       const votes = liveSeat.primaryVotes[code] || 0;
                       return (
@@ -1200,9 +1262,12 @@ export const ElectorateDetail: React.FC<ElectorateDetailProps> = ({
                           <div className="flex items-center gap-1.5 text-[10px] font-semibold text-slate-300">
                             <span
                               className="w-2 h-2 rounded-sm shrink-0"
-                              style={{ backgroundColor: PARTIES[code].color }}
+                              style={{
+                                backgroundColor: PARTIES[code].color,
+                                border: code === 'VS' ? '1px solid #71717A' : undefined,
+                              }}
                             />
-                            <span>{code}</span>
+                            <span>{code === 'IND' ? 'OTH' : code}</span>
                           </div>
                           <div className="text-xs font-bold font-mono tabular-nums text-white">
                             {pct.toFixed(1)}%
@@ -1228,14 +1293,17 @@ export const ElectorateDetail: React.FC<ElectorateDetailProps> = ({
               </div>
 
               <div className="flex items-center justify-between gap-4">
-                {/* Left: 2022 Actual */}
+                {/* Left: Baseline Election Result */}
                 <div className="flex flex-col items-center gap-1.5 flex-1 p-2 bg-[#0D1117] rounded border border-white/10 text-center">
                   <span className="text-[9px] text-slate-400 font-sans font-medium uppercase tracking-wide">
-                    2022 Election
+                    {baselineYear} Election
                   </span>
                   <span
                     className="w-3.5 h-3.5 rounded-full"
-                    style={{ backgroundColor: originalPartyInfo.color }}
+                    style={{
+                      backgroundColor: originalPartyInfo.color,
+                      border: electorate.originalParty === 'VS' ? '1px solid #71717A' : undefined,
+                    }}
                   />
                   <div className="text-xs font-bold text-white font-sans">
                     {originalPartyInfo.name}
@@ -1254,7 +1322,10 @@ export const ElectorateDetail: React.FC<ElectorateDetailProps> = ({
                   </span>
                   <span
                     className="w-3.5 h-3.5 rounded-full"
-                    style={{ backgroundColor: currentPartyInfo.color }}
+                    style={{
+                      backgroundColor: currentPartyInfo.color,
+                      border: electorate.currentParty === 'VS' ? '1px solid #71717A' : undefined,
+                    }}
                   />
                   <div className="text-xs font-bold text-white font-sans">
                     {currentPartyInfo.name}
@@ -1284,8 +1355,8 @@ export const ElectorateDetail: React.FC<ElectorateDetailProps> = ({
               </div>
 
               {/* Buttons grid */}
-              <div className="grid grid-cols-6 gap-1" id="manual-override-controls">
-                {(['ALP', 'LIB', 'NAT', 'GRN', 'ON', 'IND'] as PartyCode[]).map((pCode) => {
+              <div className="grid grid-cols-4 sm:grid-cols-7 gap-1" id="manual-override-controls">
+                {(['VS', 'GRN', 'ALP', 'IND', 'LIB', 'NAT', 'ON'] as PartyCode[]).map((pCode) => {
                   const party = PARTIES[pCode];
                   const isSelected = electorate.currentParty === pCode;
                   const isManualMatch = customOverrides[electorate.id] === pCode;
@@ -1301,11 +1372,13 @@ export const ElectorateDetail: React.FC<ElectorateDetailProps> = ({
                       }`}
                       style={{
                         backgroundColor: isSelected ? party.color : undefined,
-                        borderColor: isSelected ? party.color : undefined,
-                        boxShadow: isSelected ? `0 4px 12px -2px ${party.color}40` : undefined,
+                        borderColor: isSelected ? (pCode === 'VS' ? '#71717A' : party.color) : undefined,
+                        boxShadow: isSelected ? `0 4px 12px -2px ${pCode === 'VS' ? '#52525B' : party.color}40` : undefined,
                       }}
                     >
-                      <span className="text-[10px] tracking-wider uppercase">{party.name.substring(0, 3)}</span>
+                      <span className="text-[10px] tracking-wider uppercase">
+                        {pCode === 'IND' ? 'OTH' : pCode === 'VS' ? 'VS' : party.name.substring(0, 3)}
+                      </span>
                       {isManualMatch && (
                         <span className="w-1.5 h-1.5 bg-white rounded-full" title="Manual choice" />
                       )}
@@ -1499,6 +1572,7 @@ export const ElectorateDetail: React.FC<ElectorateDetailProps> = ({
       LIB: 0,
       NAT: 0,
       GRN: 0,
+      VS: 0,
       ON: 0,
       IND: 0,
     };
@@ -1551,18 +1625,19 @@ export const ElectorateDetail: React.FC<ElectorateDetailProps> = ({
 
           {/* Seats Tally Pills */}
           <div className="flex items-center gap-1.5 flex-wrap pt-0.5">
-            {(['ALP', 'LIB', 'NAT', 'GRN', 'ON', 'IND'] as PartyCode[]).map(pCode => {
+            {(['VS', 'GRN', 'ALP', 'IND', 'LIB', 'NAT', 'ON'] as PartyCode[]).map(pCode => {
               const count = partySeatCounts[pCode];
               if (!count) return null;
               const party = PARTIES[pCode];
+              const isVs = pCode === 'VS';
               return (
                 <span
                   key={pCode}
                   className="text-[10px] font-bold px-2 py-0.5 rounded border flex items-center gap-1"
                   style={{
-                    backgroundColor: `${party.color}20`,
-                    borderColor: `${party.color}50`,
-                    color: party.color,
+                    backgroundColor: isVs ? 'rgba(24, 24, 27, 0.9)' : `${party.color}20`,
+                    borderColor: isVs ? '#71717A' : `${party.color}50`,
+                    color: isVs ? '#E4E4E7' : party.color,
                   }}
                 >
                   <span>{party.name}</span>
@@ -1777,7 +1852,10 @@ export const ElectorateDetail: React.FC<ElectorateDetailProps> = ({
                             {leaderParty && (
                               <span
                                 className="w-2.5 h-2.5 rounded-sm shrink-0"
-                                style={{ backgroundColor: leaderParty.color }}
+                                style={{
+                                  backgroundColor: leaderParty.color,
+                                  border: live?.leadingParty === 'VS' ? '1px solid #71717A' : undefined,
+                                }}
                               />
                             )}
                             <span className="font-semibold text-white truncate">{seat.name}</span>
@@ -1787,9 +1865,9 @@ export const ElectorateDetail: React.FC<ElectorateDetailProps> = ({
                           </div>
                           <div className="text-[10px] text-slate-400 mt-0.5 truncate">
                             {has2cp && live
-                              ? `2CP: ${live.twoCandidateShares[0].party} ${live.twoCandidateShares[0].pct.toFixed(1)}% vs ${live.twoCandidateShares[1].party} ${live.twoCandidateShares[1].pct.toFixed(1)}%`
+                              ? `2CP: ${live.twoCandidateShares[0].party === 'IND' ? 'OTH' : live.twoCandidateShares[0].party} ${live.twoCandidateShares[0].pct.toFixed(1)}% vs ${live.twoCandidateShares[1].party === 'IND' ? 'OTH' : live.twoCandidateShares[1].party} ${live.twoCandidateShares[1].pct.toFixed(1)}%`
                               : topFp && topFp.votes > 0
-                              ? `Primary lead: ${topFp.candidate} (${topFp.partyCode}) ${topFp.pct.toFixed(1)}%`
+                              ? `Primary lead: ${topFp.candidate} (${topFp.partyCode === 'IND' ? 'OTH' : topFp.partyCode}) ${topFp.pct.toFixed(1)}%`
                               : 'Awaiting live count'}
                           </div>
                         </div>
@@ -1832,7 +1910,10 @@ export const ElectorateDetail: React.FC<ElectorateDetailProps> = ({
                     {/* Simulated Winner Party Indicator */}
                     <div
                       className="w-3 h-3 rounded-full shrink-0"
-                      style={{ backgroundColor: currentParty.color }}
+                      style={{
+                        backgroundColor: currentParty.color,
+                        border: seat.currentParty === 'VS' ? '1px solid #71717A' : undefined,
+                      }}
                     />
                     <div className="flex flex-col min-w-0">
                       <div className="flex items-center gap-2">
@@ -1844,14 +1925,17 @@ export const ElectorateDetail: React.FC<ElectorateDetailProps> = ({
                         )}
                       </div>
                       <span className="text-[10px] text-slate-400 truncate">
-                        MP: {seat.mp} • 2022: {originalParty.name} (+{seat.originalMargin.toFixed(1)}%)
+                        MP: {seat.mp} • {baselineYear}: {originalParty.name} (+{seat.originalMargin.toFixed(1)}%)
                       </span>
                     </div>
                   </div>
 
                   <div className="flex items-center gap-2.5 shrink-0">
                     <div className="flex flex-col items-end">
-                      <span className="font-bold text-xs" style={{ color: currentParty.color }}>
+                      <span
+                        className="font-bold text-xs"
+                        style={{ color: seat.currentParty === 'VS' ? '#E4E4E7' : currentParty.color }}
+                      >
                         {currentParty.name} +{seat.margin.toFixed(1)}%
                       </span>
                       <span className={`text-[9px] px-1.5 py-0.5 rounded border ${marginTier.color}`}>
